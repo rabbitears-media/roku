@@ -228,6 +228,8 @@ end sub
     {
       ready: "menuReady()",
       started: 'menuPlay(itemMenuTitle({ id: "m1", kind: "movie", title: "Film" }, { m1: { positionMs: 9000, watched: false, durationMs: 90000 } }, {}))',
+      edition: 'menuPlay(itemMenuTitle({ id: "m1", kind: "movie", title: "Film" }, { m1: { positionMs: 9000, watched: false, editionId: "ed2" } }, {}))',
+      editionDone: 'menuPlay(itemMenuTitle({ id: "m1", kind: "movie", title: "Film" }, { m1: { positionMs: 0, watched: true, editionId: "ed2" } }, {}))',
       show: 'menuPlay(itemMenuTitle({ id: "sh1", kind: "show", title: "Show" }, {}, { sh1: { nextEpisodeId: "e2", inProgress: true, unwatched: 3, episodes: 5 } }))',
       song: 'menuPlay(itemMenuSong({ id: "s1", title: "Song", albumTitle: "Album", artistId: "a1", artistName: "A", albumId: "b1", albumArtistId: "a1" }, invalid))',
       album: 'menuPlay(itemMenuAlbum({ id: "b1", title: "Album", artistId: "a1", artistName: "A" }))',
@@ -244,6 +246,8 @@ end sub
     ["components/common/ui.brs", "components/common/menu.brs", "build/tests/remote-menu-stub.brs"],
   );
   assert.deepEqual(v.started.navigate, { to: "player", item: { id: "m1", kind: "movie", title: "Film" } }, "Resume: the player picks up the title's place");
+  assert.deepEqual(v.edition.navigate, { to: "player", item: { id: "m1", kind: "movie", title: "Film" }, editionId: "ed2" }, "in the edition its place belongs to, as its page preselects");
+  assert.deepEqual(v.editionDone.navigate, { to: "player", item: { id: "m1", kind: "movie", title: "Film" } }, "from the start in the default edition");
   assert.deepEqual(v.show.loaded, "details", "a show reads its episodes, as its page does");
   assert.equal(v.song.music.op, "play");
   assert.equal(v.song.music.songs[0].id, "s1");
@@ -502,7 +506,7 @@ test("OK on a collection's movie opens the movie, and Play plays the collection 
     m.menuNode = invalid
     m.current = "movies"
     m.progress = invalid
-    m.states = {}
+    m.states = { m2: { positionMs: 5000, watched: false, editionId: "ed2" } }
     m.movies = [{ id: "m1", kind: "movie" }, { id: "m2", kind: "movie" }]
     m.controls = { movies: { itemFocused: 1 } }
     if key = "select"
@@ -524,7 +528,7 @@ end function
     ["components/common/ui.brs", "components/common/view.brs", "components/common/menu.brs", "components/views/CollectionView.brs", "build/tests/remote-collection-stub.brs"],
   );
   assert.deepEqual(v.ok, { taken: true, navigate: { to: "details", item: { id: "m2", kind: "movie" } } });
-  const inside = { to: "player", item: { id: "m2", kind: "movie" }, collectionId: "c1", index: 1, containerName: "Saga", containerCount: 2 };
+  const inside = { to: "player", item: { id: "m2", kind: "movie" }, collectionId: "c1", index: 1, containerName: "Saga", containerCount: 2, editionId: "ed2" };
   assert.deepEqual(v.play, { taken: true, navigate: inside }, "inside the collection, as a playlist's row plays");
 });
 

@@ -150,7 +150,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     key = uiPlayKey(key)
     if itemMenuKey(key) then return true
     if key = "play" and m.current = "movies"
-        route = controlsCollectionRoute(container(), m.movies, m.controls.movies.itemFocused)
+        route = controlsCollectionRoute(container(), m.movies, m.controls.movies.itemFocused, m.states)
         if route <> invalid then m.top.navigate = route
         return true
     end if

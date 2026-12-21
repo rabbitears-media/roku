@@ -26,7 +26,7 @@ sub onContainerRows(event as object)
     if c.kind = enumKinds().playlist
         route = controlsPlaylistRoute(c, r.data.rows, index)
     else
-        route = controlsCollectionRoute(c, r.data.rows, index)
+        route = controlsCollectionRoute(c, r.data.rows, index, r.data.states)
     end if
     if route = invalid then return
     if not m.containerRestart

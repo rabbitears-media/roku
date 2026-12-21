@@ -216,10 +216,19 @@ end sub
 
 sub testACollectionPlaysByItsIdAndTheServerSaysWhatFollows()
     movies = [{ id: 11, parsedTitle: "A" }, { id: 12, parsedTitle: "B" }]
-    r = controlsCollectionRoute({ id: uid(2), name: "Saga" }, movies, 1)
+    r = controlsCollectionRoute({ id: uid(2), name: "Saga" }, movies, 1, {})
     assertEqual([r.item.id, r.collectionId, r.index, r.containerCount], [12, uid(2), 1, 2])
     assertEqual(r.queue, invalid, "no queue")
     assertEqual(r.playlistId, invalid)
+    assertEqual(r.editionId, invalid, "the default edition")
+end sub
+
+' The server resumes only in the edition the position belongs to.
+sub testACollectionsMovieResumesInTheEditionItWasLeftIn()
+    movies = [{ id: 11, parsedTitle: "A" }, { id: 12, parsedTitle: "B" }]
+    states = { "12": { positionMs: 9000, watched: false, editionId: uid(7) }, "11": { positionMs: 0, watched: true, editionId: uid(8) } }
+    assertEqual(controlsCollectionRoute({ id: uid(2), name: "Saga" }, movies, 1, states).editionId, uid(7))
+    assertEqual(controlsCollectionRoute({ id: uid(2), name: "Saga" }, movies, 0, states).editionId, invalid, "nothing to resume")
 end sub
 
 sub testAHomeEntryPlaysInsideItsContainer()

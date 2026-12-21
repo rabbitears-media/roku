@@ -314,6 +314,9 @@ function itemMenuTitle(item as object, states as object, progress as object, fav
     ' A show the progress lacks has had nothing played: all of it is unwatched.
     if item.kind = enumKinds().show and progress[item.id.ToStr()] = invalid then standing.unwatched = 1
     inProgress = item.kind <> enumKinds().show and item.kind <> enumKinds().season and standing.inProgress
+    ' A movie resumes in the edition its place belongs to, as its page preselects.
+    state = states[item.id.ToStr()]
+    if item.kind = enumKinds().movie and inProgress and state.editionId <> invalid then toPlayer.AddReplace("editionId", state.editionId)
     resuming = inProgress
     p = progress[item.id.ToStr()]
     if item.kind = enumKinds().show and p <> invalid then resuming = p.inProgress or (p.unwatched > 0 and p.unwatched < p.episodes)

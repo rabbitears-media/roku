@@ -230,11 +230,15 @@ function controlsPlaylistRoute(playlist as object, rows as object, index as inte
 end function
 
 ' Where Play goes for a collection whose movies, in order, are movies, from
-' the one at index. A collection's movies are not queued: the server says
-' what follows, as the collection's progress has it.
-function controlsCollectionRoute(collection as object, movies as object, index as integer) as dynamic
+' the one at index, in the edition its place in states belongs to, which the
+' server resumes only in that one. A collection's movies are not queued: the
+' server says what follows, as the collection's progress has it.
+function controlsCollectionRoute(collection as object, movies as object, index as integer, states as object) as dynamic
     if index >= movies.Count() then return invalid
-    return { to: "player", item: movies[index], collectionId: collection.id, index: index, containerName: collection.name, containerCount: movies.Count() }
+    route = { to: "player", item: movies[index], collectionId: collection.id, index: index, containerName: collection.name, containerCount: movies.Count() }
+    state = states[movies[index].id.ToStr()]
+    if libraryInProgress(state) and state.editionId <> invalid then route.AddReplace("editionId", state.editionId)
+    return route
 end function
 
 ' Where a channel's Play goes: its video in progress, resume, else the
