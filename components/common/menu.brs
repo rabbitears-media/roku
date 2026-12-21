@@ -242,7 +242,7 @@ end sub
 sub onItemMenuSongs(event as object)
     r = event.getData()
     if not r.ok or r.data.Count() = 0 then return
-    m.global.music.command = { op: "play", songs: r.data, index: 0, from: m.menuFrom, shuffle: false, playlistId: invalid, more: invalid }
+    m.global.music.command = { op: "play", songs: controlsArtistSongs(r.data), index: 0, from: m.menuFrom, shuffle: false, playlistId: invalid, more: invalid }
 end sub
 
 ' A show or season plays the episode its page's Play plays, from its

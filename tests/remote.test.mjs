@@ -172,8 +172,9 @@ function menuReady() as boolean
     return true
 end function
 
+' By album title, as the server's album sort lists them: Zed, from 1990, last.
 function songsAnswer() as object
-    GetGlobalAA().answerData = [{ id: "s1" }, { id: "s2" }]
+    GetGlobalAA().answerData = [{ id: "s2", albumId: "b2", year: 2004 }, { id: "s1", albumId: "b1", year: 1990 }]
     return {}
 end function
 
@@ -261,7 +262,7 @@ end sub
   assert.deepEqual(v.channelVideos, { to: "player", item: { id: "v1" } }, "the video its page's Play plays");
   assert.equal(v.channelEmpty, null, "a channel with no videos has no Play");
   assert.deepEqual(v.none, { taken: false, navigate: null, music: null, loaded: null, args: null });
-  assert.deepEqual(v.artistSongs, { op: "play", songs: [{ id: "s1" }, { id: "s2" }], index: 0, from: "A", shuffle: false, playlistId: null, more: null });
+  assert.deepEqual(v.artistSongs, { op: "play", songs: [{ id: "s1", albumId: "b1", year: 1990 }, { id: "s2", albumId: "b2", year: 2004 }], index: 0, from: "A", shuffle: false, playlistId: null, more: null }, "its albums oldest first");
   assert.deepEqual(v.mixSongs, { op: "play", songs: [{ id: "s1" }, { id: "s2" }], index: 0, from: "Mix", shuffle: false, playlistId: "p1", more: null });
 });
 
@@ -744,4 +745,25 @@ end sub
     assert.equal(v.play.music.songs.length, 2, `${name}: on through its list`);
     assert.equal(v.play.music.index, 1, name);
   }
+});
+
+test("an artist's page Play plays its albums oldest first, as its tile's Play does", () => {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  writeFileSync(
+    join(root, "build/tests/remote-artist-stub.brs"),
+    `' The artist's songs by album title, as the server's album sort lists them.
+function artistPlay() as object
+    m.global = { music: {} }
+    m.shuffle = false
+    m.artist = { id: "a1", name: "A" }
+    onAllSongs({ getData: function() as object
+        return { ok: true, data: [{ id: "s2", albumId: "b2", year: 2004 }, { id: "s1", albumId: "b1", year: 1990 }] }
+    end function })
+    return m.global.music.command
+end function
+`,
+  );
+  const v = brsValues({ page: "artistPlay()" }, ["components/common/ui.brs", "components/common/view.brs", "components/common/menu.brs", "components/common/music.brs", "components/common/songs.brs", "components/views/ArtistView.brs", "build/tests/remote-artist-stub.brs"]);
+  assert.deepEqual(v.page.songs.map((s) => s.id), ["s1", "s2"]);
+  assert.equal(v.page.index, 0, "from its first");
 });

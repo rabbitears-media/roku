@@ -118,9 +118,10 @@ end sub
 sub onAllSongs(event as object)
     r = event.getData()
     if not r.ok or r.data.Count() = 0 then return
+    songs = controlsArtistSongs(r.data)
     start = 0
-    if m.shuffle then start = Rnd(r.data.Count()) - 1
-    playSongs(r.data, start, m.artist.name, m.shuffle)
+    if m.shuffle then start = Rnd(songs.Count()) - 1
+    playSongs(songs, start, m.artist.name, m.shuffle)
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean

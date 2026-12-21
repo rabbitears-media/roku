@@ -330,3 +330,15 @@ sub testOnlyProgressNotCompleteIsUnderWay()
     assertTrue(not controlsProgressOpen({ status: "complete", index: 3 }), "complete")
     assertTrue(not controlsProgressOpen(invalid), "none")
 end sub
+
+' An artist's Play: albums oldest to newest, each in the disc and track
+' order the server's album sort keeps; an album with no year goes last.
+sub testAnArtistPlaysItsAlbumsOldestFirstKeepingTrackOrder()
+    songs = [{ id: "a1", albumId: "A", year: 2010 }, { id: "a2", albumId: "A", year: 2010 }, { id: "n1", albumId: "N" }, { id: "b1", albumId: "B", year: 1999 }, { id: "b2", albumId: "B", year: 2001 }, { id: "c1", albumId: "C", year: 2010 }]
+    ids = []
+    for each s in controlsArtistSongs(songs)
+        ids.Push(s.id)
+    end for
+    assertEqual(ids, ["b1", "b2", "a1", "a2", "c1", "n1"], "B from 1999, then A and C of 2010 as listed, then N")
+    assertEqual(controlsArtistSongs([]), [])
+end sub

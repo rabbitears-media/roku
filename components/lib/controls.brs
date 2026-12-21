@@ -250,6 +250,48 @@ function controlsChannelPlay(resume as dynamic, videos as object) as dynamic
     return { to: "player", item: videos[0] }
 end function
 
+' What an artist's Play plays, from its songs as the server's album sort
+' lists them, each album's together in disc and track order: the albums
+' oldest to newest by their earliest year, those of one year as listed, and
+' an album without a year last.
+function controlsArtistSongs(songs as object) as object
+    groups = []
+    byAlbum = {}
+    for each s in songs
+        key = s.albumId.ToStr()
+        g = byAlbum[key]
+        if g = invalid
+            g = { year: invalid, songs: [] }
+            byAlbum[key] = g
+            groups.Push(g)
+        end if
+        g.songs.Push(s)
+        if s.year <> invalid and (g.year = invalid or s.year < g.year) then g.year = s.year
+    end for
+    ' An insertion sort, which keeps albums of one year as listed.
+    for i = 1 to groups.Count() - 1
+        g = groups[i]
+        j = i - 1
+        while j >= 0 and controlsYearAfter(groups[j].year, g.year)
+            groups[j + 1] = groups[j]
+            j = j - 1
+        end while
+        groups[j + 1] = g
+    end for
+    out = []
+    for each g in groups
+        out.Append(g.songs)
+    end for
+    return out
+end function
+
+' Whether year a plays after year b; no year plays after any.
+function controlsYearAfter(a as dynamic, b as dynamic) as boolean
+    if a = invalid then return b <> invalid
+    if b = invalid then return false
+    return a > b
+end function
+
 ' Where a Home tile of a container's current item plays: the item inside the
 ' playlist or collection it belongs to, at the progress's row. invalid for
 ' an entry that has no container.
