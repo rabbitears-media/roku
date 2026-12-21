@@ -109,6 +109,12 @@ end sub
 ' music.
 function itemMenuPlay(t as dynamic) as boolean
     if t = invalid then return false
+    ' A channel's menu has no Play, but its page does: read its videos as
+    ' the page does and play what that Play plays.
+    if t.kind = enumKinds().channel
+        netLoad("channel", { channelId: t.item.id, profileId: m.global.profileId }, "onItemMenuChannel")
+        return true
+    end if
     for each row in controlsMenu(t)
         if row.id = "play"
             menuAct("play", t)
@@ -235,6 +241,13 @@ sub onItemMenuSongs(event as object)
     r = event.getData()
     if not r.ok or r.data.Count() = 0 then return
     m.global.music.command = { op: "play", songs: r.data, index: 0, from: m.menuFrom, shuffle: false, playlistId: invalid, more: invalid }
+end sub
+
+sub onItemMenuChannel(event as object)
+    r = event.getData()
+    if not r.ok then return
+    route = controlsChannelPlay(r.data.videos)
+    if route <> invalid then m.top.navigate = route
 end sub
 
 ' A music playlist plays from its top, as its page's Play does.

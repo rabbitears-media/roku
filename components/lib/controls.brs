@@ -237,6 +237,13 @@ function controlsCollectionRoute(collection as object, movies as object, index a
     return { to: "player", item: movies[index], collectionId: collection.id, index: index, containerName: collection.name, containerCount: movies.Count() }
 end function
 
+' Where a channel's Play goes, from its videos as its page reads them;
+' invalid for a channel with none.
+function controlsChannelPlay(videos as object) as dynamic
+    if videos.Count() = 0 then return invalid
+    return { to: "player", item: videos[0] }
+end function
+
 ' Where a Home tile of a container's current item plays: the item inside the
 ' playlist or collection it belongs to, at the progress's row. invalid for
 ' an entry that has no container.

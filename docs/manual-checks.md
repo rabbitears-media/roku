@@ -29,7 +29,8 @@ plus anything a device must show.
   playlists included, as it does on a channel's videos, an artist's albums,
   a title's related titles and a video's next, previous and More cards; on
   any playlist's row or a collection's movie it plays the playlist or
-  collection from there, resuming that movie's place; on a station tile it
+  collection from there, resuming that movie's place; on a channel tile or
+  result it plays what the channel page's Play plays; on a station tile it
   tunes in. Anywhere else it pauses or resumes the music, and in the player
   it pauses or resumes once per press.
 - OK on a Next up tile, a collection's movie or a playlist's row opens its

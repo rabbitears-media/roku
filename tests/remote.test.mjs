@@ -162,7 +162,7 @@ end sub
   assert.deepEqual(v.details, { taken: false, navigate: null }, "Play on Details is the music's");
 });
 
-test("itemMenuPlay runs the menu's Play only where the menu offers one", () => {
+test("itemMenuPlay runs the menu's Play where the menu offers one, and a channel's page Play", () => {
   mkdirSync(join(root, "build/tests"), { recursive: true });
   writeFileSync(
     join(root, "build/tests/remote-menu-stub.brs"),
@@ -210,6 +210,15 @@ function answer() as object
     return { ok: true, data: GetGlobalAA().answerData }
 end function
 
+' Where a channel tile's Play goes once the channel's videos are read.
+function channelAnswer(t as object, videos as object) as dynamic
+    m.top = {}
+    itemMenuPlay(t)
+    GetGlobalAA().answerData = { channel: t.item, videos: videos }
+    if m.top.callback = "onItemMenuChannel" then onItemMenuChannel({ getData: answer })
+    return m.top.navigate
+end function
+
 sub containerPlay(c as object, shuffle as boolean)
     m.top.navigate = { to: "container", id: c.id }
 end sub
@@ -226,6 +235,8 @@ end sub
       artist: 'menuPlay(itemMenuContainer({ id: "a1", name: "A" }, "artist"))',
       musicPlaylist: 'menuPlay(itemMenuContainer({ id: "p1", name: "Mix", kind: "music" }, "playlist"))',
       channel: 'menuPlay(itemMenuContainer({ id: "c1", name: "Chan", unwatchedCount: 0 }, "channel"))',
+      channelVideos: 'channelAnswer(itemMenuContainer({ id: "c1", name: "Chan", unwatchedCount: 0 }, "channel"), [{ id: "v1" }, { id: "v2" }])',
+      channelEmpty: 'channelAnswer(itemMenuContainer({ id: "c1", name: "Chan", unwatchedCount: 0 }, "channel"), [])',
       none: "menuPlay(invalid)",
       artistSongs: 'menuAnswer(itemMenuContainer({ id: "a1", name: "A" }, "artist"), songsAnswer())',
       mixSongs: 'menuAnswer(itemMenuContainer({ id: "p1", name: "Mix", kind: "music" }, "playlist"), orderAnswer())',
@@ -242,7 +253,10 @@ end sub
   assert.deepEqual(v.artist.args, { op: "listMusicSongs", params: {}, query: { artistId: "a1", sort: "album" }, offset: 0 }, "in the order the artist's Play plays them");
   assert.equal(v.musicPlaylist.taken, true, "a music playlist's menu plays it from the top");
   assert.deepEqual(v.musicPlaylist.args, { profileId: "p1", playlistId: "p1" });
-  for (const k of ["channel", "none"]) assert.deepEqual(v[k], { taken: false, navigate: null, music: null, loaded: null, args: null }, k);
+  assert.deepEqual(v.channel, { taken: true, navigate: null, music: null, loaded: "channel", args: { channelId: "c1", profileId: "p1" } }, "its page's Play, though its menu has none");
+  assert.deepEqual(v.channelVideos, { to: "player", item: { id: "v1" } }, "the video its page's Play plays");
+  assert.equal(v.channelEmpty, null, "a channel with no videos has no Play");
+  assert.deepEqual(v.none, { taken: false, navigate: null, music: null, loaded: null, args: null });
   assert.deepEqual(v.artistSongs, { op: "play", songs: [{ id: "s1" }, { id: "s2" }], index: 0, from: "A", shuffle: false, playlistId: null, more: null });
   assert.deepEqual(v.mixSongs, { op: "play", songs: [{ id: "s1" }, { id: "s2" }], index: 0, from: "Mix", shuffle: false, playlistId: "p1", more: null });
 });

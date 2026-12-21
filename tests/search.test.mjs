@@ -48,7 +48,7 @@ end sub
   assert.deepEqual(v.r.loaded, { name: "favorite", args: { profileId: "p1", kind: "song", itemId: "s1" }, callback: "onItemMenuFavorite" });
 });
 
-test("a search result plays alone: OK plays a song and opens the rest, Play plays the one focused", () => {
+test("a search result plays alone: OK plays a song and opens the rest, Play plays the one focused, a channel as its page does", () => {
   mkdirSync(join(root, "build/tests"), { recursive: true });
   // SearchView's state with one row of two results, the second focused.
   writeFileSync(
@@ -69,7 +69,7 @@ test("a search result plays alone: OK plays a song and opens the rest, Play play
     else
         taken = sectionsMenuKey(key)
     end if
-    return { taken: taken, navigate: m.top.navigate, music: m.global.music.command }
+    return { taken: taken, navigate: m.top.navigate, music: m.global.music.command, loaded: m.top.loaded }
 end function
 
 function secondResult() as object
@@ -77,6 +77,7 @@ function secondResult() as object
 end function
 
 sub netLoad(name as string, args as object, callback as string)
+    m.top.loaded = { name: name, args: args, callback: callback }
 end sub
 
 sub netCall(op as string, params as object, query as object, body as dynamic, callback as string)
@@ -99,6 +100,7 @@ end sub
       playMovie: `searchKey("movies", ${two(movie)}, "play")`,
       playEpisode: `searchKey("shows", ${two(episode)}, "play")`,
       playVideo: `searchKey("videos", ${two(video)}, "play")`,
+      playChannel: `searchKey("channels", ${two('{ id: "ch2", title: "Chan", unwatchedCount: 0 }')}, "play")`,
     },
     ["components/common/ui.brs", "components/common/menu.brs", "components/common/sections.brs", "build/tests/search-pick-stub.brs"],
   );
@@ -123,4 +125,6 @@ end sub
   assert.equal(v.playEpisode.navigate.item.id, "e2");
   assert.deepEqual(Object.keys(v.playVideo.navigate).sort(), ["item", "to"]);
   assert.equal(v.playVideo.navigate.item.id, "v2");
+  assert.equal(v.playChannel.taken, true, "a channel's page Play, never the music's toggle");
+  assert.deepEqual(v.playChannel.loaded, { name: "channel", args: { channelId: "ch2", profileId: "p1" }, callback: "onItemMenuChannel" });
 });

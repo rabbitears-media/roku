@@ -153,7 +153,8 @@ function onKeyEvent(key as string, press as boolean) as boolean
         return true
     end if
     if key = "OK" and m.current = "play"
-        m.top.navigate = { to: "player", item: m.videos[0] }
+        route = controlsChannelPlay(m.videos)
+        if route <> invalid then m.top.navigate = route
         return true
     end if
     if key = "OK" and m.current = "watched"
