@@ -25,11 +25,13 @@ plus anything a device must show.
 - The remote's Play key presses a focused Play, Resume, Play together or
   the Up next card's Play now. On a tile or row whose menu has Play or
   Resume, in Home, the library grids, Search, a season, a collection, an
-  occasion, a person or a song list, it does what that row does; on a
-  station tile it tunes in. Anywhere else it pauses or resumes the music,
+  occasion, a person or a song list, it does what that row does, artists and
+  music playlists included; on a video playlist's row it plays the playlist
+  from there; on a station tile it tunes in. Anywhere else it pauses or resumes the music,
   and in the player it pauses or resumes once per press.
-- Play/Pause in a station's player shows its controls with a dimmed pause at
-  the bottom left, which focus never reaches, and the station keeps playing.
+- Play/Pause in a station's player shows its controls with a dimmed pause
+  just left of the quality pill, which focus never reaches, and the station
+  keeps playing.
 
 
 ------------------------------------------------------------------------
