@@ -5,7 +5,10 @@
       "The remote's Play key on a tile or row does what its menu's Play or Resume does, and tunes a station tile in.",
       "Play/Pause in a station shows the controls, with pause dimmed, since a station cannot pause.",
       "Artist and music playlist menus have Play, and Play on a video playlist's row plays the playlist from there.",
-      "Favorite on a song in an album or artist page, and Start over and Dismiss in a More menu, no longer crash the app."
+      "Favorite on a song in an album or artist page, and Start over and Dismiss in a More menu, no longer crash the app.",
+      "OK on a Next up tile, a collection's movie or a playlist's row opens its page instead of playing; a song still plays.",
+      "Play on any playlist row plays the playlist from there, and Play plays a channel's videos, an artist's albums and related titles.",
+      "Kids' Preferences have Browsing, What's new and Troubleshooting, without Hide kids' content or the clear actions."
     ]
   },
   {
