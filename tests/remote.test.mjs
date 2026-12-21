@@ -321,7 +321,7 @@ end sub
   assert.deepEqual(v.station, { taken: true, navigate: { to: "player", station: { id: "st1", name: "Marvel", kind: "movies" } }, menu: false });
   assert.deepEqual(v.artist, { taken: true, navigate: null, menu: false }, "an artist's menu Play loads its songs");
   assert.deepEqual(v.ok, { taken: false, navigate: null, menu: false }, "OK is the grid's own");
-  assert.deepEqual(v.search, { taken: true, navigate: { to: "player", item: { id: "m1", kind: "movie", title: "Film" } } });
+  assert.deepEqual(v.search, { taken: true, navigate: { to: "player", item: { id: "m1", kind: "movie", title: "Film" }, alone: true } }, "alone, as from Search");
   assert.deepEqual(v.searchArtist, { taken: true, navigate: null });
 });
 

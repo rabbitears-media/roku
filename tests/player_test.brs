@@ -276,6 +276,12 @@ sub testNextFollowsAQueueAndStopsTogether()
     assertEqual(playerNextId(uid(9), { collectionId: uid(4) }, false, false, []), invalid, "a collection's last movie")
     assertEqual(playerNextId(uid(9), {}, false, true, []), invalid, "a Shuffle's last row")
     assertEqual(playerNextId(uid(9), {}, false, true, [{ id: uid(11) }]), uid(11), "the queue's next row")
+    assertEqual(playerNextId(uid(9), { alone: true }, false, false, []), invalid, "a title played from Search has no Next")
+end sub
+
+' A title played from Search plays alone: its end asks for no Up next.
+sub testATitlePlayedAloneAsksForNoUpNext()
+    assertEqual(playerUpNextCall({ item: { id: uid(8) }, alone: true }, uid(1), false), invalid)
 end sub
 
 sub testNextInAShuffledQueuePlaysItsNextRowFromTheStart()

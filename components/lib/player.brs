@@ -59,9 +59,10 @@ end function
 
 ' The getUpNext call, { params, query }, at the end of what p, the
 ' player's params, plays; invalid for a Shuffle, whose queue has no
-' playlist, so the server's Up next knows nothing of it.
+' playlist, so the server's Up next knows nothing of it, and for a title
+' played alone, as from Search, which has no Up next.
 function playerUpNextCall(p as object, profileId as string, shuffled as boolean) as dynamic
-    if shuffled then return invalid
+    if shuffled or p.alone = true then return invalid
     query = {}
     if p.playlistId <> invalid then query.playlistId = p.playlistId
     if p.playlistId <> invalid and p.index <> invalid then query.index = p.index
@@ -69,11 +70,12 @@ function playerUpNextCall(p as object, profileId as string, shuffled as boolean)
     return { params: { profileId: profileId, itemId: p.item.id }, query: query }
 end function
 
-' The next title Next plays, from the server's nextId: together, both stop
-' at the end; a playlist, a collection or Shuffle goes on to its queue's
-' next row and stops after its last, never on to the show's next episode.
+' The next title Next plays, from the server's nextId: together, or played
+' alone, it stops at the end; a playlist, a collection or Shuffle goes on to
+' its queue's next row and stops after its last, never on to the show's next
+' episode.
 function playerNextId(nextId as dynamic, p as object, together as boolean, shuffled as boolean, queue as object) as dynamic
-    if together or p.playlistId <> invalid or p.collectionId <> invalid or shuffled then nextId = invalid
+    if together or p.playlistId <> invalid or p.collectionId <> invalid or shuffled or p.alone = true then nextId = invalid
     if queue.Count() > 0 then nextId = queue[0].id
     return nextId
 end function

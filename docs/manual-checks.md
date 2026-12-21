@@ -43,7 +43,9 @@ plus anything a device must show.
 - OK on a Next up tile, a collection's movie or a playlist's row opens its
   page and plays nothing; on a song row it still plays.
 - In Search, OK on a song plays that song alone, and Play on a song, movie,
-  episode or video plays it alone; neither goes on to the other results.
+  episode or video plays it alone; neither goes on to the other results. A
+  movie, episode or video played from Search ends with no Up next card and
+  shows no Next button.
 - A kid's Preferences lists Browsing (Home's rows, no Hide kids' content),
   Playback, What's new and Troubleshooting (Send to server log, no Clear
   cached data or Reset), and nothing else.

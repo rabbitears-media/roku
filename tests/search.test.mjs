@@ -120,10 +120,11 @@ end sub
     v.playSong.music.songs.map((s) => s.id),
     ["s2"],
   );
-  assert.deepEqual(v.playMovie.navigate, { to: "player", item: { id: "m2", kind: "movie", title: "Film" } }, "no queue of the other results");
-  assert.deepEqual(Object.keys(v.playEpisode.navigate).sort(), ["item", "to"]);
+  assert.deepEqual(v.playMovie.navigate, { to: "player", item: { id: "m2", kind: "movie", title: "Film" }, alone: true }, "no queue of the other results, and nothing after it");
+  assert.deepEqual(Object.keys(v.playEpisode.navigate).sort(), ["alone", "item", "to"]);
+  assert.equal(v.playEpisode.navigate.alone, true, "never on to the next episode");
   assert.equal(v.playEpisode.navigate.item.id, "e2");
-  assert.deepEqual(Object.keys(v.playVideo.navigate).sort(), ["item", "to"]);
+  assert.deepEqual(Object.keys(v.playVideo.navigate).sort(), ["alone", "item", "to"]);
   assert.equal(v.playVideo.navigate.item.id, "v2");
   assert.equal(v.playChannel.taken, true, "a channel's page Play, never the music's toggle");
   assert.deepEqual(v.playChannel.loaded, { name: "channel", args: { channelId: "ch2", profileId: "p1" }, callback: "onItemMenuChannel" });
