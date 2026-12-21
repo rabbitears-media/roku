@@ -668,14 +668,19 @@ function loadContainer(a as object) as object
     return done({ rows: rows.data, progress: progress, favorite: favoriteOf(a.profileId, a.kind, a.id), states: decorStates(a.profileId) })
 end function
 
-' Channel details: the channel and its videos newest first.
+' Channel details: the channel, its videos newest first and resume, the
+' newest of them in progress, which its Play resumes; invalid for none.
 function loadChannel(a as object) as object
     r = send("getYouTubeChannel", { channelId: a.channelId })
     if not r.ok then return r
     q = { channelId: a.channelId, sort: "newest" }
     videos = sendAll("listYouTubeVideos", {}, q, 2000)
     if not videos.ok then return videos
-    return done({ channel: r.data, videos: videos.data, rest: apiNextBatch("listYouTubeVideos", {}, q, videos.nextOffset), favorite: favoriteOf(a.profileId, enumKinds().channel, a.channelId) })
+    going = send("listYouTubeVideos", {}, { channelId: a.channelId, inProgress: true, sort: "newest", limit: 1 })
+    if not going.ok then return going
+    resume = invalid
+    if going.data.items.Count() > 0 then resume = going.data.items[0]
+    return done({ channel: r.data, videos: videos.data, resume: resume, rest: apiNextBatch("listYouTubeVideos", {}, q, videos.nextOffset), favorite: favoriteOf(a.profileId, enumKinds().channel, a.channelId) })
 end function
 
 ' Video details: the video, its file and this device's verdict, its

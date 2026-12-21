@@ -41,6 +41,7 @@ sub onChannel(event as object)
     end if
     m.channel = r.data.channel
     m.videos = r.data.videos
+    m.resume = r.data.resume
     m.favorite = r.data.favorite
     today = formatToday()
     m.page = m.top.CreateChild("Group")
@@ -59,7 +60,7 @@ sub onChannel(event as object)
     row = []
     m.layout = [controlsButtonIds(m.videos.Count() > 0, m.videos.Count() > 0)]
     if m.videos.Count() > 0
-        m.controls.play = uiButton(m.page, "play", "Play", "p", 0, 0, false, "play")
+        m.controls.play = uiButton(m.page, "play", controlsPlayLabel(m.resume <> invalid), "p", 0, 0, false, "play")
         row.Push(m.controls.play)
         m.controls.shuffle = uiButton(m.page, "shuffle", "", "s", 0, 0, false, "shuffle")
         row.Push(m.controls.shuffle)
@@ -134,7 +135,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
         t = { item: m.channel, kind: enumKinds().channel, addable: itemMenuAdds() }
         if m.videos.Count() > 0
             t.together = true
-            t.togetherItem = m.videos[0]
+            t.togetherItem = controlsChannelPlay(m.resume, m.videos).item
         end if
         itemMenuFor(t, m.channel)
         itemMenu(t)
@@ -153,7 +154,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
         return true
     end if
     if key = "OK" and m.current = "play"
-        route = controlsChannelPlay(m.videos)
+        route = controlsChannelPlay(m.resume, m.videos)
         if route <> invalid then m.top.navigate = route
         return true
     end if

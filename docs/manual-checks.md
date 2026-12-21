@@ -33,6 +33,8 @@ plus anything a device must show.
   result it plays what the channel page's Play plays; on a station tile it
   tunes in. Anywhere else it pauses or resumes the music, and in the player
   it pauses or resumes once per press.
+- A channel with a video in progress reads Resume and resumes that video,
+  from its page or its tile; otherwise Play plays its newest video.
 - OK on a Next up tile, a collection's movie or a playlist's row opens its
   page and plays nothing; on a song row it still plays.
 - In Search, OK on a song plays that song alone, and Play on a song, movie,

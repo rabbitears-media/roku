@@ -246,7 +246,7 @@ end sub
 sub onItemMenuChannel(event as object)
     r = event.getData()
     if not r.ok then return
-    route = controlsChannelPlay(r.data.videos)
+    route = controlsChannelPlay(r.data.resume, r.data.videos)
     if route <> invalid then m.top.navigate = route
 end sub
 

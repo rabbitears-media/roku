@@ -214,7 +214,7 @@ end function
 function channelAnswer(t as object, videos as object) as dynamic
     m.top = {}
     itemMenuPlay(t)
-    GetGlobalAA().answerData = { channel: t.item, videos: videos }
+    GetGlobalAA().answerData = { channel: t.item, videos: videos, resume: invalid }
     if m.top.callback = "onItemMenuChannel" then onItemMenuChannel({ getData: answer })
     return m.top.navigate
 end function
@@ -574,4 +574,75 @@ end sub
     album: 'playOn({ page: {}, current: "albums", albums: [{ id: "b1", title: "Low Tide", artistId: "a1", artistName: "A" }], controls: { albums: { rowItemFocused: [0, 0] } } })',
   });
   assert.deepEqual(artist.album, { taken: true, navigate: null, called: "album" }, "an artist's album loads its songs to play");
+});
+
+test("a channel's Play, on its page or its tile, resumes its video in progress, else plays its newest", () => {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  const tasks = read("components/tasks/ApiTask.brs");
+  // The loader runs alone over a fake server: brs cannot parse the task's try.
+  writeFileSync(
+    join(root, "build/tests/remote-channel-stub.brs"),
+    `${body(tasks, "loadChannel")}
+
+function send(op as string, params = {} as object, query = {} as object, body = invalid as dynamic) as object
+    GetGlobalAA().calls.Push({ op: op, params: params, query: query })
+    if op = "getYouTubeChannel" then return { ok: true, data: { id: "c1" } }
+    return { ok: true, data: { items: GetGlobalAA().going } }
+end function
+
+function sendAll(op as string, params as object, query as object, max = 0 as integer, offset = 0 as dynamic) as object
+    return { ok: true, data: [{ id: "v9" }, { id: "v8" }], nextOffset: invalid }
+end function
+
+function done(data as object) as object
+    return { ok: true, data: data }
+end function
+
+function favoriteOf(profileId as string, kind as string, itemId as string) as boolean
+    return false
+end function
+
+function channelLoad(going as object) as object
+    GetGlobalAA().calls = []
+    GetGlobalAA().going = going
+    r = loadChannel({ channelId: "c1", profileId: "p1" })
+    return { resume: r.data.resume, calls: GetGlobalAA().calls }
+end function
+
+function channelPage(resume as dynamic, videos as object) as object
+    m.global = { me: { profiles: [{ id: "p1", kid: false }] }, profileId: "p1", music: {} }
+    m.top = {}
+    m.menuNode = invalid
+    m.page = {}
+    m.current = "play"
+    m.resume = resume
+    m.videos = videos
+    onKeyEvent("OK", true)
+    return m.top.navigate
+end function
+`,
+  );
+  const v1 = '{ id: "v1" }';
+  const v5 = '{ id: "v5", positionMs: 4000 }';
+  const v = brsValues(
+    {
+      loaded: `channelLoad([${v5}])`,
+      none: "channelLoad([])",
+      pageResume: `channelPage(${v5}, [${v1}, ${v5}])`,
+      pageNewest: `channelPage(invalid, [${v1}, ${v5}])`,
+      pageEmpty: "channelPage(invalid, [])",
+    },
+    ["components/common/ui.brs", "components/common/view.brs", "components/common/menu.brs", "components/views/ChannelView.brs", "build/tests/remote-channel-stub.brs"],
+  );
+  const asked = v.loaded.calls.find((c) => c.query.inProgress);
+  assert.deepEqual(asked, { op: "listYouTubeVideos", params: {}, query: { channelId: "c1", inProgress: true, sort: "newest", limit: 1 } }, "the newest video in progress");
+  assert.deepEqual(v.loaded.resume, { id: "v5", positionMs: 4000 });
+  assert.equal(v.none.resume, null, "a channel with none in progress resumes nothing");
+  assert.deepEqual(v.pageResume, { to: "player", item: { id: "v5", positionMs: 4000 } }, "the page resumes the video in progress");
+  assert.deepEqual(v.pageNewest, { to: "player", item: { id: "v1" } }, "else its newest");
+  assert.equal(v.pageEmpty, null);
+  const channel = read("components/views/ChannelView.brs");
+  assert.match(body(channel, "onChannel"), /m\.resume = r\.data\.resume/);
+  assert.match(body(channel, "onChannel"), /uiButton\(m\.page, "play", controlsPlayLabel\(m\.resume <> invalid\)/, "the button reads Resume when it resumes");
+  assert.match(body(read("components/common/menu.brs"), "onItemMenuChannel"), /controlsChannelPlay\(r\.data\.resume, r\.data\.videos\)/, "a tile plays what the page plays");
 });

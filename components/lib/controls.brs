@@ -237,9 +237,11 @@ function controlsCollectionRoute(collection as object, movies as object, index a
     return { to: "player", item: movies[index], collectionId: collection.id, index: index, containerName: collection.name, containerCount: movies.Count() }
 end function
 
-' Where a channel's Play goes, from its videos as its page reads them;
-' invalid for a channel with none.
-function controlsChannelPlay(videos as object) as dynamic
+' Where a channel's Play goes: its video in progress, resume, else the
+' newest of its videos, newest first as its page reads them; invalid for a
+' channel with none.
+function controlsChannelPlay(resume as dynamic, videos as object) as dynamic
+    if resume <> invalid then return { to: "player", item: resume }
     if videos.Count() = 0 then return invalid
     return { to: "player", item: videos[0] }
 end function
