@@ -10,7 +10,10 @@
       "Play on any playlist row plays the playlist from there, and Play plays a channel's videos, an artist's albums and related titles.",
       "Kids' Preferences have Browsing, What's new and Troubleshooting, without Hide kids' content or the clear actions.",
       "Play on a collection's movie plays the collection from there, and a song or title played from Search plays alone.",
-      "Play on a channel tile or search result plays what the channel's own Play does."
+      "Play on a channel tile or search result plays what the channel's own Play does.",
+      "A channel's Play reads Resume and resumes its video in progress; a show or season tile plays the episode its page would.",
+      "A movie tile resumes in the edition it was left in, and Play on a song row plays on through its album or list.",
+      "An artist's Play goes through its albums oldest to newest, and a title played from Search ends with no Up next."
     ]
   },
   {
