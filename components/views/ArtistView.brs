@@ -140,7 +140,11 @@ function onKeyEvent(key as string, press as boolean) as boolean
         songMenuOpen(m.popular, "artist")
         return true
     end if
-    if key = "play" and m.current = "songs" and m.popular.Count() > 0 then return itemMenuPlay(songMenuTarget(m.popular, "artist"))
+    ' A track plays as OK plays it: on through Popular.
+    if key = "play" and m.current = "songs" and m.popular.Count() > 0
+        playSongs(m.popular, m.list.itemFocused, m.artist.name)
+        return true
+    end if
     if key = "play" and m.current = "albums" and m.controls.albums.rowItemFocused[1] >= 0 then return itemMenuPlay(itemMenuAlbum(m.albums[m.controls.albums.rowItemFocused[1]]))
     if key = "OK" and m.current = "more"
         itemMenu({ item: m.artist, kind: enumKinds().artist, addable: itemMenuAdds() })

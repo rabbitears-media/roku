@@ -329,8 +329,6 @@ test("every other tile or row with a menu hands Play to itemMenuPlay with the me
     OccasionView: /\(key = "options" or key = "play"\) and m\.current = "titles"\n\s+t = itemMenuTitle\([^\n]+\n\s+if key = "play" then return itemMenuPlay\(t\)/,
     PersonView: /\(key = "options" or key = "play"\) and m\.current = "grid"[^\n]*\n\s+t = itemMenuTitle\([^\n]+\n\s+if key = "play" then return itemMenuPlay\(t\)/,
     SeasonView: /\(key = "options" or key = "play"\) and m\.current = "list"[^\n]*\n\s+t = itemMenuTitle\([^\n]+\n\s+if key = "play" then return itemMenuPlay\(t\)/,
-    AlbumView: /if key = "play" and m\.current = "songs"[^\n]*itemMenuPlay\(songMenuTarget\(m\.songs, "album"\)\)/,
-    ArtistView: /if key = "play" and m\.current = "songs"[^\n]*itemMenuPlay\(songMenuTarget\(m\.popular, "artist"\)\)/,
   };
   for (const [name, re] of Object.entries(cases)) assert.match(body(read(`components/views/${name}.brs`), "onKeyEvent"), re, name);
   const details = body(read("components/views/DetailsView.brs"), "onKeyEvent");
@@ -699,4 +697,51 @@ end function
   assert.equal(v.season.taken, true);
   assert.deepEqual(v.season.loaded.args, { itemId: "s9", profileId: "p1" });
   assert.deepEqual(v.season.navigate, { to: "player", item: { id: "e2", seasonNumber: 1 } }, "a season plays as its page does, never opening it");
+});
+
+test("Play on a track row plays as OK on it does: on through the list it is in", () => {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  writeFileSync(
+    join(root, "build/tests/remote-track-stub.brs"),
+    `function trackPlay(state as object, key as string) as object
+    m.global = { me: { profiles: [{ id: "p1", kid: false }] }, profileId: "p1", music: {} }
+    m.top = {}
+    m.menuNode = invalid
+    m.songFavorites = {}
+    m.Append(state)
+    if key = "select"
+        if m.grid <> invalid then onPick({ getData: second }) else onSong({ getData: second })
+        taken = true
+    else
+        taken = onKeyEvent(key, true)
+    end if
+    return { taken: taken, music: m.global.music.command }
+end function
+
+function second() as integer
+    return 1
+end function
+
+function batchMore() as boolean
+    return false
+end function
+
+sub netLoad(name as string, args as object, callback as string)
+end sub
+`,
+  );
+  const songs = '[{ id: "s1", title: "One", albumTitle: "Low Tide" }, { id: "s2", title: "Two", albumTitle: "Low Tide" }]';
+  const album = `{ current: "songs", songs: ${songs}, list: { itemFocused: 1 }, album: { id: "b1", title: "Low Tide" } }`;
+  const artist = `{ page: {}, current: "songs", popular: ${songs}, list: { itemFocused: 1 }, artist: { id: "a1", name: "A" } }`;
+  const grid = `{ current: "grid", view: "songs", items: ${songs}, grid: { content: {}, itemFocused: 1 } }`;
+  const common = ["components/common/ui.brs", "components/common/view.brs", "components/common/menu.brs", "components/common/music.brs", "components/common/songs.brs"];
+  const run = (view, state, more = []) =>
+    brsValues({ play: `trackPlay(${state}, "play")`, ok: `trackPlay(${state}, "select")` }, [...common, ...more, `components/views/${view}.brs`, "build/tests/remote-track-stub.brs"]);
+  const listing = ["components/common/stations.brs", "components/common/listing.brs", "components/common/bar.brs"];
+  for (const [name, v] of [["album", run("AlbumView", album)], ["artist", run("ArtistView", artist)], ["songs", run("MediaView", grid, listing)]]) {
+    assert.equal(v.play.taken, true, name);
+    assert.deepEqual(v.play.music, v.ok.music, `${name}: Play is OK`);
+    assert.equal(v.play.music.songs.length, 2, `${name}: on through its list`);
+    assert.equal(v.play.music.index, 1, name);
+  }
 });

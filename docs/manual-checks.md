@@ -36,6 +36,8 @@ plus anything a device must show.
   or resumes once per press.
 - A channel with a video in progress reads Resume and resumes that video,
   from its page or its tile; otherwise Play plays its newest video.
+- Play on a song in an album, an artist's Popular or Songs plays as OK on
+  it does, on through that list.
 - OK on a Next up tile, a collection's movie or a playlist's row opens its
   page and plays nothing; on a song row it still plays.
 - In Search, OK on a song plays that song alone, and Play on a song, movie,

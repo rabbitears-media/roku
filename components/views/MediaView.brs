@@ -242,19 +242,30 @@ sub onPick(event as object)
     if route <> invalid
         m.top.navigate = route
     else if m.view = "songs"
-        ' A copy: the player appends the rows it loads as the queue plays.
-        songs = []
-        songs.Append(m.items)
-        more = invalid
-        if batchMore() then more = m.batch.rest
-        playSongs(songs, i, "Songs", false, invalid, more)
+        playFrom(i)
     else if m.view = "stations"
         stationTuneIn(x)
     end if
 end sub
 
+' The songs list plays on from song i.
+sub playFrom(i as integer)
+    ' A copy: the player appends the rows it loads as the queue plays.
+    songs = []
+    songs.Append(m.items)
+    more = invalid
+    if batchMore() then more = m.batch.rest
+    playSongs(songs, i, "Songs", false, invalid, more)
+end sub
+
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
+    if itemMenuKey(key) then return true
+    ' A track plays as OK plays it.
+    if key = "play" and m.view = "songs" and m.current = "grid" and m.items.Count() > 0
+        playFrom(m.grid.itemFocused)
+        return true
+    end if
     if listingMenuKey(key) then return true
     ' A tile without a menu, a station's, still takes the options key.
     if key = "options" and m.current = "grid" and m.grid <> invalid and m.items.Count() > 0 then return true
