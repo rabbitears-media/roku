@@ -258,3 +258,12 @@ test("every other tile or row with a menu hands Play to itemMenuPlay with the me
   assert.match(details, /t = itemMenuTitle\(m\.neighbors\[m\.current\]\.item[^\n]+\n\s+if key = "play" then return itemMenuPlay\(t\)/, "a next or previous card");
   assert.match(body(read("components/common/songs.brs"), "songMenuOpen"), /itemMenu\(songMenuTarget\(songs, hide\)\)/);
 });
+
+test("Play in a station's player shows the overlay, its pause dimmed and never focused, and pauses nothing", () => {
+  const player = read("components/views/PlayerView.brs");
+  const handler = body(player, "onKeyEvent");
+  assert.match(handler, /if m\.station <> invalid and key = "play"\n\s+show\(\)\n\s+return true\n\s+end if\n\s+if m\.station <> invalid and stationIgnores\(key\)/);
+  assert.ok(handler.indexOf('m.station <> invalid and key = "play"') < handler.indexOf("toggle(playerPaused"), "before any toggle");
+  assert.match(player, /if m\.station <> invalid\n(?:\s+'[^\n]*\n)*\s+m\.pauseOff = m\.overlay\.CreateChild\("Group"\)\n[^]*?m\.pauseOff\.opacity = 0\.4\n[^]*?uiImage\(m\.pauseOff, "pause\.png"/);
+  assert.doesNotMatch(player, /m\.controls\.pauseOff|"pauseOff"/, "not a control focus can reach");
+});

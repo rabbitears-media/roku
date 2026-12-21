@@ -457,6 +457,15 @@ sub drawOverlay()
         m.rings.seek = uiImage(m.knob, "disc-ring.png", -24, -20, 48, 48, uiColor("accent"))
         m.rings.seek.visible = false
     end if
+    if m.station <> invalid
+        ' Nobody pauses a station: Play/Pause shows the overlay with this
+        ' pause dimmed, never focused.
+        m.pauseOff = m.overlay.CreateChild("Group")
+        m.pauseOff.translation = [uiMargin(), 952]
+        m.pauseOff.opacity = 0.4
+        uiShape(m.pauseOff, 14, 0, 0, 64, 64, uiColor("glass"))
+        uiImage(m.pauseOff, "pause.png", 19, 19, 26, 26, uiColor("text"))
+    end if
     m.preview = m.bar.CreateChild("Group")
     m.preview.visible = false
     pill = qualityPill(m.stream, rungInUse())
@@ -1208,6 +1217,10 @@ function onKeyEvent(key as string, press as boolean) as boolean
         if key = "OK" and m.current = "upCancel" then leave("back")
         if key = "OK" and m.current = "upAuto" then flipAutoplay()
         if key = "left" or key = "right" then uiArrow(key)
+        return true
+    end if
+    if m.station <> invalid and key = "play"
+        show()
         return true
     end if
     if m.station <> invalid and stationIgnores(key) then return true
