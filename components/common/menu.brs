@@ -133,6 +133,13 @@ function menuAct(id as string, t as object) as boolean
     else if id = "play" and t.kind = enumKinds().album
         netLoad("album", { albumId: itemId, profileId: profileId }, "onItemMenuAlbum")
         m.menuShuffle = false
+    else if id = "play" and t.kind = enumKinds().artist
+        m.menuFrom = t.item.name
+        netLoad("rest", { op: "listMusicSongs", params: {}, query: { artistId: itemId, sort: "album" }, offset: 0 }, "onItemMenuSongs")
+    else if id = "play" and t.kind = enumKinds().playlist
+        m.menuFrom = t.item.name
+        m.menuPlaylistId = itemId
+        netLoad("playOrder", { profileId: profileId, playlistId: itemId }, "onItemMenuOrder")
     else if id = "shuffle"
         netLoad("album", { albumId: itemId, profileId: profileId }, "onItemMenuAlbum")
         m.menuShuffle = true
@@ -222,6 +229,23 @@ sub onItemMenuAlbum(event as object)
     m.global.music.command = { op: "play", songs: songs, index: index, from: r.data.album.title, shuffle: m.menuShuffle, playlistId: invalid, more: invalid }
 end sub
 
+' An artist's songs play from the first, in the order its page's Play
+' plays them.
+sub onItemMenuSongs(event as object)
+    r = event.getData()
+    if not r.ok or r.data.Count() = 0 then return
+    m.global.music.command = { op: "play", songs: r.data, index: 0, from: m.menuFrom, shuffle: false, playlistId: invalid, more: invalid }
+end sub
+
+' A music playlist plays from its top, as its page's Play does.
+sub onItemMenuOrder(event as object)
+    r = event.getData()
+    if not r.ok then return
+    songs = playOrderFrom(r.data, invalid).playables
+    if songs.Count() = 0 then return
+    m.global.music.command = { op: "play", songs: songs, index: 0, from: m.menuFrom, shuffle: false, playlistId: m.menuPlaylistId, more: invalid }
+end sub
+
 ' What a title's For marks: itself for a movie or show, the show it belongs
 ' to for a season or episode, which the menu asks for unless the view gives
 ' it with itemMenuFor; a video's is its channel's.
@@ -306,14 +330,15 @@ function itemMenuVideo(v as object, favorite = invalid as dynamic) as object
 end function
 
 ' A playlist, collection, artist or channel tile's target. A playlist of
-' movies, tv or YouTube and a collection play from the profile's place; the
-' rest have nothing to play here and open their page.
+' movies, tv or YouTube and a collection play from the profile's place, a
+' music playlist from its top and an artist its songs; a channel has
+' nothing to play here and opens its page.
 function itemMenuContainer(x as object, kind as string, favorite = invalid as dynamic) as object
     t = { item: x, kind: kind, top: true, noPlay: true, details: true, favorite: favorite, addable: false }
     if kind = enumKinds().playlist
         t.open = { to: "details", view: "PlaylistView", list: x }
+        t.noPlay = false
         if x.kind <> enumLibraries().music
-            t.noPlay = false
             t.container = { kind: enumKinds().playlist, id: x.id, name: x.name, progress: invalid }
             t.unwatched = x.unwatchedCount
         end if
@@ -326,6 +351,7 @@ function itemMenuContainer(x as object, kind as string, favorite = invalid as dy
     else if kind = enumKinds().artist
         t.open = { to: "details", view: "ArtistView", artist: x }
         t.addable = itemMenuAdds()
+        t.noPlay = false
     else
         t.open = { to: "details", view: "ChannelView", channel: x }
         t.addable = itemMenuAdds()

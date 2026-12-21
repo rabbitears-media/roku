@@ -231,6 +231,11 @@ function onKeyEvent(key as string, press as boolean) as boolean
         if e.song <> invalid then itemMenu(itemMenuSong(e.song, invalid))
         return true
     end if
+    ' A movie, show or video row has no menu: Play plays from it, as OK does.
+    if key = "play" and m.current = "entries" and not m.music and m.entries.Count() > 0
+        play(m.entries[m.list.itemFocused].id, false)
+        return true
+    end if
     if key = "OK" and m.current = "play"
         play(invalid, false)
     else if key = "OK" and m.current = "shuffle"

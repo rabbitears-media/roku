@@ -144,16 +144,43 @@ function menuReady() as boolean
     return true
 end function
 
+function songsAnswer() as object
+    GetGlobalAA().answerData = [{ id: "s1" }, { id: "s2" }]
+    return {}
+end function
+
+function orderAnswer() as object
+    GetGlobalAA().answerData = [{ kind: "song", entryId: "r1", song: { id: "s1" } }, { kind: "song", entryId: "r2", song: { id: "s2" } }]
+    return {}
+end function
+
 function menuPlay(t as dynamic) as object
     m.global.music = {}
     m.top = {}
     taken = itemMenuPlay(t)
-    return { taken: taken, navigate: m.top.navigate, music: m.global.music.command, loaded: m.top.called }
+    return { taken: taken, navigate: m.top.navigate, music: m.global.music.command, loaded: m.top.called, args: m.top.args }
 end function
 
 sub netLoad(name as string, args as object, callback as string)
     m.top.called = name
+    m.top.args = args
+    m.top.callback = callback
 end sub
+
+' What the menu's answer handler plays from songs as the server answers them.
+function menuAnswer(t as object, data as object) as object
+    m.global.music = {}
+    m.top = {}
+    itemMenuPlay(t)
+    handler = m.top.callback
+    if handler = "onItemMenuSongs" then onItemMenuSongs({ getData: answer })
+    if handler = "onItemMenuOrder" then onItemMenuOrder({ getData: answer })
+    return m.global.music.command
+end function
+
+function answer() as object
+    return { ok: true, data: GetGlobalAA().answerData }
+end function
 
 sub containerPlay(c as object, shuffle as boolean)
     m.top.navigate = { to: "container", id: c.id }
@@ -170,7 +197,10 @@ end sub
       collection: 'menuPlay(itemMenuContainer({ id: "c1", name: "Set", unwatchedCount: 2 }, "collection"))',
       artist: 'menuPlay(itemMenuContainer({ id: "a1", name: "A" }, "artist"))',
       musicPlaylist: 'menuPlay(itemMenuContainer({ id: "p1", name: "Mix", kind: "music" }, "playlist"))',
+      channel: 'menuPlay(itemMenuContainer({ id: "c1", name: "Chan", unwatchedCount: 0 }, "channel"))',
       none: "menuPlay(invalid)",
+      artistSongs: 'menuAnswer(itemMenuContainer({ id: "a1", name: "A" }, "artist"), songsAnswer())',
+      mixSongs: 'menuAnswer(itemMenuContainer({ id: "p1", name: "Mix", kind: "music" }, "playlist"), orderAnswer())',
     },
     ["components/common/ui.brs", "components/common/menu.brs", "build/tests/remote-menu-stub.brs"],
   );
@@ -180,7 +210,13 @@ end sub
   assert.equal(v.song.music.songs[0].id, "s1");
   assert.equal(v.album.loaded, "album");
   assert.deepEqual(v.collection.navigate, { to: "container", id: "c1" });
-  for (const k of ["artist", "musicPlaylist", "none"]) assert.deepEqual(v[k], { taken: false, navigate: null, music: null, loaded: null }, k);
+  assert.equal(v.artist.taken, true, "an artist's menu plays its songs, as Android TV's and tvOS's do");
+  assert.deepEqual(v.artist.args, { op: "listMusicSongs", params: {}, query: { artistId: "a1", sort: "album" }, offset: 0 }, "in the order the artist's Play plays them");
+  assert.equal(v.musicPlaylist.taken, true, "a music playlist's menu plays it from the top");
+  assert.deepEqual(v.musicPlaylist.args, { profileId: "p1", playlistId: "p1" });
+  for (const k of ["channel", "none"]) assert.deepEqual(v[k], { taken: false, navigate: null, music: null, loaded: null, args: null }, k);
+  assert.deepEqual(v.artistSongs, { op: "play", songs: [{ id: "s1" }, { id: "s2" }], index: 0, from: "A", shuffle: false, playlistId: null, more: null });
+  assert.deepEqual(v.mixSongs, { op: "play", songs: [{ id: "s1" }, { id: "s2" }], index: 0, from: "Mix", shuffle: false, playlistId: "p1", more: null });
 });
 
 test("Play on a library grid or a search result does what its menu's Play does, and tunes a station in", () => {
@@ -236,10 +272,10 @@ end sub
   );
   assert.deepEqual(v.library, { taken: true, navigate: { to: "player", item: { id: "m1", kind: "movie", title: "Film" } }, menu: false });
   assert.deepEqual(v.station, { taken: true, navigate: { to: "player", station: { id: "st1", name: "Marvel", kind: "movies" } }, menu: false });
-  assert.deepEqual(v.artist, { taken: false, navigate: null, menu: false }, "an artist's menu has no Play");
+  assert.deepEqual(v.artist, { taken: true, navigate: null, menu: false }, "an artist's menu Play loads its songs");
   assert.deepEqual(v.ok, { taken: false, navigate: null, menu: false }, "OK is the grid's own");
   assert.deepEqual(v.search, { taken: true, navigate: { to: "player", item: { id: "m1", kind: "movie", title: "Film" } } });
-  assert.deepEqual(v.searchArtist, { taken: false, navigate: null });
+  assert.deepEqual(v.searchArtist, { taken: true, navigate: null });
 });
 
 test("every other tile or row with a menu hands Play to itemMenuPlay with the menu's own target", () => {
@@ -345,4 +381,38 @@ end sub
   // brs keeps a key set with a dot in lower case.
   assert.deepEqual(v.start.navigate, { to: "player", item: { id: "m1", kind: "movie" }, positionms: 0 });
   assert.deepEqual(v.dismiss.called, { op: "dismissWatchState", params: { profileId: "p1", itemId: "m1" } });
+});
+
+test("Play on a video playlist's row plays the playlist from that row, as OK and tvOS do", () => {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  writeFileSync(
+    join(root, "build/tests/remote-playlist-stub.brs"),
+    `function playlistRow(music as boolean, key as string) as object
+    m.global = { me: { profiles: [{ id: "p1", kid: false }] }, profileId: "p1", music: {} }
+    m.top = { params: { list: { id: "pl1", name: "Mix" } } }
+    m.menuNode = invalid
+    m.current = "entries"
+    m.music = music
+    m.starting = false
+    m.notice = {}
+    m.entryId = invalid
+    m.list = { itemFocused: 1 }
+    m.entries = [{ id: "r1" }, { id: "r2" }]
+    m.layout = [["play"], ["entries"]]
+    m.called = invalid
+    taken = onKeyEvent(key, true)
+    return { taken: taken, called: m.called, entryId: m.entryId }
+end function
+
+sub netLoad(name as string, args as object, callback as string)
+    m.called = { name: name, args: args, callback: callback }
+end sub
+`,
+  );
+  const v = brsValues(
+    { video: 'playlistRow(false, "play")', music: 'playlistRow(true, "play")' },
+    ["components/common/ui.brs", "components/common/view.brs", "components/common/menu.brs", "components/views/PlaylistView.brs", "build/tests/remote-playlist-stub.brs"],
+  );
+  assert.deepEqual(v.video, { taken: true, called: { name: "playOrder", args: { profileId: "p1", playlistId: "pl1" }, callback: "onOrder" }, entryId: "r2" });
+  assert.deepEqual(v.music, { taken: false, called: null, entryId: null }, "a music row that is no song has no menu Play");
 });
