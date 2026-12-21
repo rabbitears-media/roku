@@ -129,3 +129,68 @@ end sub
   assert.equal(v.playChannel.taken, true, "a channel's page Play, never the music's toggle");
   assert.deepEqual(v.playChannel.loaded, { name: "channel", args: { channelId: "ch2", profileId: "p1" }, callback: "onItemMenuChannel" });
 });
+
+test("a show, season or channel played from Search plays one episode or video and stops", () => {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  writeFileSync(
+    join(root, "build/tests/search-alone-stub.brs"),
+    `' Play on the only result, then the load answered with data.
+function searchPlayAnswer(kind as string, x as object, data as object) as object
+    m.global = { me: { profiles: [{ id: "p1", kid: false }] }, profileId: "p1", music: {} }
+    m.top = {}
+    m.current = "results"
+    m.sections = [{ kind: kind, items: [x] }]
+    m.results = { rowItemFocused: [0, 0] }
+    m.states = {}
+    m.progress = {}
+    m.menuNode = invalid
+    sectionsMenuKey("play")
+    GetGlobalAA().answerData = data
+    callback = m.top.loaded.callback
+    if callback = "onItemMenuEpisodes" then onItemMenuEpisodes({ getData: answered })
+    if callback = "onItemMenuChannel" then onItemMenuChannel({ getData: answered })
+    return m.top.navigate
+end function
+
+' The same target played from a tile outside Search.
+function tilePlayAnswer(t as object, data as object) as object
+    m.global = { me: { profiles: [{ id: "p1", kid: false }] }, profileId: "p1", music: {} }
+    m.top = {}
+    itemMenuPlay(t)
+    GetGlobalAA().answerData = data
+    callback = m.top.loaded.callback
+    if callback = "onItemMenuEpisodes" then onItemMenuEpisodes({ getData: answered })
+    if callback = "onItemMenuChannel" then onItemMenuChannel({ getData: answered })
+    return m.top.navigate
+end function
+
+function answered() as object
+    return { ok: true, data: GetGlobalAA().answerData }
+end function
+
+sub netLoad(name as string, args as object, callback as string)
+    m.top.loaded = { name: name, args: args, callback: callback }
+end sub
+
+sub netCall(op as string, params as object, query as object, body as dynamic, callback as string)
+end sub
+`,
+  );
+  const episodes = '{ seasons: [{ id: "s1" }], episodes: { s1: [{ id: "e1", seasonNumber: 1 }, { id: "e2", seasonNumber: 1 }] }, states: {} }';
+  const channel = '{ channel: { id: "c1" }, videos: [{ id: "v1" }], resume: invalid }';
+  const v = brsValues(
+    {
+      show: `searchPlayAnswer("shows", { id: "sh1", kind: "show", title: "Show" }, ${episodes})`,
+      season: `searchPlayAnswer("shows", { id: "se1", kind: "season", title: "Season 1", showId: "sh1" }, ${episodes})`,
+      channel: `searchPlayAnswer("channels", { id: "c1", title: "Chan", unwatchedCount: 0 }, ${channel})`,
+      tileShow: `tilePlayAnswer(itemMenuTitle({ id: "sh1", kind: "show", title: "Show" }, {}, {}), ${episodes})`,
+      tileChannel: `tilePlayAnswer(itemMenuContainer({ id: "c1", title: "Chan", unwatchedCount: 0 }, "channel"), ${channel})`,
+    },
+    ["components/common/ui.brs", "components/common/menu.brs", "components/common/sections.brs", "build/tests/search-alone-stub.brs"],
+  );
+  assert.deepEqual(v.show, { to: "player", item: { id: "e1", seasonNumber: 1 }, alone: true }, "one episode, never the next");
+  assert.deepEqual(v.season, { to: "player", item: { id: "e1", seasonNumber: 1 }, alone: true });
+  assert.deepEqual(v.channel, { to: "player", item: { id: "v1" }, alone: true }, "one video");
+  assert.deepEqual(v.tileShow, { to: "player", item: { id: "e1", seasonNumber: 1 } }, "outside Search a show goes on as usual");
+  assert.deepEqual(v.tileChannel, { to: "player", item: { id: "v1" } });
+});

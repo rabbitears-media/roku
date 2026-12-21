@@ -112,6 +112,7 @@ function itemMenuPlay(t as dynamic) as boolean
     ' A channel's menu has no Play, but its page does: read its videos as
     ' the page does and play what that Play plays.
     if t.kind = enumKinds().channel
+        m.menuAlone = t.alone = true
         netLoad("channel", { channelId: t.item.id, profileId: m.global.profileId }, "onItemMenuChannel")
         return true
     end if
@@ -143,6 +144,7 @@ function menuAct(id as string, t as object) as boolean
         m.menuFrom = t.item.name
         netLoad("rest", { op: "listMusicSongs", params: {}, query: { artistId: itemId, sort: "album" }, offset: 0 }, "onItemMenuSongs")
     else if id = "play" and t.episodes = true
+        m.menuAlone = t.alone = true
         netLoad("details", { itemId: itemId, profileId: profileId }, "onItemMenuEpisodes")
     else if id = "play" and t.kind = enumKinds().playlist
         m.menuFrom = t.item.name
@@ -255,14 +257,19 @@ sub onItemMenuEpisodes(event as object)
         all.Append(r.data.episodes[s.id.ToStr()])
     end for
     target = controlsPlayTarget(all, r.data.states)
-    if target <> invalid then m.top.navigate = { to: "player", item: all[target.index] }
+    if target = invalid then return
+    route = { to: "player", item: all[target.index] }
+    if m.menuAlone = true then route.AddReplace("alone", true)
+    m.top.navigate = route
 end sub
 
 sub onItemMenuChannel(event as object)
     r = event.getData()
     if not r.ok then return
     route = controlsChannelPlay(r.data.resume, r.data.videos)
-    if route <> invalid then m.top.navigate = route
+    if route = invalid then return
+    if m.menuAlone = true then route.AddReplace("alone", true)
+    m.top.navigate = route
 end sub
 
 ' A music playlist plays from its top, as its page's Play does.

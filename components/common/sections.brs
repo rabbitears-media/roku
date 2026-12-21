@@ -99,7 +99,10 @@ function sectionsMenuKey(key as string) as boolean
     if at.Count() < 2 or at[0] < 0 or at[1] < 0 then return key = "options"
     s = m.sections[at[0]]
     t = itemMenuOf(s.kind, s.items[at[1]], m.states, m.progress)
-    ' A movie, episode or video from Search plays alone, with no Up next.
+    ' What Search plays, a title or a show's, season's or channel's one
+    ' episode or video, plays alone, with no Up next; an album or artist
+    ' plays its own songs and nothing after.
+    if t <> invalid then t.alone = true
     if t <> invalid and t.play <> invalid and t.play.to = "player" then t.play.AddReplace("alone", true)
     if key = "play" then return itemMenuPlay(t)
     if t <> invalid then itemMenu(t)
