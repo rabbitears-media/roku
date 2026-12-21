@@ -482,6 +482,11 @@ function onKeyEvent(key as string, press as boolean) as boolean
         itemMenu(t)
         return true
     end if
+    if key = "play" and m.current <> invalid and Left(m.current, 7) = "related"
+        at = m.controls[m.current].rowItemFocused[1]
+        if at < 0 then return false
+        return itemMenuPlay(itemMenuTitle(m.related[m.current.Mid(7).ToInt()].items[at], m.d.states, {}))
+    end if
     if key = "OK" and m.current <> invalid
         onSelect(m.current)
         return true

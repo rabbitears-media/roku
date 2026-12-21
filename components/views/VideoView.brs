@@ -150,6 +150,9 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if not press or m.d = invalid then return false
     key = uiPlayKey(key)
     v = m.d.video
+    ' The next and previous cards and More from the channel play as their pages' Play.
+    if key = "play" and (m.current = "previous" or m.current = "next") then return itemMenuPlay(itemMenuVideo(m.neighbors[m.current].video))
+    if key = "play" and m.current <> "more" and Left(m.current, 1) = "m" then return itemMenuPlay(itemMenuVideo(m.d.more[m.current.Mid(1).ToInt()]))
     if key = "OK" and m.current = "play"
         togetherPlay(invalid)
     else if key = "OK" and togetherSelect(m.current)

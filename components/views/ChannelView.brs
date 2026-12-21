@@ -129,6 +129,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if not press or m.page = invalid then return false
     key = uiPlayKey(key)
     if itemMenuKey(key) then return true
+    if key = "play" and m.current = "grid" and m.videos.Count() > 0 then return itemMenuPlay(itemMenuVideo(m.videos[m.controls.grid.itemFocused]))
     if key = "OK" and m.current = "more"
         t = { item: m.channel, kind: enumKinds().channel, addable: itemMenuAdds() }
         if m.videos.Count() > 0

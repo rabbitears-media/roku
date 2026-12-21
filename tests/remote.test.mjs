@@ -507,3 +507,51 @@ end function
   assert.deepEqual(v.ok, { taken: true, navigate: { to: "details", item: { id: "m2", kind: "movie" } } });
   assert.deepEqual(v.play, { taken: true, navigate: { to: "player", item: { id: "m2", kind: "movie" } } }, "its own page's Play");
 });
+
+test("Play on a video, album or title tile in a page plays it as its own page's Play does", () => {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  // The view's state merged into m; netLoad records instead of sending.
+  writeFileSync(
+    join(root, "build/tests/remote-page-stub.brs"),
+    `function playOn(state as object) as object
+    m.global = { me: { profiles: [{ id: "p1", kid: false }] }, profileId: "p1", music: {} }
+    m.top = {}
+    m.menuNode = invalid
+    m.layout = []
+    m.rings = {}
+    m.Append(state)
+    taken = onKeyEvent("play", true)
+    return { taken: taken, navigate: m.top.navigate, called: m.top.called }
+end function
+
+sub netLoad(name as string, args as object, callback as string)
+    m.top.called = name
+end sub
+
+sub netCall(op as string, params as object, query as object, body as dynamic, callback as string)
+    m.top.called = op
+end sub
+`,
+  );
+  const common = ["components/common/ui.brs", "components/common/view.brs", "components/common/menu.brs", "build/tests/remote-page-stub.brs"];
+  const video = (id) => `{ id: "${id}", title: "Clip", channelId: "c1", channelTitle: "Chan", positionMs: 0, watched: false }`;
+  const on = (view, cases) => brsValues(cases, [...common.slice(0, 3), `components/views/${view}.brs`, common[3]]);
+  const channel = on("ChannelView", { grid: `playOn({ page: {}, current: "grid", videos: [${video("v1")}, ${video("v2")}], controls: { grid: { itemFocused: 1 } } })` });
+  assert.equal(channel.grid.taken, true, "a channel's video tile");
+  assert.equal(channel.grid.navigate.to, "player");
+  assert.equal(channel.grid.navigate.item.id, "v2");
+  const page = on("VideoView", {
+    more: `playOn({ d: { video: ${video("v1")}, more: [${video("v2")}] }, current: "m0", neighbors: {} })`,
+    next: `playOn({ d: { video: ${video("v1")}, more: [] }, current: "next", neighbors: { next: { to: "details", view: "VideoView", video: ${video("v3")}, replace: true } } })`,
+  });
+  assert.equal(page.more.navigate.item.id, "v2", "More from the channel");
+  assert.equal(page.next.navigate.item.id, "v3", "the next video's card");
+  const related = on("DetailsView", {
+    shelf: 'playOn({ d: { item: { id: "m1", kind: "movie" }, states: {} }, current: "related0", related: [{ items: [{ id: "m2", kind: "movie" }] }], controls: { related0: { rowItemFocused: [0, 0] } } })',
+  });
+  assert.deepEqual(related.shelf, { taken: true, navigate: { to: "player", item: { id: "m2", kind: "movie" } }, called: null }, "a related shelf's title");
+  const artist = on("ArtistView", {
+    album: 'playOn({ page: {}, current: "albums", albums: [{ id: "b1", title: "Low Tide", artistId: "a1", artistName: "A" }], controls: { albums: { rowItemFocused: [0, 0] } } })',
+  });
+  assert.deepEqual(artist.album, { taken: true, navigate: null, called: "album" }, "an artist's album loads its songs to play");
+});
