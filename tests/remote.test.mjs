@@ -69,25 +69,27 @@ test("Play no view takes still toggles the music", () => {
   assert.match(body(read("components/MainScene.brs"), "onKeyEvent"), /op = \{ play: "toggle"/);
 });
 
-test("Play on Home plays a Continue watching or Next up tile and leaves the rest to the music", () => {
+test("Play on Home does what each tile's menu Play does, tunes a station in, and leaves See all to the music", () => {
   mkdirSync(join(root, "build/tests"), { recursive: true });
   // Home's state with one row of tiles, focused on its first; netCall and
   // netLoad record instead of sending.
   writeFileSync(
     join(root, "build/tests/remote-home-stub.brs"),
-    `function homePlay(tiles as string, current as string, key as string) as object
+    `function homePlay(tiles as string, current as string, key as string, column = 0 as integer) as object
     m.global = { me: { profiles: [{ id: "p1", kid: false }] }, profileId: "p1", music: {} }
     m.top = {}
     m.menuNode = invalid
     m.current = current
     e = { item: { id: "e1", kind: "episode", title: "Pilot", parentId: "s1", showId: "sh1" }, state: { editionId: "ed1", positionMs: 60000, watched: false }, show: invalid, video: false }
-    ' A title or station row's entries are the items themselves.
+    ' Title, video and station rows hold the items themselves.
     entry = e
-    if tiles = "title" or tiles = "station" then entry = e.item
-    m.model = { hero: e, rows: [{ title: "Row", tiles: tiles, entries: [entry] }], states: {}, progress: {} }
+    if tiles = "title" then entry = { id: "m1", kind: "movie", title: "Film" }
+    if tiles = "video" then entry = { id: "v1", kind: "video", title: "Clip", channelId: "c1", channelTitle: "Chan", positionMs: 0, watched: false }
+    if tiles = "station" then entry = { id: "st1", name: "Marvel", kind: "movies" }
+    m.model = { hero: e, rows: [{ title: "Row", tiles: tiles, entries: [entry], occasion: {} }], states: {}, progress: {} }
     m.heroItem = e.item
     m.heroEditionId = "ed1"
-    m.rows = { rowItemFocused: [0, 0] }
+    m.rows = { rowItemFocused: [0, column] }
     m.layout = [["resume", "details"], ["rows"]]
     m.controls = {}
     m.rings = {}
@@ -110,19 +112,149 @@ end sub
       progress: 'homePlay("progress", "rows", "play")',
       progressOk: 'homePlay("progress", "rows", "OK")',
       title: 'homePlay("title", "rows", "play")',
+      seeAll: 'homePlay("title", "rows", "play", 1)',
+      video: 'homePlay("video", "rows", "play")',
       station: 'homePlay("station", "rows", "play")',
       resume: 'homePlay("next", "resume", "play")',
       details: 'homePlay("next", "details", "play")',
     },
-    ["components/common/ui.brs", "components/common/view.brs", "components/common/menu.brs", "components/views/HomeView.brs", "build/tests/remote-home-stub.brs"],
+    ["components/common/ui.brs", "components/common/view.brs", "components/common/menu.brs", "components/common/stations.brs", "components/views/HomeView.brs", "build/tests/remote-home-stub.brs"],
   );
   const episode = { id: "e1", kind: "episode", title: "Pilot", parentId: "s1", showId: "sh1" };
-  assert.deepEqual(v.next, { taken: true, navigate: { to: "player", item: episode, editionId: "ed1" } });
-  assert.equal(v.progress.taken, true);
-  assert.deepEqual(v.progress.navigate, { to: "player", item: episode });
+  assert.deepEqual(v.next, { taken: true, navigate: { to: "player", item: episode, editionId: "ed1" } }, "Next up's menu Play keeps the edition");
+  assert.deepEqual(v.progress, { taken: true, navigate: { to: "player", item: episode } }, "as Also in progress's menu Play, which names none");
   assert.deepEqual(v.progressOk, { taken: false, navigate: null }, "OK on a tile is the RowList's, which opens it");
-  assert.deepEqual(v.title, { taken: false, navigate: null });
-  assert.deepEqual(v.station, { taken: false, navigate: null });
+  assert.deepEqual(v.title, { taken: true, navigate: { to: "player", item: { id: "m1", kind: "movie", title: "Film" } } });
+  assert.deepEqual(v.seeAll, { taken: false, navigate: null }, "an occasion's See all has no menu");
+  assert.equal(v.video.taken, true);
+  assert.equal(v.video.navigate.to, "player");
+  assert.equal(v.video.navigate.item.id, "v1");
+  assert.deepEqual(v.station, { taken: true, navigate: { to: "player", station: { id: "st1", name: "Marvel", kind: "movies" } } });
   assert.deepEqual(v.resume, { taken: true, navigate: { to: "player", item: episode, editionId: "ed1" } });
   assert.deepEqual(v.details, { taken: false, navigate: null }, "Play on Details is the music's");
+});
+
+test("itemMenuPlay runs the menu's Play only where the menu offers one", () => {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  writeFileSync(
+    join(root, "build/tests/remote-menu-stub.brs"),
+    `' The targets are built before menuPlay runs, so the profile comes first.
+function menuReady() as boolean
+    m.global = { me: { profiles: [{ id: "p1", kid: false }] }, profileId: "p1", music: {} }
+    return true
+end function
+
+function menuPlay(t as dynamic) as object
+    m.global.music = {}
+    m.top = {}
+    taken = itemMenuPlay(t)
+    return { taken: taken, navigate: m.top.navigate, music: m.global.music.command, loaded: m.top.called }
+end function
+
+sub netLoad(name as string, args as object, callback as string)
+    m.top.called = name
+end sub
+
+sub containerPlay(c as object, shuffle as boolean)
+    m.top.navigate = { to: "container", id: c.id }
+end sub
+`,
+  );
+  const v = brsValues(
+    {
+      ready: "menuReady()",
+      started: 'menuPlay(itemMenuTitle({ id: "m1", kind: "movie", title: "Film" }, { m1: { positionMs: 9000, watched: false, durationMs: 90000 } }, {}))',
+      show: 'menuPlay(itemMenuTitle({ id: "sh1", kind: "show", title: "Show" }, {}, { sh1: { nextEpisodeId: "e2", inProgress: true, unwatched: 3, episodes: 5 } }))',
+      song: 'menuPlay(itemMenuSong({ id: "s1", title: "Song", albumTitle: "Album", artistId: "a1", artistName: "A", albumId: "b1", albumArtistId: "a1" }, invalid))',
+      album: 'menuPlay(itemMenuAlbum({ id: "b1", title: "Album", artistId: "a1", artistName: "A" }))',
+      collection: 'menuPlay(itemMenuContainer({ id: "c1", name: "Set", unwatchedCount: 2 }, "collection"))',
+      artist: 'menuPlay(itemMenuContainer({ id: "a1", name: "A" }, "artist"))',
+      musicPlaylist: 'menuPlay(itemMenuContainer({ id: "p1", name: "Mix", kind: "music" }, "playlist"))',
+      none: "menuPlay(invalid)",
+    },
+    ["components/common/ui.brs", "components/common/menu.brs", "build/tests/remote-menu-stub.brs"],
+  );
+  assert.deepEqual(v.started.navigate, { to: "player", item: { id: "m1", kind: "movie", title: "Film" } }, "Resume: the player picks up the title's place");
+  assert.deepEqual(v.show.navigate, { to: "player", item: { id: "e2" } }, "a show plays its next episode");
+  assert.equal(v.song.music.op, "play");
+  assert.equal(v.song.music.songs[0].id, "s1");
+  assert.equal(v.album.loaded, "album");
+  assert.deepEqual(v.collection.navigate, { to: "container", id: "c1" });
+  for (const k of ["artist", "musicPlaylist", "none"]) assert.deepEqual(v[k], { taken: false, navigate: null, music: null, loaded: null }, k);
+});
+
+test("Play on a library grid or a search result does what its menu's Play does, and tunes a station in", () => {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  writeFileSync(
+    join(root, "build/tests/remote-grid-stub.brs"),
+    `function gridPlay(view as string, x as object, key as string) as object
+    m.global = { me: { profiles: [{ id: "p1", kid: false }] }, profileId: "p1", music: {} }
+    m.top = {}
+    m.menuNode = invalid
+    m.current = "grid"
+    m.view = view
+    m.items = [x]
+    m.grid = { content: {}, itemFocused: 0 }
+    m.data = { states: {}, progress: {}, favorites: {} }
+    taken = listingMenuKey(key)
+    return { taken: taken, navigate: m.top.navigate, menu: m.menuTarget <> invalid }
+end function
+
+function searchPlay(kind as string, x as object) as object
+    m.global = { me: { profiles: [{ id: "p1", kid: false }] }, profileId: "p1", music: {} }
+    m.top = {}
+    m.menuNode = invalid
+    m.current = "results"
+    m.sections = [{ kind: kind, items: [x] }]
+    m.results = { rowItemFocused: [0, 0] }
+    m.states = {}
+    m.progress = {}
+    taken = sectionsMenuKey("play")
+    return { taken: taken, navigate: m.top.navigate }
+end function
+
+sub netLoad(name as string, args as object, callback as string)
+    m.top.called = name
+end sub
+
+sub netCall(op as string, params as object, query as object, body as dynamic, callback as string)
+    m.top.called = op
+end sub
+`,
+  );
+  const movie = '{ id: "m1", kind: "movie", title: "Film" }';
+  const v = brsValues(
+    {
+      library: `gridPlay("library", ${movie}, "play")`,
+      station: 'gridPlay("stations", { id: "st1", name: "Marvel", kind: "movies" }, "play")',
+      artist: 'gridPlay("artists", { id: "a1", name: "A" }, "play")',
+      ok: `gridPlay("library", ${movie}, "OK")`,
+      search: `searchPlay("movies", ${movie})`,
+      searchArtist: 'searchPlay("artists", { id: "a1", name: "A" })',
+    },
+    ["components/common/ui.brs", "components/common/menu.brs", "components/common/stations.brs", "components/common/listing.brs", "components/common/sections.brs", "build/tests/remote-grid-stub.brs"],
+  );
+  assert.deepEqual(v.library, { taken: true, navigate: { to: "player", item: { id: "m1", kind: "movie", title: "Film" } }, menu: false });
+  assert.deepEqual(v.station, { taken: true, navigate: { to: "player", station: { id: "st1", name: "Marvel", kind: "movies" } }, menu: false });
+  assert.deepEqual(v.artist, { taken: false, navigate: null, menu: false }, "an artist's menu has no Play");
+  assert.deepEqual(v.ok, { taken: false, navigate: null, menu: false }, "OK is the grid's own");
+  assert.deepEqual(v.search, { taken: true, navigate: { to: "player", item: { id: "m1", kind: "movie", title: "Film" } } });
+  assert.deepEqual(v.searchArtist, { taken: false, navigate: null });
+});
+
+test("every other tile or row with a menu hands Play to itemMenuPlay with the menu's own target", () => {
+  const cases = {
+    CollectionView: /\(key = "options" or key = "play"\) and m\.current = "movies"\n\s+t = itemMenuTitle\([^\n]+\n\s+if key = "play" then return itemMenuPlay\(t\)/,
+    OccasionView: /\(key = "options" or key = "play"\) and m\.current = "titles"\n\s+t = itemMenuTitle\([^\n]+\n\s+if key = "play" then return itemMenuPlay\(t\)/,
+    PersonView: /\(key = "options" or key = "play"\) and m\.current = "grid"[^\n]*\n\s+t = itemMenuTitle\([^\n]+\n\s+if key = "play" then return itemMenuPlay\(t\)/,
+    SeasonView: /\(key = "options" or key = "play"\) and m\.current = "list"[^\n]*\n\s+t = itemMenuTitle\([^\n]+\n\s+if key = "play" then return itemMenuPlay\(t\)/,
+    PlaylistView: /if key = "play" and e\.song <> invalid then return itemMenuPlay\(itemMenuSong\(e\.song, invalid\)\)/,
+    AlbumView: /if key = "play" and m\.current = "songs"[^\n]*itemMenuPlay\(songMenuTarget\(m\.songs, "album"\)\)/,
+    ArtistView: /if key = "play" and m\.current = "songs"[^\n]*itemMenuPlay\(songMenuTarget\(m\.popular, "artist"\)\)/,
+  };
+  for (const [name, re] of Object.entries(cases)) assert.match(body(read(`components/views/${name}.brs`), "onKeyEvent"), re, name);
+  const details = body(read("components/views/DetailsView.brs"), "onKeyEvent");
+  assert.match(details, /t = itemMenuSeason\([^\n]+\n\s+if key = "play" then return itemMenuPlay\(t\)/, "a season's tile");
+  assert.match(details, /t = itemMenuTitle\(m\.neighbors\[m\.current\]\.item[^\n]+\n\s+if key = "play" then return itemMenuPlay\(t\)/, "a next or previous card");
+  assert.match(body(read("components/common/songs.brs"), "songMenuOpen"), /itemMenu\(songMenuTarget\(songs, hide\)\)/);
 });

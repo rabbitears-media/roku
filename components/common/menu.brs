@@ -102,6 +102,20 @@ sub onItemMenuChosen(event as object)
     menuAct(id, t)
 end sub
 
+' The remote's Play on a tile does what its menu's Play or Resume row does;
+' false for an invalid target or a menu without one, so Play goes on to the
+' music.
+function itemMenuPlay(t as dynamic) as boolean
+    if t = invalid then return false
+    for each row in controlsMenu(t)
+        if row.id = "play"
+            menuAct("play", t)
+            return true
+        end if
+    end for
+    return false
+end function
+
 ' Does what a menu row says for target t; false for a row it does not know,
 ' which the view that added it handles.
 function menuAct(id as string, t as object) as boolean

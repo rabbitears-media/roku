@@ -307,6 +307,16 @@ function focusedTarget() as dynamic
     return itemMenuTitle(e, m.model.states, m.model.progress)
 end function
 
+' The focused tile's station; invalid off a station row.
+function focusedStation() as dynamic
+    if m.current <> "rows" or m.rows = invalid then return invalid
+    at = m.rows.rowItemFocused
+    if at.Count() < 2 or at[0] < 0 or at[1] < 0 then return invalid
+    row = m.model.rows[at[0]]
+    if row.tiles <> "station" or at[1] >= row.entries.Count() then return invalid
+    return row.entries[at[1]]
+end function
+
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
     key = uiPlayKey(key)
@@ -316,15 +326,13 @@ function onKeyEvent(key as string, press as boolean) as boolean
         if t <> invalid then itemMenu(t)
         return t <> invalid
     end if
-    ' Play on a Continue watching or Next up tile plays it, where OK may open it.
     if key = "play" and m.current = "rows"
-        t = focusedTarget()
-        tiles = ""
-        if t <> invalid then tiles = m.model.rows[m.rows.rowItemFocused[0]].tiles
-        if tiles = "progress" or tiles = "next"
-            menuAct("play", t)
+        s = focusedStation()
+        if s <> invalid
+            stationTuneIn(s)
             return true
         end if
+        return itemMenuPlay(focusedTarget())
     end if
     if key = "OK" and m.current = "resume"
         inside = controlsEntryRoute(m.model.hero, m.heroEditionId)

@@ -82,17 +82,23 @@ sub listingPlaylistTile(root as object, x as object)
     c.addFields({ itemId: colorId, artWidth: m.width, artHeight: m.artHeight, watchStatus: "", glyph: "playlist", shared: x.shared, smart: x.smart = true })
 end sub
 
-' The options key on a tile opens its menu; a library's titles carry their
-' states and favorites. True when the key is taken.
+' The options key on a tile opens its menu, and Play does what the menu's
+' Play does or tunes a station in; a library's titles carry their states and
+' favorites. True when the key is taken.
 function listingMenuKey(key as string) as boolean
     if itemMenuKey(key) then return true
-    if key <> "options" or m.current <> "grid" or m.grid = invalid or m.grid.content = invalid or m.items.Count() = 0 then return false
+    if (key <> "options" and key <> "play") or m.current <> "grid" or m.grid = invalid or m.grid.content = invalid or m.items.Count() = 0 then return false
     x = m.items[m.grid.itemFocused]
+    if key = "play" and m.view = "stations"
+        stationTuneIn(x)
+        return true
+    end if
     if m.view = "library"
         t = itemMenuTitle(x, m.data.states, m.data.progress, m.data.favorites.DoesExist(x.id.ToStr()))
     else
         t = itemMenuOf(m.view, x)
     end if
+    if key = "play" then return itemMenuPlay(t)
     if t = invalid then return false
     itemMenu(t)
     return true

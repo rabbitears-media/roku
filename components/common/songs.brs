@@ -35,13 +35,17 @@ end function
 ' star the row shows; hide, "artist" or "album", names the page the song is
 ' already on.
 sub songMenuOpen(songs as object, hide as string)
+    itemMenu(songMenuTarget(songs, hide))
+end sub
+
+function songMenuTarget(songs as object, hide as string) as object
     s = songs[m.list.itemFocused]
     t = itemMenuSong(s, m.songFavorites.DoesExist(s.id.ToStr()))
     if hide <> "" then t[hide] = invalid
     t.act = songMenuAct
     m.menuSong = s
-    itemMenu(t)
-end sub
+    return t
+end function
 
 function songMenuAct(id as string) as boolean
     if id = "favorite"

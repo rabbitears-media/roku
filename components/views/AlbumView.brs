@@ -83,6 +83,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
         songMenuOpen(m.songs, "album")
         return true
     end if
+    if key = "play" and m.current = "songs" and m.songs.Count() > 0 then return itemMenuPlay(songMenuTarget(m.songs, "album"))
     if key = "OK" and m.current = "more"
         t = itemMenuAlbum(m.album)
         t.top = false

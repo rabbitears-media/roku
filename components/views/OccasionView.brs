@@ -84,8 +84,10 @@ end sub
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press or m.controls.titles = invalid then return false
     if itemMenuKey(key) then return true
-    if key = "options" and m.current = "titles"
-        itemMenu(itemMenuTitle(m.titles[m.controls.titles.itemFocused], m.states, m.progress))
+    if (key = "options" or key = "play") and m.current = "titles"
+        t = itemMenuTitle(m.titles[m.controls.titles.itemFocused], m.states, m.progress)
+        if key = "play" then return itemMenuPlay(t)
+        itemMenu(t)
         return true
     end if
     return false

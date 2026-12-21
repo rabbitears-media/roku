@@ -465,16 +465,18 @@ function onKeyEvent(key as string, press as boolean) as boolean
     key = uiPlayKey(key)
     if itemMenuKey(key) then return true
     ' A season's tile on its show, and a next or previous card, have menus.
-    if key = "options" and m.current <> invalid and m.d.item.kind = enumKinds().show and m.current <> "shuffle" and Left(m.current, 1) = "s"
+    if (key = "options" or key = "play") and m.current <> invalid and m.d.item.kind = enumKinds().show and m.current <> "shuffle" and Left(m.current, 1) = "s"
         s = m.d.seasons[m.current.Mid(1).ToInt()]
         t = itemMenuSeason(s, m.d.episodes[s.id.ToStr()], m.d.states)
+        if key = "play" then return itemMenuPlay(t)
         t.show = invalid
         itemMenuFor(t, m.d.item)
         itemMenu(t)
         return true
     end if
-    if key = "options" and m.current <> invalid and (m.current = "previous" or m.current = "next")
+    if (key = "options" or key = "play") and m.current <> invalid and (m.current = "previous" or m.current = "next")
         t = itemMenuTitle(m.neighbors[m.current].item, m.d.states, {})
+        if key = "play" then return itemMenuPlay(t)
         t.show = invalid
         if t.kind = enumKinds().episode then itemMenuFor(t, m.d.show)
         itemMenu(t)

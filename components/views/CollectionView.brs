@@ -150,8 +150,10 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if not press or m.controls.movies = invalid then return false
     key = uiPlayKey(key)
     if itemMenuKey(key) then return true
-    if key = "options" and m.current = "movies"
-        itemMenu(itemMenuTitle(m.movies[m.controls.movies.itemFocused], m.states, {}))
+    if (key = "options" or key = "play") and m.current = "movies"
+        t = itemMenuTitle(m.movies[m.controls.movies.itemFocused], m.states, {})
+        if key = "play" then return itemMenuPlay(t)
+        itemMenu(t)
         return true
     end if
     if key = "OK" and m.current = "play"
