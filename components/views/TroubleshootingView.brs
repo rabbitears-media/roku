@@ -1,5 +1,6 @@
 ' One column of rows: the details, then Send to server log, Clear cached
-' data and Reset, each danger asking first. Back leaves.
+' data and Reset, each danger asking first; a kid's has no danger. Back
+' leaves.
 sub init()
     uiLabel(m.top, "Troubleshooting", 48, true, "text", uiMargin(), 62)
     m.menu = m.top.CreateChild("OptionMenu")
@@ -76,7 +77,8 @@ sub draw()
         errors: m.global.recentErrors
     }
     m.details = troubleDetails(d)
-    actions = troubleActions({ online: m.online, library: m.library, art: m.art, notes: m.notes })
+    kid = profileActive(me, m.global.profileId).kind = enumAccounts().kid
+    actions = troubleActions({ online: m.online, library: m.library, art: m.art, notes: m.notes, kid: kid })
     if m.busy
         for each a in actions
             a.disabled = true

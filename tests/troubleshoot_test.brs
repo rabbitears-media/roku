@@ -145,3 +145,9 @@ sub testEachDangerConfirmsAndNamesWhatItWouldDrop()
     assertEqual(c.message[1], "1 change made here hasn't reached your server and will be lost.")
     assertEqual(troubleConfirm("cache", 3).message[1], "3 changes made here haven't reached your server and will be lost.")
 end sub
+
+sub testAKidsTroubleshootingHasNoDangers()
+    rows = troubleActions({ online: true, library: 0, art: 0, notes: {}, kid: true })
+    assertEqual(rows.Count(), 1, "neither Clear cached data nor Reset")
+    assertEqual([rows[0].key, rows[0].rule, rows[0].under], ["send", invalid, invalid], "no rule or Danger caption under Send")
+end sub

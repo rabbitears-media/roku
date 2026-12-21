@@ -44,7 +44,8 @@ end function
 
 ' Preferences' sections as OptionMenu rows, each saying what it is set to,
 ' then Household with its name while the device has one, then What's new
-' with the installed version; a kid's is Playback alone. p is { kid,
+' with the installed version, then Troubleshooting. A kid's has no This Roku
+' or Household, and its Browsing names no Hide kids' content. p is { kid,
 ' autoplay, audioLanguage, subtitleLanguage, languages { audio, subtitle } of the library, hides,
 ' skips { forward, back } in seconds, remember { remember, skipPin }, homeRows, version, household,
 ' profiles }: the profile's settings, this device's, the app's, and
@@ -55,13 +56,11 @@ function profileSections(p as object) as object
     remember = "Remember profile off"
     if p.remember.remember then remember = "Remember profile on"
     playback = { label: "Playback", detail: p.skips.forward.ToStr() + " s ahead, " + p.skips.back.ToStr() + " s back", more: true, checked: false, disabled: false }
-    if p.kid then return [playback]
-    rows = [
-        { label: "Browsing", detail: kids, more: true, checked: false, disabled: false }
-        playback
-        { label: "This Roku", detail: remember, more: true, checked: false, disabled: false }
-    ]
-    if p.household <> invalid then rows.Push({ label: "Household", detail: p.household.name, more: true, checked: false, disabled: false })
+    browsing = { label: "Browsing", detail: kids, more: true, checked: false, disabled: false }
+    if p.kid then browsing.Delete("detail")
+    rows = [browsing, playback]
+    if not p.kid then rows.Push({ label: "This Roku", detail: remember, more: true, checked: false, disabled: false })
+    if p.household <> invalid and not p.kid then rows.Push({ label: "Household", detail: p.household.name, more: true, checked: false, disabled: false })
     rows.Push({ label: "What's new", verdict: p.version, tone: "dim", more: true, checked: false, disabled: false })
     rows.Push({ label: "Troubleshooting", more: true, checked: false, disabled: false })
     return rows
@@ -75,14 +74,15 @@ function profileSectionView(section as string) as string
 end function
 
 ' A section's settings as OptionMenu rows, each with the key it saves by:
-' Browsing's Hide kids' content over Home's rows, Playback's skip amounts,
+' Browsing's Hide kids' content, an adult's alone, over Home's rows, Playback's skip amounts,
 ' This Roku's Remember profile with Skip PIN under it while it is on, and
 ' Household's name and members, which save nothing; What's new and
 ' Troubleshooting have none, each opening a view of its own. errors, why a row last failed to save by its
 ' label or a Home row's by its kind, takes the place of that row's detail.
 function profilePreferences(section as string, p as object, errors = {} as object) as object
     if section = "Browsing"
-        rows = [{ key: "hideKidsContent", label: "Hide kids' content", detail: "Movies, shows and YouTube channels for kids stay out of your browsing.", box: p.hides, rule: true, under: "Home · after Resume", checked: false, disabled: false }]
+        rows = []
+        if not p.kid then rows.Push({ key: "hideKidsContent", label: "Hide kids' content", detail: "Movies, shows and YouTube channels for kids stay out of your browsing.", box: p.hides, rule: true, under: "Home · after Resume", checked: false, disabled: false })
         rows.Append(profileHomeRows(p.homeRows, errors))
     else if section = "Playback"
         rows = [

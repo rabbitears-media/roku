@@ -130,10 +130,10 @@ function troubleSignsOut(online as dynamic) as boolean
     return online = true
 end function
 
-' The action and danger rows. d is { online, library, art, notes }: online
-' is invalid until the server has answered, library and art are bytes
-' kept, and notes says, by row key, what its action last did as { text,
-' error }, in place of the row's detail.
+' The action and danger rows. d is { online, library, art, notes, kid }:
+' online is invalid until the server has answered, library and art are
+' bytes kept, notes says, by row key, what its action last did as { text,
+' error }, in place of the row's detail, and a kid gets no danger.
 function troubleActions(d as object) as object
     kept = "Library " + troubleBytes(d.library) + " and artwork " + troubleBytes(d.art)
     clear = { key: "cache", label: "Clear cached data", labelTone: "bad", detail: kept, checked: false, disabled: false }
@@ -149,6 +149,11 @@ function troubleActions(d as object) as object
         clear
         { key: "reset", label: "Reset", labelTone: "bad", callout: "Nuke everything; the factory reset button.", detail: kept + " and every preference, then signs out", checked: false, disabled: false }
     ]
+    if d.kid = true
+        rows = [rows[0]]
+        rows[0].Delete("rule")
+        rows[0].Delete("under")
+    end if
     for each row in rows
         note = d.notes[row.key]
         if note <> invalid

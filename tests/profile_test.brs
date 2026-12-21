@@ -131,12 +131,6 @@ sub testAProfilesLanguageIsBlankUnlessItHasOne()
     assertEqual([profileLanguage(invalid), profileLanguage(""), profileLanguage("eng")], ["", "", "eng"])
 end sub
 
-sub testAKidsPreferencesAreThePlaybackSectionAlone()
-    p = prefs(false, 10, 10, false, false)
-    p.kid = true
-    assertEqual(labels(profileSections(p)), ["Playback"])
-end sub
-
 sub testAutoplayIsOnUnlessTheProfileSaysOff()
     assertEqual(profileAutoplay({}), true)
     assertEqual(profileAutoplay({ autoplay: true }), true)
@@ -317,4 +311,15 @@ sub testASavedHomeRowListReplacesTheProfilesWhole()
     assertEqual(profiles[0].homeRows, save.rows)
     assertTrue(profileHomeShown(profiles[0]) <> shown, "Home asks for itself again")
     assertEqual(profileHomeShown({ id: uid(2) }), "[]", "none saved")
+end sub
+
+sub testAKidsPreferencesAreBrowsingPlaybackWhatsNewAndTroubleshooting()
+    p = prefs(false, 30, 10, true, false)
+    p.kid = true
+    rows = profileSections(p)
+    assertEqual(labels(rows), ["Browsing", "Playback", "What's new", "Troubleshooting"], "no This Roku or Household")
+    assertEqual([rows[0].detail, rows[1].detail, rows[2].verdict], [invalid, "30 s ahead, 10 s back", "1.0.250"], "Browsing names no Hide kids' content")
+    assertEqual(labels(profilePreferences("Browsing", p)), ["Recently added", "Next up", "On now", "Occasions", "New from your channels"], "Home's rows alone")
+    assertEqual(labels(profilePreferences("Playback", p)), ["Autoplay", "Skip forward", "Skip back", "Audio language", "Subtitle language"])
+    assertEqual([profileSectionView(rows[2].label), profileSectionView(rows[3].label)], ["WhatsNewView", "TroubleshootingView"])
 end sub
