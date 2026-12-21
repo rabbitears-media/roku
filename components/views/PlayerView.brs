@@ -457,15 +457,6 @@ sub drawOverlay()
         m.rings.seek = uiImage(m.knob, "disc-ring.png", -24, -20, 48, 48, uiColor("accent"))
         m.rings.seek.visible = false
     end if
-    if m.station <> invalid
-        ' Nobody pauses a station: Play/Pause shows the overlay with this
-        ' pause dimmed, never focused.
-        m.pauseOff = m.overlay.CreateChild("Group")
-        m.pauseOff.translation = [uiMargin(), 952]
-        m.pauseOff.opacity = 0.4
-        uiShape(m.pauseOff, 14, 0, 0, 64, 64, uiColor("glass"))
-        uiImage(m.pauseOff, "pause.png", 19, 19, 26, 26, uiColor("text"))
-    end if
     m.preview = m.bar.CreateChild("Group")
     m.preview.visible = false
     pill = qualityPill(m.stream, rungInUse())
@@ -484,6 +475,12 @@ sub drawOverlay()
     p.GetChild(0).width = w
     m.rings.pill.width = w + 20
     p.translation = [(uiScreenWidth() - w) \ 2, 952]
+    ' Nobody pauses a station: Play/Pause shows the overlay, its pause dimmed
+    ' ahead of the pill and out of the layout, so focus never reaches it.
+    if m.station <> invalid
+        m.pauseOff = uiButton(m.overlay, "pauseOff", "", "s", p.translation[0] - 20 - 64, 952, true, "pause")
+        m.pauseOff.opacity = 0.4
+    end if
     row = ["pill"]
     right = 1824
     if m.info.nextId <> invalid
