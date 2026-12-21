@@ -22,6 +22,10 @@ plus anything a device must show.
   screen.
 - A season's poster, titles, facts and both button rows are centered in its
   left column, with Play alone on the first, and the episodes fill the right.
+- The remote's Play key presses a focused Play, Resume, Play together or
+  the Up next card's Play now, and plays a focused Continue watching or Next
+  up tile on Home, where OK opens it. Anywhere else it pauses or resumes the
+  music, and in the player it pauses or resumes once per press.
 
 
 ------------------------------------------------------------------------
