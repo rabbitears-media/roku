@@ -1,8 +1,15 @@
 [
   {
+    "date": "2026-12-21",
+    "changes": [
+      "The remote's Play key on a tile or row does what its menu's Play or Resume does, and tunes a station tile in.",
+      "Play/Pause in a station shows the controls, with pause dimmed, since a station cannot pause."
+    ]
+  },
+  {
     "date": "2026-12-20",
     "changes": [
-      "The remote's Play key presses a focused Play, Resume or Play now button, and plays a focused Continue watching or Next up tile."
+      "The remote's Play key presses a focused Play, Resume or Play now button."
     ]
   },
   {
