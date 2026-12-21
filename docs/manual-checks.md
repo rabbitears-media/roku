@@ -24,15 +24,18 @@ plus anything a device must show.
   left column, with Play alone on the first, and the episodes fill the right.
 - The remote's Play key presses a focused Play, Resume, Play together or
   the Up next card's Play now. On a tile or row whose menu has Play or
-  Resume, in Home, the library grids, Search, a season, a collection, an
-  occasion, a person or a song list, it does what that row does, artists and
-  music playlists included, as it does on a channel's videos, an artist's
-  albums, a title's related titles and a video's next, previous and More
-  cards; on any playlist's row it plays the playlist from there; on a
-  station tile it tunes in. Anywhere else it pauses or resumes the music,
-  and in the player it pauses or resumes once per press.
+  Resume, in Home, the library grids, Search, a season, an occasion, a
+  person or a song list, it does what that row does, artists and music
+  playlists included, as it does on a channel's videos, an artist's albums,
+  a title's related titles and a video's next, previous and More cards; on
+  any playlist's row or a collection's movie it plays the playlist or
+  collection from there, resuming that movie's place; on a station tile it
+  tunes in. Anywhere else it pauses or resumes the music, and in the player
+  it pauses or resumes once per press.
 - OK on a Next up tile, a collection's movie or a playlist's row opens its
   page and plays nothing; on a song row it still plays.
+- In Search, OK on a song plays that song alone, and Play on a song, movie,
+  episode or video plays it alone; neither goes on to the other results.
 - A kid's Preferences lists Browsing (Home's rows, no Hide kids' content),
   Playback, What's new and Troubleshooting (Send to server log, no Clear
   cached data or Reset), and nothing else.

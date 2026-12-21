@@ -1,5 +1,5 @@
 ' Search's rows of tiles, one per section of items, as searchSections
-' gives them. A tile opens its details; a song plays its section from it.
+' gives them. A tile opens its details; a song plays alone.
 
 ' The rows at x, w wide, under the bar; from names where a song plays from.
 sub sectionsInit(x as integer, w as integer, from as string)
@@ -84,7 +84,7 @@ sub onPick(event as object)
     s = m.sections[at[0]]
     x = s.items[at[1]]
     if s.kind = "songs"
-        m.global.music.command = { op: "play", songs: s.items, index: at[1], from: m.from, shuffle: false, playlistId: invalid }
+        m.global.music.command = { op: "play", songs: [x], index: 0, from: m.from, shuffle: false, playlistId: invalid }
         return
     end if
     m.top.navigate = libraryTileRoute(s.kind, x)

@@ -1,7 +1,8 @@
 ' params.collection is a Collection. Its movies are read in the server's
-' release order, kept as they arrive, and OK on one plays it inside the
-' collection, which then keeps the profile's place. Play resumes that place,
-' and Shuffle plays every movie in one random order, keeping none.
+' release order, kept as they arrive. OK on one opens it; the remote's Play
+' on one plays it inside the collection, which then keeps the profile's
+' place. Play resumes that place, and Shuffle plays every movie in one
+' random order, keeping none.
 sub init()
     m.top.observeField("focusedChild", "uiRestore")
     m.controls = {}
@@ -148,10 +149,13 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if not press or m.controls.movies = invalid then return false
     key = uiPlayKey(key)
     if itemMenuKey(key) then return true
-    if (key = "options" or key = "play") and m.current = "movies"
-        t = itemMenuTitle(m.movies[m.controls.movies.itemFocused], m.states, {})
-        if key = "play" then return itemMenuPlay(t)
-        itemMenu(t)
+    if key = "play" and m.current = "movies"
+        route = controlsCollectionRoute(container(), m.movies, m.controls.movies.itemFocused)
+        if route <> invalid then m.top.navigate = route
+        return true
+    end if
+    if key = "options" and m.current = "movies"
+        itemMenu(itemMenuTitle(m.movies[m.controls.movies.itemFocused], m.states, {}))
         return true
     end if
     if key = "OK" and m.current = "play"

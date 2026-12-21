@@ -308,7 +308,6 @@ end sub
 
 test("every other tile or row with a menu hands Play to itemMenuPlay with the menu's own target", () => {
   const cases = {
-    CollectionView: /\(key = "options" or key = "play"\) and m\.current = "movies"\n\s+t = itemMenuTitle\([^\n]+\n\s+if key = "play" then return itemMenuPlay\(t\)/,
     OccasionView: /\(key = "options" or key = "play"\) and m\.current = "titles"\n\s+t = itemMenuTitle\([^\n]+\n\s+if key = "play" then return itemMenuPlay\(t\)/,
     PersonView: /\(key = "options" or key = "play"\) and m\.current = "grid"[^\n]*\n\s+t = itemMenuTitle\([^\n]+\n\s+if key = "play" then return itemMenuPlay\(t\)/,
     SeasonView: /\(key = "options" or key = "play"\) and m\.current = "list"[^\n]*\n\s+t = itemMenuTitle\([^\n]+\n\s+if key = "play" then return itemMenuPlay\(t\)/,
@@ -479,7 +478,7 @@ end sub
   assert.deepEqual(v.okSong, { taken: true, called: fromRow, entryId: "r2", navigate: null }, "a song has no page");
 });
 
-test("OK on a collection's movie opens the movie, and Play plays it", () => {
+test("OK on a collection's movie opens the movie, and Play plays the collection from it", () => {
   mkdirSync(join(root, "build/tests"), { recursive: true });
   writeFileSync(
     join(root, "build/tests/remote-collection-stub.brs"),
@@ -511,7 +510,8 @@ end function
     ["components/common/ui.brs", "components/common/view.brs", "components/common/menu.brs", "components/views/CollectionView.brs", "build/tests/remote-collection-stub.brs"],
   );
   assert.deepEqual(v.ok, { taken: true, navigate: { to: "details", item: { id: "m2", kind: "movie" } } });
-  assert.deepEqual(v.play, { taken: true, navigate: { to: "player", item: { id: "m2", kind: "movie" } } }, "its own page's Play");
+  const inside = { to: "player", item: { id: "m2", kind: "movie" }, collectionId: "c1", index: 1, containerName: "Saga", containerCount: 2 };
+  assert.deepEqual(v.play, { taken: true, navigate: inside }, "inside the collection, as a playlist's row plays");
 });
 
 test("Play on a video, album or title tile in a page plays it as its own page's Play does", () => {
