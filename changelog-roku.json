@@ -9,7 +9,8 @@
       "OK on a Next up tile, a collection's movie or a playlist's row opens its page instead of playing; a song still plays.",
       "Play on any playlist row plays the playlist from there, and Play plays a channel's videos, an artist's albums and related titles.",
       "Kids' Preferences have Browsing, What's new and Troubleshooting, without Hide kids' content or the clear actions.",
-      "Play on a collection's movie plays the collection from there, and a song or title played from Search plays alone."
+      "Play on a collection's movie plays the collection from there, and a song or title played from Search plays alone.",
+      "Play on a channel tile or search result plays what the channel's own Play does."
     ]
   },
   {
