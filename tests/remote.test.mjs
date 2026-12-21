@@ -1,5 +1,6 @@
-// The remote's Play key: OK on a focused play control, Home's Continue
-// watching and Next up tiles played, and the music's toggle everywhere else.
+// The remote's Play key: OK on a focused play control, a tile or row played
+// as its page's Play would, and the music's toggle everywhere else. OK on a
+// tile or row opens it.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -69,7 +70,7 @@ test("Play no view takes still toggles the music", () => {
   assert.match(body(read("components/MainScene.brs"), "onKeyEvent"), /op = \{ play: "toggle"/);
 });
 
-test("Play on Home does what each tile's menu Play does, tunes a station in, and leaves See all to the music", () => {
+test("Play on Home does what each tile's menu Play does, tunes a station in, and leaves See all to the music; OK opens a tile", () => {
   mkdirSync(join(root, "build/tests"), { recursive: true });
   // Home's state with one row of tiles, focused on its first; netCall and
   // netLoad record instead of sending.
@@ -97,6 +98,27 @@ test("Play on Home does what each tile's menu Play does, tunes a station in, and
     return { taken: taken, navigate: m.top.navigate }
 end function
 
+' OK on the first tile, as the RowList reports it.
+function homePick(tiles as string) as object
+    homePlay(tiles, "rows", "back")
+    m.top = {}
+    onPick({ getData: firstTile })
+    return m.top.navigate
+end function
+
+' Whether the first tile's menu offers Go to details.
+function homeGoesToDetails(tiles as string) as boolean
+    homePlay(tiles, "rows", "back")
+    for each row in controlsMenu(focusedTarget())
+        if row.id = "details" then return true
+    end for
+    return false
+end function
+
+function firstTile() as object
+    return [0, 0]
+end function
+
 sub netCall(op as string, params as object, query as object, body as dynamic, callback as string)
     m.top.called = op
 end sub
@@ -108,6 +130,9 @@ end sub
   );
   const v = brsValues(
     {
+      pickNext: 'homePick("next")',
+      nextDetails: 'homeGoesToDetails("next")',
+      pickProgress: 'homePick("progress")',
       next: 'homePlay("next", "rows", "play")',
       progress: 'homePlay("progress", "rows", "play")',
       progressOk: 'homePlay("progress", "rows", "OK")',
@@ -121,6 +146,9 @@ end sub
     ["components/common/ui.brs", "components/common/view.brs", "components/common/menu.brs", "components/common/stations.brs", "components/views/HomeView.brs", "build/tests/remote-home-stub.brs"],
   );
   const episode = { id: "e1", kind: "episode", title: "Pilot", parentId: "s1", showId: "sh1" };
+  assert.deepEqual(v.pickNext, { to: "details", item: episode }, "OK on Next up opens the episode, never plays");
+  assert.deepEqual(v.pickProgress, { to: "details", item: episode });
+  assert.equal(v.nextDetails, false, "OK already opens it, so its menu has no Go to details");
   assert.deepEqual(v.next, { taken: true, navigate: { to: "player", item: episode, editionId: "ed1" } }, "Next up's menu Play keeps the edition");
   assert.deepEqual(v.progress, { taken: true, navigate: { to: "player", item: episode } }, "as Also in progress's menu Play, which names none");
   assert.deepEqual(v.progressOk, { taken: false, navigate: null }, "OK on a tile is the RowList's, which opens it");
@@ -443,4 +471,39 @@ end sub
   assert.deepEqual(v.okVideo, { taken: true, called: null, entryId: null, navigate: { to: "details", item: { id: "m1", kind: "movie" } } });
   assert.deepEqual(v.okAlbum, { taken: true, called: null, entryId: null, navigate: { to: "details", view: "AlbumView", album: { id: "b1", title: "Low Tide" } } });
   assert.deepEqual(v.okSong, { taken: true, called: fromRow, entryId: "r2", navigate: null }, "a song has no page");
+});
+
+test("OK on a collection's movie opens the movie, and Play plays it", () => {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  writeFileSync(
+    join(root, "build/tests/remote-collection-stub.brs"),
+    `function collectionRow(key as string) as object
+    m.global = { me: { profiles: [{ id: "p1", kid: false }] }, profileId: "p1", music: {} }
+    m.top = { params: { collection: { id: "c1", name: "Saga" } } }
+    m.menuNode = invalid
+    m.current = "movies"
+    m.progress = invalid
+    m.states = {}
+    m.movies = [{ id: "m1", kind: "movie" }, { id: "m2", kind: "movie" }]
+    m.controls = { movies: { itemFocused: 1 } }
+    if key = "select"
+        onMovie({ getData: second })
+        taken = true
+    else
+        taken = onKeyEvent(key, true)
+    end if
+    return { taken: taken, navigate: m.top.navigate }
+end function
+
+function second() as integer
+    return 1
+end function
+`,
+  );
+  const v = brsValues(
+    { ok: 'collectionRow("select")', play: 'collectionRow("play")' },
+    ["components/common/ui.brs", "components/common/view.brs", "components/common/menu.brs", "components/views/CollectionView.brs", "build/tests/remote-collection-stub.brs"],
+  );
+  assert.deepEqual(v.ok, { taken: true, navigate: { to: "details", item: { id: "m2", kind: "movie" } } });
+  assert.deepEqual(v.play, { taken: true, navigate: { to: "player", item: { id: "m2", kind: "movie" } } }, "its own page's Play");
 });

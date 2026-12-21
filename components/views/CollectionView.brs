@@ -120,10 +120,8 @@ sub addRows(root as object, movies as object)
     end for
 end sub
 
-' A movie plays inside the collection, from its row.
 sub onMovie(event as object)
-    route = controlsCollectionRoute(container(), m.movies, event.getData())
-    if route <> invalid then m.top.navigate = route
+    m.top.navigate = { to: "details", item: m.movies[event.getData()] }
 end sub
 
 function container() as object

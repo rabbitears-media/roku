@@ -263,11 +263,9 @@ sub onPick(event as object)
     e = row.entries[at[1]]
     if row.tiles = "station"
         stationTuneIn(e)
-    else if row.tiles = "next"
-        m.top.navigate = libraryNextUpRoute(e)
     else if row.tiles = "video"
         m.top.navigate = { to: "details", view: "VideoView", video: e }
-    else if row.tiles = "progress"
+    else if row.tiles = "progress" or row.tiles = "next"
         m.top.navigate = libraryDetailsRoute(e)
     else
         m.top.navigate = { to: "details", item: e }
@@ -276,12 +274,12 @@ end sub
 
 ' The options key's target for an entry of Continue watching or Next up,
 ' which carries its own state.
-function entryTarget(e as object, plays as boolean) as object
+function entryTarget(e as object, upNext as boolean) as object
     if e.video then return itemMenuVideo(e.item)
     states = {}
     if e.state <> invalid then states[e.item.id.ToStr()] = e.state
-    t = itemMenuTitle(e.item, states, m.model.progress, invalid, plays)
-    if plays then t.play = libraryNextUpRoute(e)
+    t = itemMenuTitle(e.item, states, m.model.progress)
+    if upNext then t.play = libraryNextUpRoute(e)
     inside = controlsEntryRoute(e, invalid)
     if inside <> invalid then t.play = inside
     if e.show <> invalid and t.show <> invalid then t.show = e.show

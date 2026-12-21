@@ -912,7 +912,7 @@ function libraryRegularSeasons(seasons as object) as integer
     return n
 end function
 
-' Where selecting a Next up entry goes: an episode plays, in the edition it
+' Where Play on a Next up entry goes: an episode plays, in the edition it
 ' left off in; a video opens its details; either plays in its container, a
 ' playlist or collection, when it belongs to one.
 function libraryNextUpRoute(e as object) as object

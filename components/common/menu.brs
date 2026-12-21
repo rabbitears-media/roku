@@ -268,8 +268,7 @@ end sub
 ' A movie, show, season or episode's target, from states keyed by item id
 ' and progress keyed by show id. A show plays its next episode, and opens
 ' its details when the server names none; a season always opens them.
-' plays is true for a tile that plays when selected.
-function itemMenuTitle(item as object, states as object, progress as object, favorite = invalid as dynamic, plays = false as boolean) as object
+function itemMenuTitle(item as object, states as object, progress as object, favorite = invalid as dynamic) as object
     toDetails = { to: "details", item: item }
     toPlayer = { to: "player", item: item }
     togetherItem = invalid
@@ -299,7 +298,7 @@ function itemMenuTitle(item as object, states as object, progress as object, fav
     else if item.kind = enumKinds().season and item.showId <> invalid
         toShow = { id: item.showId, kind: enumKinds().show }
     end if
-    t = { item: item, kind: item.kind, top: true, unwatched: standing.unwatched, resuming: resuming, startOver: inProgress, dismiss: inProgress, together: true, togetherItem: togetherItem, addable: itemMenuAdds(), details: plays, play: toPlayer, open: toDetails, favorite: favorite, show: toShow, season: toSeason }
+    t = { item: item, kind: item.kind, top: true, unwatched: standing.unwatched, resuming: resuming, startOver: inProgress, dismiss: inProgress, together: true, togetherItem: togetherItem, addable: itemMenuAdds(), play: toPlayer, open: toDetails, favorite: favorite, show: toShow, season: toSeason }
     itemMenuHolderOf(t)
     return t
 end function

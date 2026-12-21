@@ -138,8 +138,8 @@ end function
 '   together   the rows of Watch together, as { id, label }, or true for
 '              its one row.
 '   details, show, season, artist, album, channel
-'              where set, Go to details (a tile that plays opens its page
-'              by it) or Go to show and so on; a page sets none of its own.
+'              where set, Go to details or Go to show and so on; a page
+'              sets none of its own.
 '   addable    Add to playlist and Add to station.
 '   forKind, mark
 '              an adult's For, as controlsForRows has it.
