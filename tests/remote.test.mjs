@@ -244,7 +244,7 @@ end sub
     ["components/common/ui.brs", "components/common/menu.brs", "build/tests/remote-menu-stub.brs"],
   );
   assert.deepEqual(v.started.navigate, { to: "player", item: { id: "m1", kind: "movie", title: "Film" } }, "Resume: the player picks up the title's place");
-  assert.deepEqual(v.show.navigate, { to: "player", item: { id: "e2" } }, "a show plays its next episode");
+  assert.deepEqual(v.show.loaded, "details", "a show reads its episodes, as its page does");
   assert.equal(v.song.music.op, "play");
   assert.equal(v.song.music.songs[0].id, "s1");
   assert.equal(v.album.loaded, "album");
@@ -645,4 +645,54 @@ end function
   assert.match(body(channel, "onChannel"), /m\.resume = r\.data\.resume/);
   assert.match(body(channel, "onChannel"), /uiButton\(m\.page, "play", controlsPlayLabel\(m\.resume <> invalid\)/, "the button reads Resume when it resumes");
   assert.match(body(read("components/common/menu.brs"), "onItemMenuChannel"), /controlsChannelPlay\(r\.data\.resume, r\.data\.videos\)/, "a tile plays what the page plays");
+});
+
+test("Play on a show or season tile plays what its page's Play plays, read from its episodes", () => {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  writeFileSync(
+    join(root, "build/tests/remote-show-stub.brs"),
+    `function showReady() as boolean
+    m.global = { me: { profiles: [{ id: "p1", kid: false }] }, profileId: "p1", music: {} }
+    return true
+end function
+
+sub netLoad(name as string, args as object, callback as string)
+    m.top.loaded = { name: name, args: args, callback: callback }
+end sub
+
+' Play on t, then the page's data as the details load answers it.
+function showPlay(t as object, states as object) as object
+    m.top = {}
+    taken = itemMenuPlay(t)
+    loaded = m.top.loaded
+    GetGlobalAA().answerData = { seasons: [{ id: "s1" }, { id: "s2" }], episodes: { s1: [{ id: "e1", seasonNumber: 1 }, { id: "e2", seasonNumber: 1 }], s2: [{ id: "e3", seasonNumber: 2 }] }, states: states }
+    if loaded <> invalid and loaded.callback = "onItemMenuEpisodes" then onItemMenuEpisodes({ getData: showAnswer })
+    return { taken: taken, loaded: loaded, navigate: m.top.navigate }
+end function
+
+function showAnswer() as object
+    return { ok: true, data: GetGlobalAA().answerData }
+end function
+`,
+  );
+  const show = (progress) => `itemMenuTitle({ id: "sh1", kind: "show", title: "Show" }, {}, ${progress})`;
+  const season = 'itemMenuTitle({ id: "s9", kind: "season", title: "Season 1", showId: "sh1" }, {}, {})';
+  const watched = (id) => `${id}: { watched: true, positionMs: 0, lastPlayedAt: "2026-12-01T00:00:00Z" }`;
+  const v = brsValues(
+    {
+      ready: "showReady()",
+      fresh: `showPlay(${show("{}")}, {})`,
+      next: `showPlay(${show('{ sh1: { nextEpisodeId: "e9", inProgress: false, unwatched: 2, episodes: 3 } }')}, { ${watched("e1")} })`,
+      going: `showPlay(${show("{}")}, { ${watched("e1")}, e3: { watched: false, positionMs: 5000, lastPlayedAt: "2026-12-02T00:00:00Z" } })`,
+      season: `showPlay(${season}, { ${watched("e1")} })`,
+    },
+    ["components/common/ui.brs", "components/common/menu.brs", "build/tests/remote-show-stub.brs"],
+  );
+  assert.deepEqual(v.fresh.loaded, { name: "details", args: { itemId: "sh1", profileId: "p1" }, callback: "onItemMenuEpisodes" }, "the page's own load");
+  assert.deepEqual(v.fresh.navigate, { to: "player", item: { id: "e1", seasonNumber: 1 } }, "nothing watched: its first episode, never its page");
+  assert.deepEqual(v.next.navigate, { to: "player", item: { id: "e2", seasonNumber: 1 } }, "the episode after the last watched, as the page reads it");
+  assert.deepEqual(v.going.navigate, { to: "player", item: { id: "e3", seasonNumber: 2 } }, "the episode in progress");
+  assert.equal(v.season.taken, true);
+  assert.deepEqual(v.season.loaded.args, { itemId: "s9", profileId: "p1" });
+  assert.deepEqual(v.season.navigate, { to: "player", item: { id: "e2", seasonNumber: 1 } }, "a season plays as its page does, never opening it");
 });

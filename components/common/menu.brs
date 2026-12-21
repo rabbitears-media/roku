@@ -142,6 +142,8 @@ function menuAct(id as string, t as object) as boolean
     else if id = "play" and t.kind = enumKinds().artist
         m.menuFrom = t.item.name
         netLoad("rest", { op: "listMusicSongs", params: {}, query: { artistId: itemId, sort: "album" }, offset: 0 }, "onItemMenuSongs")
+    else if id = "play" and t.episodes = true
+        netLoad("details", { itemId: itemId, profileId: profileId }, "onItemMenuEpisodes")
     else if id = "play" and t.kind = enumKinds().playlist
         m.menuFrom = t.item.name
         m.menuPlaylistId = itemId
@@ -243,6 +245,19 @@ sub onItemMenuSongs(event as object)
     m.global.music.command = { op: "play", songs: r.data, index: 0, from: m.menuFrom, shuffle: false, playlistId: invalid, more: invalid }
 end sub
 
+' A show or season plays the episode its page's Play plays, from its
+' episodes and states as the page reads them.
+sub onItemMenuEpisodes(event as object)
+    r = event.getData()
+    if not r.ok then return
+    all = []
+    for each s in r.data.seasons
+        all.Append(r.data.episodes[s.id.ToStr()])
+    end for
+    target = controlsPlayTarget(all, r.data.states)
+    if target <> invalid then m.top.navigate = { to: "player", item: all[target.index] }
+end sub
+
 sub onItemMenuChannel(event as object)
     r = event.getData()
     if not r.ok then return
@@ -311,7 +326,8 @@ function itemMenuTitle(item as object, states as object, progress as object, fav
     else if item.kind = enumKinds().season and item.showId <> invalid
         toShow = { id: item.showId, kind: enumKinds().show }
     end if
-    t = { item: item, kind: item.kind, top: true, unwatched: standing.unwatched, resuming: resuming, startOver: inProgress, dismiss: inProgress, together: true, togetherItem: togetherItem, addable: itemMenuAdds(), play: toPlayer, open: toDetails, favorite: favorite, show: toShow, season: toSeason }
+    ' episodes: Play reads a show's or season's episodes, as its page does.
+    t = { item: item, kind: item.kind, top: true, unwatched: standing.unwatched, resuming: resuming, startOver: inProgress, dismiss: inProgress, together: true, togetherItem: togetherItem, addable: itemMenuAdds(), play: toPlayer, open: toDetails, favorite: favorite, show: toShow, season: toSeason, episodes: item.kind = enumKinds().show or item.kind = enumKinds().season }
     itemMenuHolderOf(t)
     return t
 end function
@@ -397,6 +413,7 @@ function itemMenuSeason(season as object, episodes as object, states as object) 
     i = libraryNextEpisode(episodes, states)
     if i < 0 then i = 0
     if episodes.Count() > 0
+        t.episodes = false
         t.play = { to: "player", item: episodes[i] }
         t.togetherItem = episodes[i]
         target = controlsPlayTarget(episodes, states)
