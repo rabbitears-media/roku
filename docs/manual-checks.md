@@ -26,9 +26,16 @@ plus anything a device must show.
   the Up next card's Play now. On a tile or row whose menu has Play or
   Resume, in Home, the library grids, Search, a season, a collection, an
   occasion, a person or a song list, it does what that row does, artists and
-  music playlists included; on a video playlist's row it plays the playlist
-  from there; on a station tile it tunes in. Anywhere else it pauses or resumes the music,
+  music playlists included, as it does on a channel's videos, an artist's
+  albums, a title's related titles and a video's next, previous and More
+  cards; on any playlist's row it plays the playlist from there; on a
+  station tile it tunes in. Anywhere else it pauses or resumes the music,
   and in the player it pauses or resumes once per press.
+- OK on a Next up tile, a collection's movie or a playlist's row opens its
+  page and plays nothing; on a song row it still plays.
+- A kid's Preferences lists Browsing (Home's rows, no Hide kids' content),
+  Playback, What's new and Troubleshooting (Send to server log, no Clear
+  cached data or Reset), and nothing else.
 - Play/Pause in a station's player shows its controls with a dimmed pause
   just left of the quality pill, which focus never reaches, and the station
   keeps playing.
