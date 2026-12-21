@@ -148,6 +148,7 @@ end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press or m.d = invalid then return false
+    key = uiPlayKey(key)
     v = m.d.video
     if key = "OK" and m.current = "play"
         togetherPlay(invalid)

@@ -101,6 +101,7 @@ end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press or m.d = invalid then return false
+    key = uiPlayKey(key)
     if itemMenuKey(key) then return true
     if key = "options" and m.current = "list" and m.episodes.Count() > 0
         t = itemMenuTitle(m.episodes[m.controls.list.itemFocused], m.d.states, {})

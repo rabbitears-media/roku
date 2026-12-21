@@ -16,6 +16,13 @@ function uiArrow(key as string) as boolean
     return true
 end function
 
+' The remote's Play is OK on a Play, Resume, Play together or Up next's Play
+' now; elsewhere it stays Play and reaches the music.
+function uiPlayKey(key as string) as string
+    if key = "play" and (m.current = "play" or m.current = "resume" or m.current = "upPlay") then return "OK"
+    return key
+end function
+
 ' A view handed focus by the router gives it to its current control.
 sub uiRestore()
     uiBlur()

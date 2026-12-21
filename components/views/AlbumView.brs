@@ -77,6 +77,7 @@ end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press or m.list = invalid then return false
+    key = uiPlayKey(key)
     if itemMenuKey(key) then return true
     if key = "options" and m.current = "songs" and m.songs.Count() > 0
         songMenuOpen(m.songs, "album")

@@ -125,6 +125,7 @@ end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press or m.page = invalid then return false
+    key = uiPlayKey(key)
     if key = "OK" and (m.current = "play" or m.current = "shuffle")
         m.shuffle = m.current = "shuffle"
         netLoad("rest", { op: "listMusicSongs", params: {}, query: { artistId: m.artist.id, sort: "album" }, offset: 0 }, "onAllSongs")

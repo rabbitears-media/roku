@@ -462,6 +462,7 @@ end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press or m.d = invalid then return false
+    key = uiPlayKey(key)
     if itemMenuKey(key) then return true
     ' A season's tile on its show, and a next or previous card, have menus.
     if key = "options" and m.current <> invalid and m.d.item.kind = enumKinds().show and m.current <> "shuffle" and Left(m.current, 1) = "s"

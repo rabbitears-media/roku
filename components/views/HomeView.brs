@@ -309,11 +309,22 @@ end function
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
+    key = uiPlayKey(key)
     if itemMenuKey(key) then return true
     if key = "options"
         t = focusedTarget()
         if t <> invalid then itemMenu(t)
         return t <> invalid
+    end if
+    ' Play on a Continue watching or Next up tile plays it, where OK may open it.
+    if key = "play" and m.current = "rows"
+        t = focusedTarget()
+        tiles = ""
+        if t <> invalid then tiles = m.model.rows[m.rows.rowItemFocused[0]].tiles
+        if tiles = "progress" or tiles = "next"
+            menuAct("play", t)
+            return true
+        end if
     end if
     if key = "OK" and m.current = "resume"
         inside = controlsEntryRoute(m.model.hero, m.heroEditionId)

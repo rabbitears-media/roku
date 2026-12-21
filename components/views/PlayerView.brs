@@ -1203,6 +1203,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     ' Nothing to control or draw until the stream starts.
     if m.stream = invalid then return true
     if m.upNext <> invalid
+        key = uiPlayKey(key)
         if key = "OK" and m.current = "upPlay" then leave("next")
         if key = "OK" and m.current = "upCancel" then leave("back")
         if key = "OK" and m.current = "upAuto" then flipAutoplay()

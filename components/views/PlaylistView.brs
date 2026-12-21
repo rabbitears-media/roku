@@ -222,6 +222,7 @@ end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press or m.list = invalid then return false
+    key = uiPlayKey(key)
     if itemMenuKey(key) then return true
     if key = "options" and m.current = "entries" and m.music and m.entries.Count() > 0
         e = m.entries[m.list.itemFocused]
