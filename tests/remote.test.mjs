@@ -342,6 +342,12 @@ test("a top-level section is built on its first visit and kept for the session",
   assert.match(body(tabs, "show"), /v = m\.views\[key\]\n\s+if v = invalid\n\s+route = libraryTabView\(key\)\n\s+v = CreateObject\("roSGNode", route\.view\)[^]*?m\.views\[key\] = v\n\s+end if\n\s+v\.visible = true/);
   // Only a library list change, Hide kids' content and Preferences' Home rows rebuild one.
   assert.equal(tabs.match(/drop\(/g).length, 4, "close, drop itself, onHideChanged and preferencesClosed");
+  // The player covers the tabs and Back uncovers them: push only hides the view under it.
+  const scene = read("components/MainScene.brs");
+  const push = body(scene, "push");
+  assert.match(push, /if m\.stack\.Count\(\) > 0 then m\.stack\.Peek\(\)\.visible = false/);
+  assert.doesNotMatch(push, /drop\(|removeChild|pop\(/);
+  assert.match(body(scene, "onNavigate"), /else if n\.to = "details" or n\.to = "player"\n\s+' [^\n]+\n\s+if n\.replace <> invalid and n\.replace then pop\(\)/, "only a replacing view pops the one under it");
 });
 
 test("a menu row a page handles itself runs with the page's own m: a song's Favorite, More's Start over and Dismiss", () => {
