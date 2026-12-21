@@ -16,7 +16,7 @@ sub testNextEpisodeStartsAtTheTop()
     assertEqual(libraryNextEpisode(episodes(), {}), 0)
     all = {}
     for each e in episodes()
-        all[e.id.ToStr()] = { watched: true, positionMs: 0, lastPlayedAt: "2025-02-01T00:00:00Z" }
+        all[e.id.ToStr()] = { watched: true, positionMs: 0, lastPlayedAt: "2025-02-0" + e.id.ToStr() + "T00:00:00Z" }
     end for
     assertEqual(libraryNextEpisode(episodes(), all), 0, "all watched starts again at the first")
     assertEqual(libraryNextEpisode([], {}), -1, "no episodes")
@@ -27,9 +27,14 @@ sub testNextEpisodeResumesAnyInProgressBeforeMovingOn()
     assertEqual(libraryNextEpisode(episodes(), states), 1, "an older episode in progress beats a newer one watched")
 end sub
 
+sub testNextEpisodeIsTheOneAfterTheLatestWatchedEvenIfWatched()
+    states = { "1": { watched: true, positionMs: 0, lastPlayedAt: "2025-02-05T00:00:00Z" }, "2": { watched: true, positionMs: 0, lastPlayedAt: "2025-02-01T00:00:00Z" }, "3": { watched: true, positionMs: 0, lastPlayedAt: "2025-02-02T00:00:00Z" } }
+    assertEqual(libraryNextEpisode(episodes(), states), 1, "E1 rewatched after E2 and E3 plays E2, not E4")
+end sub
+
 sub testNextEpisodeFallsBackToTheFirstUnwatched()
-    states = { "1": { watched: false, positionMs: 0 }, "4": { watched: true, positionMs: 0, lastPlayedAt: "2025-02-05T00:00:00Z" } }
-    assertEqual(libraryNextEpisode(episodes(), states), 0, "none unwatched after the latest watched")
+    states = { "1": { watched: false, positionMs: 0 }, "2": { watched: true, positionMs: 0, lastPlayedAt: "2025-02-01T00:00:00Z" }, "4": { watched: true, positionMs: 0, lastPlayedAt: "2025-02-05T00:00:00Z" } }
+    assertEqual(libraryNextEpisode(episodes(), states), 0, "the latest watched is the last")
 end sub
 
 sub testNextEpisodeLeavesOutSpecials()

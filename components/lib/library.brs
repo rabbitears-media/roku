@@ -37,8 +37,8 @@ end function
 
 ' Index of the episode Play or Resume starts, among the regular episodes
 ' unless there are only specials: the latest played in progress, else the
-' first unwatched after the latest watched, else the first unwatched, else
-' the first; -1 without episodes. states is keyed by item id.
+' one right after the latest watched, watched or not, else the first
+' unwatched, else the first; -1 without episodes. states is keyed by item id.
 function libraryNextEpisode(episodes as object, states as object) as integer
     regular = []
     for i = 0 to episodes.Count() - 1
@@ -71,11 +71,10 @@ function libraryNextEpisode(episodes as object, states as object) as integer
         end if
     end for
     if started >= 0 then return regular[started]
-    for each from in [watched + 1, 0]
-        for k = from to regular.Count() - 1
-            w = states[episodes[regular[k]].id.ToStr()]
-            if w = invalid or not w.watched then return regular[k]
-        end for
+    if watched >= 0 and watched + 1 < regular.Count() then return regular[watched + 1]
+    for k = 0 to regular.Count() - 1
+        w = states[episodes[regular[k]].id.ToStr()]
+        if w = invalid or not w.watched then return regular[k]
     end for
     return regular[0]
 end function

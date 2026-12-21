@@ -43,7 +43,7 @@ sub testAShowResumesOnceStartedAndPlaysOtherwise()
     assertEqual([t.index, t.resuming, t.label], [2, true, "Resume"], "one in progress")
     all = {}
     for each e in eps
-        all[e.id.ToStr()] = { watched: true, positionMs: 0, lastPlayedAt: "2025-02-01T00:00:00Z" }
+        all[e.id.ToStr()] = { watched: true, positionMs: 0, lastPlayedAt: "2025-02-0" + e.id.ToStr() + "T00:00:00Z" }
     end for
     t = controlsPlayTarget(eps, all)
     assertEqual([t.index, t.resuming, t.label, t.span], [0, false, "Play", "S1 E1 · One"], "all watched starts over")

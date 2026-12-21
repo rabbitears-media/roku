@@ -13,7 +13,8 @@
       "Play on a channel tile or search result plays what the channel's own Play does.",
       "A channel's Play reads Resume and resumes its video in progress; a show or season tile plays the episode its page would.",
       "A movie tile resumes in the edition it was left in, and Play on a song row plays on through its album or list.",
-      "An artist's Play goes through its albums oldest to newest, and anything played from Search ends with no Up next."
+      "An artist's Play goes through its albums oldest to newest, and anything played from Search ends with no Up next.",
+      "Play on a show or season starts the episode after the one you watched last, even if you've seen that one before."
     ]
   },
   {
