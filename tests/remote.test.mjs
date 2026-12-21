@@ -274,3 +274,75 @@ test("a top-level section is built on its first visit and kept for the session",
   // Only a library list change, Hide kids' content and Preferences' Home rows rebuild one.
   assert.equal(tabs.match(/drop\(/g).length, 4, "close, drop itself, onHideChanged and preferencesClosed");
 });
+
+test("a menu row a page handles itself runs with the page's own m: a song's Favorite, More's Start over and Dismiss", () => {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  // The menu's row 0 chosen, as OptionMenu reports it.
+  writeFileSync(
+    join(root, "build/tests/remote-act-stub.brs"),
+    `function chooseRow(t as object, id as string) as object
+    m.menuNode = invalid
+    m.current = invalid
+    m.menuTarget = t
+    m.menuRows = [{ id: id }]
+    onItemMenuChosen({ getData: rowZero })
+    return { navigate: m.top.navigate, called: m.top.called, favorites: m.songFavorites, redrawn: m.redrawn }
+end function
+
+function rowZero() as integer
+    return 0
+end function
+
+function songRow(id as string) as object
+    m.global = { me: { profiles: [{ id: "p1", kid: false }] }, profileId: "p1", music: {} }
+    m.top = {}
+    m.songFavorites = {}
+    m.redrawn = 0
+    m.list = { itemFocused: 0 }
+    song = { id: "s1", title: "Song", albumTitle: "Album", artistId: "a1", artistName: "A", albumId: "b1", albumArtistId: "a1" }
+    return chooseRow(songMenuTarget([song], "album"), id)
+end function
+
+function moreRow(id as string) as object
+    m.global = { me: { profiles: [{ id: "p1", kid: false }] }, profileId: "p1", music: {} }
+    m.top = {}
+    m.songFavorites = invalid
+    m.redrawn = invalid
+    m.tg = invalid
+    m.tgItem = { id: "m1", kind: "movie" }
+    t = { item: m.tgItem, kind: "movie" }
+    t.act = togetherMore
+    return chooseRow(t, id)
+end function
+
+sub onNow()
+    m.redrawn = m.redrawn + 1
+end sub
+
+sub netCall(op as string, params as object, query as object, body as dynamic, callback as string)
+    m.top.called = { op: op, params: params }
+end sub
+
+sub netLoad(name as string, args as object, callback as string)
+    m.top.called = { op: name, params: args }
+end sub
+`,
+  );
+  const v = brsValues(
+    { favorite: 'songRow("favorite")', start: 'moreRow("start")', dismiss: 'moreRow("dismiss")' },
+    [
+      "components/common/ui.brs",
+      "components/common/menu.brs",
+      "components/common/songs.brs",
+      "components/common/together.brs",
+      "components/common/dismiss.brs",
+      "build/tests/remote-act-stub.brs",
+    ],
+  );
+  assert.deepEqual(v.favorite.favorites, { s1: true }, "the row's star turns on");
+  assert.equal(v.favorite.redrawn, 1);
+  assert.equal(v.favorite.called.op, "putFavorite");
+  // brs keeps a key set with a dot in lower case.
+  assert.deepEqual(v.start.navigate, { to: "player", item: { id: "m1", kind: "movie" }, positionms: 0 });
+  assert.deepEqual(v.dismiss.called, { op: "dismissWatchState", params: { profileId: "p1", itemId: "m1" } });
+});

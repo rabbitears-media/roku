@@ -98,7 +98,9 @@ sub onItemMenuChosen(event as object)
     id = m.menuRows[event.getData()].id
     t = m.menuTarget
     itemMenuClose()
-    if t.act <> invalid and t.act(id) then return
+    ' Called as t.act(id), the page's handler would run with t as its m.
+    act = t.act
+    if act <> invalid and act(id) then return
     menuAct(id, t)
 end sub
 
