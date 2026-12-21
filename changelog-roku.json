@@ -1,5 +1,11 @@
 [
   {
+    "date": "2026-12-20",
+    "changes": [
+      "The remote's Play key presses a focused Play, Resume or Play now button, and plays a focused Continue watching or Next up tile."
+    ]
+  },
+  {
     "date": "2026-12-18",
     "changes": [
       "The Filter menu no longer offers In progress.",
