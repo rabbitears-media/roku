@@ -144,3 +144,23 @@ sub testAnEntryOfAnUnknownKindShowsNeutrally()
     assertEqual(playlistEntryArtPath(e), "")
     assertEqual(playOrderFrom([e], uid(9)), { playables: [], index: 0 })
 end sub
+
+' OK on a row opens what the row is; a song has no page and plays instead.
+sub testAnEntryOpensThePageOfWhatItIs()
+    movie = { id: uid(1), kind: "movie" }
+    assertEqual(playlistEntryRoute({ kind: "movie", item: movie }), { to: "details", item: movie })
+    season = { id: uid(2), kind: "season" }
+    assertEqual(playlistEntryRoute({ kind: "season", item: season }), { to: "details", item: season }, "the router picks SeasonView by the kind")
+    collection = { id: uid(3), name: "Saga" }
+    assertEqual(playlistEntryRoute({ kind: "collection", collectionId: uid(3), collection: collection }), { to: "details", view: "CollectionView", collection: collection })
+    video = { id: uid(4), title: "Clip" }
+    assertEqual(playlistEntryRoute({ kind: "video", video: video }), { to: "details", view: "VideoView", video: video })
+    channel = { id: uid(5), title: "Chan" }
+    assertEqual(playlistEntryRoute({ kind: "channel", channel: channel }), { to: "details", view: "ChannelView", channel: channel })
+    album = { id: uid(6), title: "Low Tide" }
+    assertEqual(playlistEntryRoute({ kind: "album", album: album }), { to: "details", view: "AlbumView", album: album })
+    artist = { id: uid(7), name: "Velvet Anchor" }
+    assertEqual(playlistEntryRoute({ kind: "artist", artist: artist }), { to: "details", view: "ArtistView", artist: artist })
+    assertEqual(playlistEntryRoute({ kind: "song", song: { id: uid(8) } }), invalid, "a song plays")
+    assertEqual(playlistEntryRoute({ kind: "podcast", id: uid(9) }), invalid, "an unknown kind")
+end sub

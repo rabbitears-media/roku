@@ -284,7 +284,6 @@ test("every other tile or row with a menu hands Play to itemMenuPlay with the me
     OccasionView: /\(key = "options" or key = "play"\) and m\.current = "titles"\n\s+t = itemMenuTitle\([^\n]+\n\s+if key = "play" then return itemMenuPlay\(t\)/,
     PersonView: /\(key = "options" or key = "play"\) and m\.current = "grid"[^\n]*\n\s+t = itemMenuTitle\([^\n]+\n\s+if key = "play" then return itemMenuPlay\(t\)/,
     SeasonView: /\(key = "options" or key = "play"\) and m\.current = "list"[^\n]*\n\s+t = itemMenuTitle\([^\n]+\n\s+if key = "play" then return itemMenuPlay\(t\)/,
-    PlaylistView: /if key = "play" and e\.song <> invalid then return itemMenuPlay\(itemMenuSong\(e\.song, invalid\)\)/,
     AlbumView: /if key = "play" and m\.current = "songs"[^\n]*itemMenuPlay\(songMenuTarget\(m\.songs, "album"\)\)/,
     ArtistView: /if key = "play" and m\.current = "songs"[^\n]*itemMenuPlay\(songMenuTarget\(m\.popular, "artist"\)\)/,
   };
@@ -389,11 +388,12 @@ end sub
   assert.deepEqual(v.dismiss.called, { op: "dismissWatchState", params: { profileId: "p1", itemId: "m1" } });
 });
 
-test("Play on a video playlist's row plays the playlist from that row, as OK and tvOS do", () => {
+test("Play on a playlist's row plays the playlist from that row; OK opens the row's page, and plays only a song", () => {
   mkdirSync(join(root, "build/tests"), { recursive: true });
   writeFileSync(
     join(root, "build/tests/remote-playlist-stub.brs"),
-    `function playlistRow(music as boolean, key as string) as object
+    `' A playlist focused on its second row, e: a movie, a song or an album.
+function playlistRow(music as boolean, e as object, key as string) as object
     m.global = { me: { profiles: [{ id: "p1", kid: false }] }, profileId: "p1", music: {} }
     m.top = { params: { list: { id: "pl1", name: "Mix" } } }
     m.menuNode = invalid
@@ -403,11 +403,20 @@ test("Play on a video playlist's row plays the playlist from that row, as OK and
     m.notice = {}
     m.entryId = invalid
     m.list = { itemFocused: 1 }
-    m.entries = [{ id: "r1" }, { id: "r2" }]
+    m.entries = [{ id: "r1" }, e]
     m.layout = [["play"], ["entries"]]
     m.called = invalid
-    taken = onKeyEvent(key, true)
-    return { taken: taken, called: m.called, entryId: m.entryId }
+    if key = "select"
+        onEntry({ getData: second })
+        taken = true
+    else
+        taken = onKeyEvent(key, true)
+    end if
+    return { taken: taken, called: m.called, entryId: m.entryId, navigate: m.top.navigate }
+end function
+
+function second() as integer
+    return 1
 end function
 
 sub netLoad(name as string, args as object, callback as string)
@@ -415,10 +424,23 @@ sub netLoad(name as string, args as object, callback as string)
 end sub
 `,
   );
+  const movie = '{ id: "r2", kind: "movie", item: { id: "m1", kind: "movie" } }';
+  const song = '{ id: "r2", kind: "song", song: { id: "s1", title: "Song" } }';
+  const album = '{ id: "r2", kind: "album", album: { id: "b1", title: "Low Tide" } }';
   const v = brsValues(
-    { video: 'playlistRow(false, "play")', music: 'playlistRow(true, "play")' },
+    {
+      video: `playlistRow(false, ${movie}, "play")`,
+      song: `playlistRow(true, ${song}, "play")`,
+      album: `playlistRow(true, ${album}, "play")`,
+      okVideo: `playlistRow(false, ${movie}, "select")`,
+      okSong: `playlistRow(true, ${song}, "select")`,
+      okAlbum: `playlistRow(true, ${album}, "select")`,
+    },
     ["components/common/ui.brs", "components/common/view.brs", "components/common/menu.brs", "components/views/PlaylistView.brs", "build/tests/remote-playlist-stub.brs"],
   );
-  assert.deepEqual(v.video, { taken: true, called: { name: "playOrder", args: { profileId: "p1", playlistId: "pl1" }, callback: "onOrder" }, entryId: "r2" });
-  assert.deepEqual(v.music, { taken: false, called: null, entryId: null }, "a music row that is no song has no menu Play");
+  const fromRow = { name: "playOrder", args: { profileId: "p1", playlistId: "pl1" }, callback: "onOrder" };
+  for (const k of ["video", "song", "album"]) assert.deepEqual(v[k], { taken: true, called: fromRow, entryId: "r2", navigate: null }, k);
+  assert.deepEqual(v.okVideo, { taken: true, called: null, entryId: null, navigate: { to: "details", item: { id: "m1", kind: "movie" } } });
+  assert.deepEqual(v.okAlbum, { taken: true, called: null, entryId: null, navigate: { to: "details", view: "AlbumView", album: { id: "b1", title: "Low Tide" } } });
+  assert.deepEqual(v.okSong, { taken: true, called: fromRow, entryId: "r2", navigate: null }, "a song has no page");
 });

@@ -1,6 +1,7 @@
 ' params.list is a Playlist of movies, tv or music. Each entry is one row,
-' a container too; Play and a row play the play order, which the server
-' expands and this view reads whole, from the top or from that entry.
+' a container too; Play, and the remote's Play on a row, play the play
+' order, which the server expands and this view reads whole, from the top or
+' from that entry. OK on a row opens its page, and plays from a song.
 sub init()
     m.top.observeField("focusedChild", "uiRestore")
     m.page = m.top
@@ -217,23 +218,26 @@ sub onOrder(event as object)
 end sub
 
 sub onEntry(event as object)
-    play(m.entries[event.getData()].id, false)
+    e = m.entries[event.getData()]
+    route = playlistEntryRoute(e)
+    if route <> invalid
+        m.top.navigate = route
+    else if e.song <> invalid
+        play(e.id, false)
+    end if
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press or m.list = invalid then return false
     key = uiPlayKey(key)
     if itemMenuKey(key) then return true
-    if (key = "options" or key = "play") and m.current = "entries" and m.music and m.entries.Count() > 0
-        e = m.entries[m.list.itemFocused]
-        if key = "play" and e.song <> invalid then return itemMenuPlay(itemMenuSong(e.song, invalid))
-        if key = "play" then return false
-        if e.song <> invalid then itemMenu(itemMenuSong(e.song, invalid))
+    if key = "play" and m.current = "entries" and m.entries.Count() > 0
+        play(m.entries[m.list.itemFocused].id, false)
         return true
     end if
-    ' A movie, show or video row has no menu: Play plays from it, as OK does.
-    if key = "play" and m.current = "entries" and not m.music and m.entries.Count() > 0
-        play(m.entries[m.list.itemFocused].id, false)
+    if key = "options" and m.current = "entries" and m.music and m.entries.Count() > 0
+        e = m.entries[m.list.itemFocused]
+        if e.song <> invalid then itemMenu(itemMenuSong(e.song, invalid))
         return true
     end if
     if key = "OK" and m.current = "play"

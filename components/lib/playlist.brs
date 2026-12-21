@@ -66,6 +66,18 @@ function playlistEntryArtPath(e as object) as string
     return apiArtPath(art, "posterUrl")
 end function
 
+' The page an entry opens; invalid for a song, which has none, and for a
+' kind this build does not know.
+function playlistEntryRoute(e as object) as dynamic
+    if e.collection <> invalid then return { to: "details", view: "CollectionView", collection: e.collection }
+    if e.artist <> invalid then return { to: "details", view: "ArtistView", artist: e.artist }
+    if e.album <> invalid then return { to: "details", view: "AlbumView", album: e.album }
+    if e.video <> invalid then return { to: "details", view: "VideoView", video: e.video }
+    if e.channel <> invalid then return { to: "details", view: "ChannelView", channel: e.channel }
+    if e.item <> invalid then return { to: "details", item: e.item }
+    return invalid
+end function
+
 ' What the play order plays, an item or a song per row carrying the row's
 ' editionId, and where an entry's first row sits among them; an unknown or
 ' absent entry starts at the top.
