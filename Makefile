@@ -1,6 +1,6 @@
 # Node comes from the PATH; with nvm, select an LTS first.
 .DEFAULT_GOAL := help
-.PHONY: help deps generate build/manifest build run screenshots screenshots-tv release deploy spec test test-unit style lint format clean
+.PHONY: help deps icons generate build/manifest build run screenshots screenshots-tv release deploy spec test test-unit style lint format clean
 
 BRS := source/*.brs components/*.brs components/*/*.brs tests/*.brs
 
@@ -10,7 +10,10 @@ help: ## Print this target list
 deps: ## Install npm packages from the lockfile
 	npm ci
 
-generate: ## Draw the icons, splash screens and focus images into build/images
+icons: ## Draw the Lucide icons scripts/lucide-icons.json lists into build/images
+	node scripts/lucide.mjs build/images
+
+generate: icons ## Draw the icons, splash screens and focus images into build/images
 	node scripts/images.mjs build/images
 
 build/manifest:
@@ -65,8 +68,9 @@ style: ## bsfmt in checking mode
 format: ## bsfmt in place
 	npx bsfmt --write $(BRS)
 
-lint: ## bslint over the project, shellcheck over the scripts
+lint: ## bslint over the project, shellcheck over the scripts, Lucide icon names against their list
 	npx bslint --project bsconfig.json
+	node scripts/lucide-check.mjs
 	shellcheck scripts/*.sh
 
 clean: ## Remove build products and node_modules

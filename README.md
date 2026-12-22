@@ -9,7 +9,10 @@ Ears server or is invited to one.
   and zips the sources as written into `build/rabbit-ears.zip`, with the
   commit count stamped as the manifest's `build_version`.
 - The icons, splash screens and focus shapes are drawn by
-  `scripts/images.mjs` at build time; no image is stored.
+  `scripts/images.mjs` at build time; no image is stored. Lucide icons are
+  rasterized the same way from `scripts/lucide-icons.json`, which pins the
+  `lucide-static` version; add a name there to use `lucide-<name>.png`, and
+  `make lint` fails on a `lucide-*.png` the list lacks.
 - The app talks only to a Rabbit Ears server, through that server's REST
   API. `openapi.yaml` is the server's spec at the release the app is built
   against, and a test fails when the app calls an operation the spec lacks.
