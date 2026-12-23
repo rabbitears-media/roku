@@ -21,8 +21,8 @@ test("a saved Home row list replaces the profile's and Home asks for itself agai
   assert.match(closed, /drop\(v\)\s+m\.views\.Delete\("home"\)\s+if m\.tabs\[m\.tab\] = "home" then show\(m\.tab\)/);
 });
 
-test("Preferences is a view the profile menu pushes, and Back from it reopens the menu on it", () => {
-  assert.match(body(tabs, "onProfileChosen"), /label = "Preferences"[\s\S]*?m\.homeShown = profileHomeShown\(m\.profile\)[\s\S]*?m\.top\.navigate = \{ to: "details", view: "PreferencesView" \}/);
+test("Settings is a view the profile menu pushes, and Back from it reopens the menu on it", () => {
+  assert.match(body(tabs, "onProfileChosen"), /label = "Settings"[\s\S]*?m\.homeShown = profileHomeShown\(m\.profile\)[\s\S]*?m\.top\.navigate = \{ to: "details", view: "PreferencesView" \}/);
   assert.match(body(tabs, "onFocus"), /m\.homeShown <> invalid[\s\S]*?preferencesClosed\(\)/);
   assert.match(body(tabs, "preferencesClosed"), /m\.homeShown = invalid\s+openProfile\(1\)/);
   assert.doesNotMatch(tabs, /openPreferences|openHomeRows|openHomeActions|setProfilePreferences/);

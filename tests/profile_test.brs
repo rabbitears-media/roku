@@ -19,8 +19,8 @@ sub testAProfileHidesKidsContentOnlyWhenItsOwnFlagIsOn()
     assertEqual(profileHidesKids(profiles, uid(9)), false, "unknown")
 end sub
 
-sub testEveryProfileMenuIsSwitchPreferencesSignOut()
-    assertEqual(profileMenu(), ["Switch profile", "Preferences", "Sign out"])
+sub testEveryProfileMenuIsSwitchSettingsSignOut()
+    assertEqual(profileMenu(), ["Switch profile", "Settings", "Sign out"])
 end sub
 
 ' What Preferences shows from: the profile's settings and this device's.
@@ -28,29 +28,31 @@ function prefs(hides as boolean, forward as integer, back as integer, remember a
     return { hides: hides, skips: { forward: forward, back: back }, remember: { remember: remember, skipPin: skipPin }, homeRows: homeRows(), version: "1.0.250", household: { id: uid(9), name: "Jo's household" }, profiles: [{ id: uid(1), kind: "adult", name: "Jo", pending: false }], kid: false, autoplay: true, audioLanguage: "", subtitleLanguage: "", languages: { audio: ["eng", "spa"], subtitle: ["eng", "fre"] } }
 end function
 
-sub testPreferencesAreBrowsingPlaybackAndThisRokuEachSayingItsSetting()
+sub testSettingsAreThreeAlphabeticalGroupsRuledApartEachRowWithItsGlyph()
     rows = profileSections(prefs(true, 30, 10, false, false))
-    assertEqual(labels(rows), ["Browsing", "Playback", "This Roku", "Household", "What's new", "Troubleshooting"])
-    assertEqual([rows[0].detail, rows[1].detail, rows[2].detail], ["Kids' content hidden", "30 s ahead, 10 s back", "Remember profile off"])
-    assertEqual([rows[0].more, rows[1].more, rows[2].more], [true, true, true], "each opens its settings")
+    assertEqual(labels(rows), ["Browsing", "Playback", "Household", "This TV", "Troubleshooting", "What's new"])
+    assertEqual([rows[0].glyph, rows[1].glyph, rows[2].glyph, rows[3].glyph, rows[4].glyph, rows[5].glyph], ["lucide-layout-grid.png", "lucide-circle-play.png", "lucide-house.png", "lucide-tv.png", "lucide-wrench.png", "lucide-sparkles.png"])
+    assertEqual([rows[0].glyphColor, rows[1].glyphColor, rows[2].glyphColor, rows[3].glyphColor, rows[4].glyphColor, rows[5].glyphColor], ["0x7FB0E8FF", "0x7FB0E8FF", "0xF2B33DFF", "0xF2B33DFF", "0xC7C7CCFF", "0xC7C7CCFF"], "a color a group")
+    assertEqual([rows[0].rule, rows[1].rule, rows[2].rule, rows[3].rule, rows[4].rule, rows[5].rule], [false, true, false, true, false, false], "a rule under each group but the last")
+    for each row in rows
+        assertEqual([row.more, row.detail], [true, invalid], row.label + " opens its page and says nothing under it")
+    end for
     for i = 0 to 3
         assertEqual(profileSectionView(rows[i].label), "", rows[i].label + " opens no view")
     end for
-    rows = profileSections(prefs(false, 10, 60, true, false))
-    assertEqual([rows[0].detail, rows[1].detail, rows[2].detail], ["Kids' content shown", "10 s ahead, 60 s back", "Remember profile on"])
 end sub
 
 sub testWhatsNewIsLastWithTheInstalledVersionAndNoSettings()
     p = prefs(false, 10, 10, false, false)
-    row = profileSections(p)[4]
+    row = profileSections(p).Peek()
     assertEqual([row.label, row.verdict, row.tone, row.more], ["What's new", "1.0.250", "dim", true])
     assertEqual(profilePreferences("What's new", p), [])
     assertEqual(profileSectionView(row.label), "WhatsNewView")
 end sub
 
-sub testTroubleshootingIsLastAndOpensAViewOfItsOwn()
+sub testTroubleshootingOpensAViewOfItsOwn()
     p = prefs(false, 10, 10, false, false)
-    row = profileSections(p).Peek()
+    row = profileSections(p)[4]
     assertEqual([row.label, row.more], ["Troubleshooting", true])
     assertEqual(profilePreferences("Troubleshooting", p), [])
     assertEqual(profileSectionView(row.label), "TroubleshootingView")
@@ -58,11 +60,11 @@ end sub
 
 sub testHouseholdSaysItsNameAndListsItsMembers()
     p = prefs(false, 10, 10, false, false)
-    row = profileSections(p)[3]
-    assertEqual([row.label, row.detail, row.more], ["Household", "Jo's household", true])
+    row = profileSections(p)[2]
+    assertEqual([row.label, row.more], ["Household", true])
     assertEqual(labels(profilePreferences("Household", p)), ["Jo's household", "Jo"])
     p.household = invalid
-    assertEqual(labels(profileSections(p)), ["Browsing", "Playback", "This Roku", "What's new", "Troubleshooting"], "none without a household")
+    assertEqual(labels(profileSections(p)), ["Browsing", "Playback", "This TV", "Troubleshooting", "What's new"], "none without a household")
 end sub
 
 sub testBrowsingIsHideKidsContentOverHomesRows()
@@ -138,10 +140,10 @@ sub testAutoplayIsOnUnlessTheProfileSaysOff()
 end sub
 
 sub testThisRokuHasSkipPinOnlyWhileRemembered()
-    rows = profilePreferences("This Roku", prefs(false, 10, 10, true, false))
+    rows = profilePreferences("This TV", prefs(false, 10, 10, true, false))
     assertEqual(labels(rows), ["Remember profile", "Skip PIN"])
     assertEqual([rows[0].key, rows[0].box, rows[1].key, rows[1].box], ["remember", true, "skipPin", false])
-    rows = profilePreferences("This Roku", prefs(false, 10, 10, false, true))
+    rows = profilePreferences("This TV", prefs(false, 10, 10, false, true))
     assertEqual(labels(rows), ["Remember profile"])
     assertEqual(rows[0].box, false)
 end sub
@@ -154,7 +156,7 @@ sub testASkipAmountOpensItsFourAndABoxNothing()
     forward = profileChoices(playback[0], p)
     assertEqual([labels(forward), forward[1].checked], [["10 seconds", "20 seconds", "30 seconds", "60 seconds"], true])
     assertEqual(profileChoices(playback[1], p)[3].checked, true, "Skip back's own amount")
-    assertEqual(profileChoices(profilePreferences("This Roku", p)[0], p), [])
+    assertEqual(profileChoices(profilePreferences("This TV", p)[0], p), [])
     assertEqual(profileChoices(profilePreferences("Browsing", p)[0], p), [])
 end sub
 
@@ -313,13 +315,13 @@ sub testASavedHomeRowListReplacesTheProfilesWhole()
     assertEqual(profileHomeShown({ id: uid(2) }), "[]", "none saved")
 end sub
 
-sub testAKidsPreferencesAreBrowsingPlaybackWhatsNewAndTroubleshooting()
+sub testAKidsSettingsAreTheSameWithoutHousehold()
     p = prefs(false, 30, 10, true, false)
     p.kid = true
     rows = profileSections(p)
-    assertEqual(labels(rows), ["Browsing", "Playback", "What's new", "Troubleshooting"], "no This Roku or Household")
-    assertEqual([rows[0].detail, rows[1].detail, rows[2].verdict], [invalid, "30 s ahead, 10 s back", "1.0.250"], "Browsing names no Hide kids' content")
+    assertEqual(labels(rows), ["Browsing", "Playback", "This TV", "Troubleshooting", "What's new"], "no Household")
+    assertEqual(rows.Peek().verdict, "1.0.250")
     assertEqual(labels(profilePreferences("Browsing", p)), ["Recently added", "Next up", "On now", "Occasions", "New from your channels"], "Home's rows alone")
     assertEqual(labels(profilePreferences("Playback", p)), ["Autoplay", "Skip forward", "Skip back", "Audio language", "Subtitle language"])
-    assertEqual([profileSectionView(rows[2].label), profileSectionView(rows[3].label)], ["WhatsNewView", "TroubleshootingView"])
+    assertEqual([profileSectionView(rows[3].label), profileSectionView(rows[4].label)], ["TroubleshootingView", "WhatsNewView"])
 end sub

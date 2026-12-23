@@ -47,9 +47,9 @@ plus anything a device must show.
   movie, episode or video played from Search, or the one episode or video a
   show, season or channel there plays, ends with no Up next card and shows
   no Next button; an album or artist plays its own songs and stops.
-- A kid's Preferences lists Browsing (Home's rows, no Hide kids' content),
-  Playback, What's new and Troubleshooting (Send to server log, no Clear
-  cached data or Reset), and nothing else.
+- A kid's Settings lists Browsing (Home's rows, no Hide kids' content),
+  Playback, This TV, Troubleshooting (Send to server log, no Clear cached
+  data or Reset) and What's new, and nothing else.
 - Play/Pause in a station's player shows its controls with a dimmed pause
   just left of the quality pill, which focus never reaches, and the station
   keeps playing.

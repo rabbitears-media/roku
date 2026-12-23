@@ -60,6 +60,7 @@ sub draw()
             if o.icon <> invalid then uiImage(row, o.icon, 62 + indent, 25, 26, 26, uiColor("text"))
             if o.box = true then uiImage(row, "lucide-square-check-filled.png", 14, 20, 36, 36, uiColor("accent"))
             if o.box = false then uiImage(row, "lucide-square.png", 14, 20, 36, 36, uiColor("dim"))
+            if o.glyph <> invalid then uiImage(row, o.glyph, 19, 25, 26, 26, o.glyphColor)
             if o.avatar <> invalid then uiAvatar(row, o.avatar, 14, 18, 40)
             right = 18
             if o.more = true

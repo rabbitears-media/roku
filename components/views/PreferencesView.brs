@@ -66,7 +66,7 @@ sub draw()
     if homeRows = invalid then homeRows = []
     m.p = { kid: m.profile.kind = enumAccounts().kid, autoplay: profileAutoplay(m.profile), audioLanguage: profileLanguage(m.profile.audioLanguage), subtitleLanguage: profileLanguage(m.profile.subtitleLanguage), languages: m.languages, hides: profileHidesKids(m.global.me.profiles, m.profile.id), skips: { forward: playerSkipForward(m.profile), back: playerSkipBack(m.profile) }, remember: rememberRead(m.global.me), homeRows: homeRows, version: CreateObject("roAppInfo").GetVersion(), household: m.global.me.household, profiles: m.global.me.profiles }
     sections = profileSections(m.p)
-    crumbs = ["Preferences"]
+    crumbs = ["Settings"]
     if m.level = 0
         m.rows = sections
         at = m.sectionAt
@@ -99,7 +99,7 @@ sub header(crumbs as object)
     p = m.profile
     if crumbs.Count() = 1
         uiAvatar(m.head, p, uiMargin(), 60, 88)
-        uiLabel(m.head, "Preferences", 48, true, "text", 212, 62)
+        uiLabel(m.head, "Settings", 48, true, "text", 212, 62)
         uiLabel(m.head, p.name, 26, false, "dim", 212, 120)
         return
     end if

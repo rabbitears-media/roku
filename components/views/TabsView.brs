@@ -223,7 +223,7 @@ sub onProfileChosen(event as object)
     if label = "Switch profile"
         closeMenu()
         m.top.navigate = { to: "WhoView" }
-    else if label = "Preferences"
+    else if label = "Settings"
         ' The bar keeps the profile's ring for the menu to reopen under.
         m.homeShown = profileHomeShown(m.profile)
         m.top.removeChild(m.menu)
