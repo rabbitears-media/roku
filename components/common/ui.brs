@@ -182,7 +182,7 @@ end function
 ' tile of w by h; none for a kind without one.
 sub uiGlyph(parent as object, kind as dynamic, w as integer, h as integer)
     if type(kind) <> "roString" and type(kind) <> "String" then return
-    names = { movie: "movie", movies: "movie", show: "show", shows: "show", season: "show", episode: "show", episodes: "show", album: "album", songs: "album", albums: "album", artist: "artist", artists: "artist", song: "album", channel: "channel", channels: "channel", video: "video", videos: "video", unwatched: "video", playlist: "playlist", playlists: "playlist", collection: "collection", collections: "collection", person: "person", people: "person", station: "station", tv: "show", music: "album" }
+    names = { movie: "lucide-film.png", movies: "lucide-film.png", show: "lucide-tv.png", shows: "lucide-tv.png", season: "lucide-tv.png", episode: "lucide-tv.png", episodes: "lucide-tv.png", album: "lucide-disc.png", albums: "lucide-disc.png", songs: "lucide-eighth-note.png", artist: "lucide-mic-vocal.png", artists: "lucide-mic-vocal.png", song: "lucide-eighth-note.png", channel: "lucide-tv-minimal-play.png", channels: "lucide-tv-minimal-play.png", video: "lucide-square-play.png", videos: "lucide-square-play.png", unwatched: "lucide-square-play.png", playlist: "lucide-list-music.png", playlists: "lucide-list-music.png", collection: "lucide-layers.png", collections: "lucide-layers.png", person: "lucide-user.png", people: "lucide-user.png", station: "lucide-radio.png", tv: "lucide-tv.png", music: "lucide-eighth-note.png" }
     name = LCase(kind)
     if not names.DoesExist(name) then return
     side = w
@@ -190,7 +190,7 @@ sub uiGlyph(parent as object, kind as dynamic, w as integer, h as integer)
     side = Int(side * 0.4)
     if side < 32 then side = 32
     if side > 96 then side = 96
-    uiImage(parent, "ph-" + names[name] + ".png", (w - side) \ 2, (h - side) \ 2, side, side, uiColor("muted"))
+    uiImage(parent, names[name], (w - side) \ 2, (h - side) \ 2, side, side, uiColor("muted"))
 end sub
 
 ' A Poster for server artwork: clear until its image is ready, then faded

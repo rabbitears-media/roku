@@ -75,20 +75,6 @@ const ring = () => {
   const c = r + 0.5;
   return ninePatch(2 * r + 1, (x, y) => cover(box(x, y, c, c, c, c, r)) - cover(box(x, y, c, c, c - 5, c - 5, r - 5)));
 };
-// Icons on a 24-unit grid, stroked 2.5 units.
-const icon = (size, dist) => {
-  const s = size / 24;
-  return image(size, size, (x, y) => [WHITE, cover(dist(x / s, y / s) * s)]);
-};
-// A filled convex shape from its corners, which turn the way [[6, 4], [6, 20], [20, 12]] do.
-const convex = (points) => (x, y) => {
-  const edges = points.map(([ax, ay], i) => [ax, ay, ...points[(i + 1) % points.length]]);
-  const d = Math.min(...edges.map(([ax, ay, bx, by]) => segment(x, y, ax, ay, bx, by, 0)));
-  const inside = edges.every(([ax, ay, bx, by]) => (bx - ax) * (y - ay) - (by - ay) * (x - ax) <= 0);
-  return inside ? -d : d;
-};
-// Lines 2 units wide through each pair of points.
-const lines = (x, y, pairs) => Math.min(...pairs.map(([ax, ay, bx, by]) => segment(x, y, ax, ay, bx, by, 1)));
 const disc = (d, width) =>
   image(d, d, (x, y) => {
     const dist = Math.hypot(x - d / 2, y - d / 2) - d / 2;
@@ -127,23 +113,6 @@ function png({ w, h, px }) {
   ]);
 }
 
-// Outlines 2 units wide on the 24-unit grid, one per kind of tile.
-const stroke = (d) => Math.abs(d) - 1;
-const arc = (x, y, cx, cy, r) => stroke(Math.hypot(x - cx, y - cy) - r);
-const tv = (x, y) => Math.min(stroke(box(x, y, 12, 14, 9, 6, 2)), lines(x, y, [[8, 4, 12, 8], [16, 4, 12, 8]]));
-const placeholders = {
-  movie: (x, y) => Math.min(stroke(box(x, y, 12, 12, 9, 8, 2)), lines(x, y, [[7, 4, 7, 20], [17, 4, 17, 20], [3, 9, 7, 9], [3, 15, 7, 15], [17, 9, 21, 9], [17, 15, 21, 15]])),
-  show: tv,
-  album: (x, y) => Math.min(arc(x, y, 12, 12, 9), Math.hypot(x - 12, y - 12) - 2),
-  artist: (x, y) => Math.min(stroke(box(x, y, 12, 8, 3, 5, 3)), y > 11 ? arc(x, y, 12, 11, 6) : 99, lines(x, y, [[12, 17, 12, 21], [8, 21, 16, 21]])),
-  channel: (x, y) => Math.min(tv(x, y), convex([[10, 10], [10, 18], [16, 14]])(x, y)),
-  video: (x, y) => Math.min(stroke(box(x, y, 12, 12, 9, 7, 2)), convex([[10, 9], [10, 15], [15, 12]])(x, y)),
-  playlist: (x, y) => lines(x, y, [[4, 7, 20, 7], [4, 12, 20, 12], [4, 17, 14, 17]]),
-  station: glyph,
-  collection: (x, y) => Math.min(stroke(box(x, y, 10, 14, 7, 6, 1.5)), lines(x, y, [[6, 5, 20, 5], [20, 5, 20, 16]])),
-  person: (x, y) => Math.min(arc(x, y, 12, 8, 4), y < 21 ? arc(x, y, 12, 21, 8) : 99),
-};
-
 const out = process.argv[2];
 if (!out) {
   console.error("usage: node images.mjs <out dir>");
@@ -169,8 +138,6 @@ const files = {
   "outline14.9.png": outline(14),
   "ring.9.png": ring(),
   "disc.png": disc(200),
-  // What a tile shows over its flat block until its artwork arrives, one per kind.
-  ...Object.fromEntries(Object.entries(placeholders).map(([kind, dist]) => [`ph-${kind}.png`, icon(64, dist)])),
   // A vertical fade from clear to the ground color, stretched over artwork.
   "fade.png": image(1, 256, (x, y) => [GROUND, y / 256]),
   "disc-ring.png": disc(220, 5),
