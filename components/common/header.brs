@@ -67,7 +67,7 @@ function headerFormatLine(parts as object, x as integer, y as integer) as intege
     if parts.Count() = 0 then return y
     ly = y + 40
     for each p in parts
-        uiImage(m.top, p.icon + ".png", x, ly + 2, 28, 28, uiColor("dim"))
+        uiImage(m.top, p.icon, x, ly + 2, 28, 28, uiColor("dim"))
         l = uiLabel(m.top, p.text, 26, false, "dim", x + 38, ly + 1)
         x = x + 38 + Int(l.boundingRect().width) + 36
     end for

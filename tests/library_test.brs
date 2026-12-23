@@ -508,8 +508,8 @@ sub testEditionLabelReadsNameRuntimeAndCopies()
 end sub
 
 sub testACollectionButtonDrawsItsDotUntilWatched()
-    assertEqual(libraryMarkIcon(libraryCollectionStatus({ movieCount: 3, unwatchedCount: 3 })), "dot")
-    assertEqual(libraryMarkIcon(libraryCollectionStatus({ movieCount: 3, unwatchedCount: 1 })), "dot-half")
+    assertEqual(libraryMarkIcon(libraryCollectionStatus({ movieCount: 3, unwatchedCount: 3 })), "dot.png")
+    assertEqual(libraryMarkIcon(libraryCollectionStatus({ movieCount: 3, unwatchedCount: 1 })), "dot-half.png")
     assertEqual(libraryMarkIcon(libraryCollectionStatus({ movieCount: 3, unwatchedCount: 0 })), "", "watched")
     assertEqual(libraryMarkIcon(libraryCollectionStatus({ movieCount: 3 })), "", "counts unknown")
 end sub
@@ -900,9 +900,9 @@ sub testChannelStatusFromItsCounts()
 end sub
 
 sub testWatchedButtonIsAnAmberDotAlone()
-    assertEqual(watchedButton("UNWATCHED"), { text: "", kind: "a", icon: "dot" })
-    assertEqual(watchedButton("PARTIAL"), { text: "", kind: "a", icon: "dot-half" })
-    assertEqual(watchedButton("WATCHED"), { text: "", kind: "a", icon: "dot-ring" })
+    assertEqual(watchedButton("UNWATCHED"), { text: "", kind: "a", icon: "dot.png" })
+    assertEqual(watchedButton("PARTIAL"), { text: "", kind: "a", icon: "dot-half.png" })
+    assertEqual(watchedButton("WATCHED"), { text: "", kind: "a", icon: "dot-ring.png" })
 end sub
 
 sub testAContainerNeverHasAResumeBar()

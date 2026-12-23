@@ -261,7 +261,7 @@ sub uiFacts(parent as object, parts as object, x as integer, y as integer, dots 
             t.width = l.boundingRect().width + 20
             x = x + t.width + gap
         else if p.icon <> invalid
-            if p.show then uiImage(parent, p.icon + ".png", x, y + 2, 28, 28, uiColor("dim"))
+            if p.show then uiImage(parent, p.icon, x, y + 2, 28, 28, uiColor("dim"))
             x = x + 46
         else if p.text <> ""
             color = "dim"
@@ -351,7 +351,7 @@ function uiChip(parent as object, text as string, tone as string, icon as string
         uiImage(g, "disc.png", x, (h - 14) \ 2, 14, 14, color)
         x = x + 30
     else
-        uiImage(g, icon + ".png", x, (h - 26) \ 2, 26, 26, color)
+        uiImage(g, icon, x, (h - 26) \ 2, 26, 26, color)
         x = x + 40
     end if
     l = uiLabel(g, text, size, true, tone, x, 0)

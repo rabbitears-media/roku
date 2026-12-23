@@ -29,7 +29,7 @@ sub draw()
     if iconOnly then pad = (h - 26) \ 2
     x = pad
     if m.top.icon <> ""
-        uiImage(m.top, m.top.icon + ".png", x, (h - 26) \ 2, 26, 26, uiColor(color))
+        uiImage(m.top, m.top.icon, x, (h - 26) \ 2, 26, 26, uiColor(color))
         x = x + 40
     end if
     w = pad * 2 + 26

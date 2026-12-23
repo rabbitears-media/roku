@@ -478,19 +478,19 @@ sub drawOverlay()
     ' Nobody pauses a station: Play/Pause shows the overlay, its pause dimmed
     ' ahead of the pill and out of the layout, so focus never reaches it.
     if m.station <> invalid
-        m.pauseOff = uiButton(m.overlay, "pauseOff", "", "s", p.translation[0] - 20 - 64, 952, true, "pause")
+        m.pauseOff = uiButton(m.overlay, "pauseOff", "", "s", p.translation[0] - 20 - 64, 952, true, "pause.png")
         m.pauseOff.opacity = 0.4
     end if
     row = ["pill"]
     right = 1824
     if m.info.nextId <> invalid
-        nextButton = uiButton(m.overlay, "next", uiPick(m.queue.Count() > 0, "Next", "Next episode"), "s", 0, 952, true, "next")
+        nextButton = uiButton(m.overlay, "next", uiPick(m.queue.Count() > 0, "Next", "Next episode"), "s", 0, 952, true, "next.png")
         right = right - nextButton.boundingRect().width
         nextButton.translation = [right, 952]
         right = right - 20
         m.controls.next = nextButton
     end if
-    subs = uiButton(m.overlay, "subtitles", "Subtitles", "s", 0, 952, true, "subtitles")
+    subs = uiButton(m.overlay, "subtitles", "Subtitles", "s", 0, 952, true, "subtitles.png")
     subs.translation = [right - subs.boundingRect().width, 952]
     m.controls.subtitles = subs
     row.Push("subtitles")
@@ -743,7 +743,7 @@ sub drawUpNext()
     if m.upNext.line <> invalid and m.upNext.line <> "" then uiLabel(m.card, m.upNext.line, 24, false, "dim", 32, 104).width = 596
     play = uiButton(m.card, "upPlay", "Play now", "p", 0, 0)
     cancel = uiButton(m.card, "upCancel", "Cancel", "s", 0, 0)
-    auto = uiButton(m.card, "upAuto", "Autoplay", "s", 0, 0, false, uiPick(m.autoplay, "box-on", "box"))
+    auto = uiButton(m.card, "upAuto", "Autoplay", "s", 0, 0, false, uiPick(m.autoplay, "box-on.png", "box.png"))
     uiRow([play, cancel, auto], 32, 140, 20)
     m.controls.upPlay = play
     m.controls.upCancel = cancel

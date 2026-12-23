@@ -332,21 +332,21 @@ sub testFormatLineOrderAndIcons()
         { kind: "subtitle", language: "spa" }
     ])
     assertEqual(formatFormatLine(file), [
-        { icon: "screen", text: "4K" },
-        { icon: "sun", text: "Dolby Vision" },
-        { icon: "speaker", text: "English · 7.1 · Atmos" },
-        { icon: "subtitles", text: "English, Spanish" }
+        { icon: "screen.png", text: "4K" },
+        { icon: "sun.png", text: "Dolby Vision" },
+        { icon: "speaker.png", text: "English · 7.1 · Atmos" },
+        { icon: "subtitles.png", text: "English, Spanish" }
     ])
 end sub
 
 sub testFormatLineDropsMissingParts()
     assertEqual(formatFormatLine(invalid), [])
     assertEqual(formatFormatLine(fileOf([])), [])
-    assertEqual(formatFormatLine(fileOf([{ kind: "video", height: 720 }])), [{ icon: "screen", text: "720p" }])
+    assertEqual(formatFormatLine(fileOf([{ kind: "video", height: 720 }])), [{ icon: "screen.png", text: "720p" }])
     audio = formatFormatLine(fileOf([{ kind: "audio", isDefault: false, language: "jpn", channels: 2 }]))
-    assertEqual(audio, [{ icon: "speaker", text: "Japanese · Stereo" }], "first audio when none is default; layout from the channel count")
+    assertEqual(audio, [{ icon: "speaker.png", text: "Japanese · Stereo" }], "first audio when none is default; layout from the channel count")
     audio = formatFormatLine(fileOf([{ kind: "audio", isDefault: true, language: "und", channelLayout: "stereo" }]))
-    assertEqual(audio, [{ icon: "speaker", text: "stereo" }], "an undetermined language leaves only the sound type")
+    assertEqual(audio, [{ icon: "speaker.png", text: "stereo" }], "an undetermined language leaves only the sound type")
 end sub
 
 sub testFormatLineResolutionBands()

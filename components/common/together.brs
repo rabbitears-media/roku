@@ -151,9 +151,9 @@ function togetherRow(row as object, x as integer, y as integer, width as integer
     if stage <> "none" and stage <> "join" then row[0].text = "Play together"
     m.moreTarget = target
     m.moreTarget.act = togetherMore
-    part.Push(togetherButton("more", "", "s", "more"))
+    part.Push(togetherButton("more", "", "s", "more.png"))
     ids.Push("more")
-    if stage = "joined" then part.Push(uiChip(m.top, togetherSync(m.tg, me), "ok", "users", 76, 30))
+    if stage = "joined" then part.Push(uiChip(m.top, togetherSync(m.tg, me), "ok", "users.png", 76, 30))
     extra = 0
     if stage = "lobby"
         extra = togetherLobby(x, y, width) + 32

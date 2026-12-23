@@ -493,14 +493,14 @@ function formatFormatLine(file as dynamic) as object
     if file = invalid then return out
     for each t in file.tracks
         if t.kind = "video"
-            out.Push({ icon: "screen", text: formatPlayResolution(t.width, t.height) })
-            if t.hdrFormat <> invalid then out.Push({ icon: "sun", text: formatHdr(t.hdrFormat) })
+            out.Push({ icon: "screen.png", text: formatPlayResolution(t.width, t.height) })
+            if t.hdrFormat <> invalid then out.Push({ icon: "sun.png", text: formatHdr(t.hdrFormat) })
             exit for
         end if
     end for
     audio = formatPlayAudio(file)
-    if audio <> "" then out.Push({ icon: "speaker", text: audio })
+    if audio <> "" then out.Push({ icon: "speaker.png", text: audio })
     subs = formatSubtitles(file.tracks)
-    if subs <> "" then out.Push({ icon: "subtitles", text: subs })
+    if subs <> "" then out.Push({ icon: "subtitles.png", text: subs })
     return out
 end function

@@ -177,7 +177,7 @@ sub onHome(event as object)
             shift = 30
         end if
         uiProgress(m.top, uiMargin(), 372 + shift, 520, libraryResumeFraction(hero))
-        m.controls.resume = uiButton(m.top, "resume", "Resume", "p", 0, 0, false, "play")
+        m.controls.resume = uiButton(m.top, "resume", "Resume", "p", 0, 0, false, "play.png")
         m.controls.details = uiButton(m.top, "details", "Details", "s", 0, 0)
         uiRow([m.controls.resume, m.controls.details], uiMargin(), 400 + shift, 24)
         m.layout = [["resume", "details"]]

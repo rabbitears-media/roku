@@ -57,17 +57,17 @@ sub draw()
         return
     end if
     m.place = controlsContainerPlay(m.progress, m.movies)
-    m.controls.play = uiButton(m.top, "play", controlsPlayLabel(m.place.resuming), "p", 0, 0, true, "play")
+    m.controls.play = uiButton(m.top, "play", controlsPlayLabel(m.place.resuming), "p", 0, 0, true, "play.png")
     buttons = [m.controls.play]
     ids = ["play"]
     if libraryShuffles(m.movies)
-        m.controls.shuffle = uiButton(m.top, "shuffle", "", "s", 0, 0, true, "shuffle")
+        m.controls.shuffle = uiButton(m.top, "shuffle", "", "s", 0, 0, true, "shuffle.png")
         buttons.Push(m.controls.shuffle)
         ids.Push("shuffle")
     end if
     buttons.Push(watchedControl(m.top, controlsRowsStatus(m.movies, m.states), true))
     buttons.Push(favoriteControl(m.top, true))
-    m.controls.more = uiButton(m.top, "more", "", "s", 0, 0, true, "more")
+    m.controls.more = uiButton(m.top, "more", "", "s", 0, 0, true, "more.png")
     buttons.Push(m.controls.more)
     ids.Append(["watched", "favorite", "more"])
     m.span = containerRow(m.top, buttons, m.place.span, 704, uiMargin(), 20, 380)

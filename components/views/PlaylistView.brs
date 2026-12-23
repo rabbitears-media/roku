@@ -89,7 +89,7 @@ sub onEntries(event as object)
     title = uiLabel(m.top, list.name, 60, true, "text", uiMargin(), 476, 560)
     title.maxLines = 2
     y = 476 + Int(title.boundingRect().height) + 12
-    uiFacts(m.top, [{ text: playlistCaption(list) }, { text: formatDuration(list.durationMs) }, { icon: "smart", show: list.smart = true }], uiMargin(), y)
+    uiFacts(m.top, [{ text: playlistCaption(list) }, { text: formatDuration(list.durationMs) }, { icon: "smart.png", show: list.smart = true }], uiMargin(), y)
     m.notice = uiLabel(m.top, "", 26, false, "dim", uiMargin(), y + 70, 560)
     if m.entries.Count() = 0
         uiLabel(m.top, "Nothing in this playlist yet.", 28, false, "dim", 704, 196)
@@ -102,8 +102,8 @@ sub onEntries(event as object)
         label = controlsPlayLabel(m.place.resuming)
         span = m.place.span
     end if
-    m.controls.play = uiButton(m.top, "play", label, "p", 0, 0, true, "play")
-    m.controls.shuffle = uiButton(m.top, "shuffle", "", "s", 0, 0, true, "shuffle")
+    m.controls.play = uiButton(m.top, "play", label, "p", 0, 0, true, "play.png")
+    m.controls.shuffle = uiButton(m.top, "shuffle", "", "s", 0, 0, true, "shuffle.png")
     buttons = [m.controls.play, m.controls.shuffle]
     ids = ["play", "shuffle"]
     if not m.music
@@ -112,7 +112,7 @@ sub onEntries(event as object)
     end if
     buttons.Push(favoriteControl(m.top, true))
     ids.Push("favorite")
-    m.controls.more = uiButton(m.top, "more", "", "s", 0, 0, true, "more")
+    m.controls.more = uiButton(m.top, "more", "", "s", 0, 0, true, "more.png")
     buttons.Push(m.controls.more)
     ids.Push("more")
     m.span = containerRow(m.top, buttons, span, 704, uiMargin(), 20, 380)

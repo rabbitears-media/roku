@@ -221,11 +221,11 @@ sub togetherOverlay()
     if m.notice <> "" then notice(m.notice, "")
     if m.tg = invalid then return
     me = m.global.profileId
-    chip = uiChip(m.overlay, togetherSync(m.tg, me), "ok", "users", 64, 28)
+    chip = uiChip(m.overlay, togetherSync(m.tg, me), "ok", "users.png", 64, 28)
     chip.translation = [1824 - Int(chip.boundingRect().width), 72]
     if m.tg.playing then return
     paused = togetherPausedBy(m.tg, me)
-    if paused <> "" then notice(paused, "pause")
+    if paused <> "" then notice(paused, "pause.png")
 end sub
 
 sub notice(text as string, icon as string)
@@ -233,7 +233,7 @@ sub notice(text as string, icon as string)
     shape = uiShape(g, 16, 0, 0, 0, 88, uiColor("ground"))
     x = 40
     if icon <> ""
-        uiImage(g, icon + ".png", x, 31, 26, 26, uiColor("text"))
+        uiImage(g, icon, x, 31, 26, 26, uiColor("text"))
         x = x + 46
     end if
     l = uiLabel(g, text, 36, true, "text", x, 0)

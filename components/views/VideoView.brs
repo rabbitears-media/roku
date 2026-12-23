@@ -72,7 +72,7 @@ sub redraw()
     link.GetChild(0).width = 24 + Int(name.boundingRect().width)
     m.rings.channel.width = link.GetChild(0).width + 20
     y = headerFormatLine(formatFormatLine(m.d.file), x, y)
-    m.controls.play = uiButton(m.top, "play", uiPick(started, "Resume", "Play"), "p", 0, 0, false, "play")
+    m.controls.play = uiButton(m.top, "play", uiPick(started, "Resume", "Play"), "p", 0, 0, false, "play.png")
     row = [m.controls.play]
     m.layout = [["play"]]
     m.favorite = m.d.favorite
