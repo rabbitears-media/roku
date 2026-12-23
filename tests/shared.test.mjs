@@ -35,8 +35,8 @@ test("playlist and station tiles tell TileItem whether they are smart", () => {
 });
 
 // playlist_test has a smart list's caption say nothing of it.
-test("a smart list's own screen marks it with smart.png", () => {
-  assert.match(read("components/views/PlaylistView.brs"), /icon: "lucide-sparkles.png"/);
+test("a smart list's own screen marks it with the sparkles icon", () => {
+  assert.match(read("components/views/PlaylistView.brs"), /icon: "lucide-sparkles\.png"/);
 });
 
 // The router calls close on every view it drops; an observer of a global
