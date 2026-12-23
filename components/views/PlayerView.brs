@@ -478,13 +478,13 @@ sub drawOverlay()
     ' Nobody pauses a station: Play/Pause shows the overlay, its pause dimmed
     ' ahead of the pill and out of the layout, so focus never reaches it.
     if m.station <> invalid
-        m.pauseOff = uiButton(m.overlay, "pauseOff", "", "s", p.translation[0] - 20 - 64, 952, true, "pause.png")
+        m.pauseOff = uiButton(m.overlay, "pauseOff", "", "s", p.translation[0] - 20 - 64, 952, true, "lucide-pause-filled.png")
         m.pauseOff.opacity = 0.4
     end if
     row = ["pill"]
     right = 1824
     if m.info.nextId <> invalid
-        nextButton = uiButton(m.overlay, "next", uiPick(m.queue.Count() > 0, "Next", "Next episode"), "s", 0, 952, true, "next.png")
+        nextButton = uiButton(m.overlay, "next", uiPick(m.queue.Count() > 0, "Next", "Next episode"), "s", 0, 952, true, "lucide-skip-forward-filled.png")
         right = right - nextButton.boundingRect().width
         nextButton.translation = [right, 952]
         right = right - 20

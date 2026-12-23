@@ -45,10 +45,10 @@ sub onAlbum(event as object)
     end for
     if a.lossless then parts.Push({ text: "Lossless", tag: true })
     uiFacts(m.top, parts, fx, y)
-    m.controls.play = uiButton(m.top, "play", "Play", "p", 0, 0, true, "play.png")
-    m.controls.shuffle = uiButton(m.top, "shuffle", "", "s", 0, 0, true, "shuffle.png")
+    m.controls.play = uiButton(m.top, "play", "Play", "p", 0, 0, true, "lucide-play-filled.png")
+    m.controls.shuffle = uiButton(m.top, "shuffle", "", "s", 0, 0, true, "lucide-shuffle.png")
     m.favorite = r.data.favorite
-    m.controls.more = uiButton(m.top, "more", "", "s", 0, 0, true, "more.png")
+    m.controls.more = uiButton(m.top, "more", "", "s", 0, 0, true, "lucide-ellipsis.png")
     uiRow([m.controls.play, m.controls.shuffle, favoriteControl(m.top, true), m.controls.more], uiMargin(), y + 56, 20)
     if a.overview <> invalid
         l = uiLabel(m.top, a.overview, 26, false, "sub", uiMargin(), y + 160, 560)

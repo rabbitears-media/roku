@@ -221,11 +221,11 @@ sub togetherOverlay()
     if m.notice <> "" then notice(m.notice, "")
     if m.tg = invalid then return
     me = m.global.profileId
-    chip = uiChip(m.overlay, togetherSync(m.tg, me), "ok", "users.png", 64, 28)
+    chip = uiChip(m.overlay, togetherSync(m.tg, me), "ok", "lucide-users.png", 64, 28)
     chip.translation = [1824 - Int(chip.boundingRect().width), 72]
     if m.tg.playing then return
     paused = togetherPausedBy(m.tg, me)
-    if paused <> "" then notice(paused, "pause.png")
+    if paused <> "" then notice(paused, "lucide-pause-filled.png")
 end sub
 
 sub notice(text as string, icon as string)

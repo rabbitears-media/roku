@@ -104,7 +104,7 @@ end function
 ' marked for, invalid when it has no mark: a title then follows its rating,
 ' a channel is for adults.
 function controlsForRows(forKind as string, mark as dynamic) as object
-    rows = [{ id: "for", label: "For", heading: true, icon: "users.png" }]
+    rows = [{ id: "for", label: "For", heading: true, icon: "lucide-users.png" }]
     for each a in libraryAudiences()
         checked = false
         if mark <> invalid then checked = a.id = mark
@@ -183,7 +183,7 @@ function controlsTop(t as object) as object
     rows = []
     if t.noPlay <> true then rows.Push({ id: "play", label: controlsPlayLabel(t.resuming = true) })
     ' Shuffle, repeat and stop never have text labels.
-    if t.shuffle = true then rows.Push({ id: "shuffle", label: "", icon: "shuffle.png" })
+    if t.shuffle = true then rows.Push({ id: "shuffle", label: "", icon: "lucide-shuffle.png" })
     if t.unwatched <> invalid
         all = ""
         if t.kind = enumKinds().show or t.kind = enumKinds().season or t.kind = enumKinds().collection or t.kind = enumKinds().playlist or t.kind = enumKinds().channel then all = "all "

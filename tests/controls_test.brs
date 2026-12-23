@@ -182,7 +182,7 @@ sub testAContainerTileMarksAllAndAMusicOneHasNoWatched()
     assertEqual(labels(rows), ["Resume", "Mark all as watched", "Add to Favorites"])
     rows = controlsMenu({ kind: "album", top: true, shuffle: true, favorite: false, artist: {}, addable: true })
     assertEqual(labels(rows), ["Play", "", "Add to Favorites", "Go to artist", "Add to playlist", "Add to station"])
-    assertEqual([rows[1].id, rows[1].icon], ["shuffle", "shuffle.png"], "Shuffle is an icon, never a label")
+    assertEqual([rows[1].id, rows[1].icon], ["shuffle", "lucide-shuffle.png"], "Shuffle is an icon, never a label")
 end sub
 
 sub testAContainerTileThatHasNothingToPlayLeadsWithMarkAndFavorite()

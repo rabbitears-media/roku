@@ -41,10 +41,10 @@ sub onArtist(event as object)
         parts.Push({ text: f })
     end for
     uiFacts(m.page, parts, 512, 190)
-    m.controls.play = uiButton(m.page, "play", "Play", "p", 0, 0, false, "play.png")
-    m.controls.shuffle = uiButton(m.page, "shuffle", "", "s", 0, 0, false, "shuffle.png")
+    m.controls.play = uiButton(m.page, "play", "Play", "p", 0, 0, false, "lucide-play-filled.png")
+    m.controls.shuffle = uiButton(m.page, "shuffle", "", "s", 0, 0, false, "lucide-shuffle.png")
     m.favorite = r.data.favorite
-    m.controls.more = uiButton(m.page, "more", "", "s", 0, 0, false, "more.png")
+    m.controls.more = uiButton(m.page, "more", "", "s", 0, 0, false, "lucide-ellipsis.png")
     uiRow([m.controls.play, m.controls.shuffle, favoriteControl(m.page), m.controls.more], 512, 250, 20)
     m.rows = [["play", "shuffle", "favorite", "more"]]
     y = 360

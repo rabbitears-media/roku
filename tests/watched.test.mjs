@@ -37,7 +37,7 @@ test("the dot images the marks and the watched button name are drawn", () => {
   const out = mkdtempSync(join(tmpdir(), "images-"));
   const run = spawnSync("node", [join(root, "scripts/images.mjs"), out], { encoding: "utf8" });
   assert.equal(run.status, 0, run.stderr);
-  for (const name of ["dot", "dot-half", "dot-ring", "more"]) assert.ok(existsSync(join(out, `${name}.png`)), name);
+  for (const name of ["dot", "dot-half", "dot-ring"]) assert.ok(existsSync(join(out, `${name}.png`)), name);
 });
 
 const together = readFileSync(join(root, "components/common/together.brs"), "utf8");
@@ -45,7 +45,7 @@ const together = readFileSync(join(root, "components/common/together.brs"), "utf
 // The rows of Watch together in More are togetherMenuRows', in together_test.
 test("a details row is Play, Watched, Favorite, More, with the rest in More's menu", () => {
   const row = body(together, "togetherRow");
-  assert.match(row, /for each b in after[\s\S]*togetherButton\("more", "", "s", "more\.png"\)/, "More follows the buttons of after");
+  assert.match(row, /for each b in after[\s\S]*togetherButton\("more", "", "s", "lucide-ellipsis\.png"\)/, "More follows the buttons of after");
   assert.doesNotMatch(together, /togetherButton\("(together|join|leave)"/, "Watch together has no button of its own");
   assert.match(body(together, "togetherRows"), /togetherMenuRows\(m\.tg, m\.global\.profileId\)/);
   const details = readFileSync(join(root, "components/views/DetailsView.brs"), "utf8");

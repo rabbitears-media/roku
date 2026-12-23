@@ -347,7 +347,7 @@ test("Play in a station's player shows the overlay, its pause dimmed and never f
   // opacity, before the quality pill; Android TV's draws none.
   assert.match(
     player,
-    /p\.translation = \[\(uiScreenWidth\(\) - w\) \\ 2, 952\]\n(?:\s+'[^\n]*\n)*\s+if m\.station <> invalid\n\s+m\.pauseOff = uiButton\(m\.overlay, "pauseOff", "", "s", p\.translation\[0\] - 20 - 64, 952, true, "pause\.png"\)\n\s+m\.pauseOff\.opacity = 0\.4\n\s+end if/,
+    /p\.translation = \[\(uiScreenWidth\(\) - w\) \\ 2, 952\]\n(?:\s+'[^\n]*\n)*\s+if m\.station <> invalid\n\s+m\.pauseOff = uiButton\(m\.overlay, "pauseOff", "", "s", p\.translation\[0\] - 20 - 64, 952, true, "lucide-pause-filled\.png"\)\n\s+m\.pauseOff\.opacity = 0\.4\n\s+end if/,
   );
   assert.doesNotMatch(player, /m\.controls\.pauseOff|m\.controls\["pauseOff"\]|row\.Push\("pauseOff"\)/, "not a control focus can reach");
   assert.equal(player.match(/m\.pauseOff = /g).length, 1, "drawn once, beside the pill");

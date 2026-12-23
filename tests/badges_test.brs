@@ -4,10 +4,10 @@ sub testNoBadgeWhenNothingApplies()
 end sub
 
 sub testEachBadgeAloneLeavesNoGap()
-    assertEqual(tileBadges(true, false), ["users.png"])
-    assertEqual(tileBadges(false, true), ["smart.png"])
+    assertEqual(tileBadges(true, false), ["lucide-users.png"])
+    assertEqual(tileBadges(false, true), ["lucide-sparkles.png"])
 end sub
 
 sub testBadgesStackLeftwardFromTheCornerInOneOrder()
-    assertEqual(tileBadges(true, true), ["users.png", "smart.png"])
+    assertEqual(tileBadges(true, true), ["lucide-users.png", "lucide-sparkles.png"])
 end sub

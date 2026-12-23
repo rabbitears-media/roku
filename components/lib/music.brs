@@ -97,8 +97,8 @@ function musicRepeatAfter(repeat as string) as string
 end function
 
 function musicRepeatIcon(repeat as string) as string
-    if repeat = "one" then return "repeat-one.png"
-    return "repeat.png"
+    if repeat = "one" then return "lucide-repeat-1.png"
+    return "lucide-repeat.png"
 end function
 
 ' The command op Now playing sends for key on the control focused, current:

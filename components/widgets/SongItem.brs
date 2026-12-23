@@ -13,7 +13,7 @@ sub draw()
     color = "text"
     if c.playing
         color = "accent"
-        uiImage(g, "bars.png", 42, 23, 26, 26, uiColor("accent"))
+        uiImage(g, "lucide-audio-lines.png", 42, 23, 26, 26, uiColor("accent"))
     else
         n = uiLabel(g, c.number, 28, false, "dim", 0, 0)
         n.width = 70
@@ -30,8 +30,8 @@ sub draw()
     d.height = 72
     d.horizAlign = "right"
     d.vertAlign = "center"
-    if c.favorite then uiImage(g, "star-fill.png", w - 124, 22, 28, 28, uiColor("accent"))
-    uiImage(g, "more.png", w - 76, 20, 32, 32, uiColor("muted"))
+    if c.favorite then uiImage(g, "lucide-star-filled.png", w - 124, 22, 28, 28, uiColor("accent"))
+    uiImage(g, "lucide-ellipsis.png", w - 76, 20, 32, 32, uiColor("muted"))
     m.playing = c.playing
     m.ring = uiRing(g, 0, 0, w, 72)
     onFocus()

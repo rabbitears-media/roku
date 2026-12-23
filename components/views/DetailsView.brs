@@ -156,7 +156,7 @@ sub drawMovie(item as object)
     top = headerFormatLine(formatFormatLine(m.file), x, top)
     label = "Play"
     if resumes then label = "Resume"
-    m.controls.play = uiButton(m.top, "play", label, "p", 0, 0, false, "play.png")
+    m.controls.play = uiButton(m.top, "play", label, "p", 0, 0, false, "lucide-play-filled.png")
     row = [m.controls.play]
     m.layout = [["play"]]
     ' In a Watch together, Play plays for every member from where it stands.
@@ -289,17 +289,17 @@ sub drawShow(item as object)
     if target <> invalid
         m.playEpisode = all[target.index]
         span = target.span
-        m.controls.play = uiButton(m.top, "play", target.label, "p", 0, 0, false, "play.png")
+        m.controls.play = uiButton(m.top, "play", target.label, "p", 0, 0, false, "lucide-play-filled.png")
         row.Push(m.controls.play)
     end if
     buttons = controlsButtonIds(target <> invalid, libraryShuffles(all))
     if libraryShuffles(all)
-        m.controls.shuffle = uiButton(m.top, "shuffle", "", "s", 0, 0, false, "shuffle.png")
+        m.controls.shuffle = uiButton(m.top, "shuffle", "", "s", 0, 0, false, "lucide-shuffle.png")
         row.Push(m.controls.shuffle)
     end if
     row.Push(watchedControl(m.top, overall))
     row.Push(favoriteControl(m.top))
-    m.controls.more = uiButton(m.top, "more", "", "s", 0, 0, false, "more.png")
+    m.controls.more = uiButton(m.top, "more", "", "s", 0, 0, false, "lucide-ellipsis.png")
     row.Push(m.controls.more)
     if target <> invalid then containerRow(m.top, row, span, x, top + 64, 24, 400) else uiRow(row, x, top + 64, 24)
     y = overview(item, x, top + 180, 1100)
@@ -349,7 +349,7 @@ sub drawEpisode(item as object)
     resumes = libraryInProgress(state) and not togetherMine()
     label = "Play"
     if resumes then label = "Resume"
-    m.controls.play = uiButton(m.top, "play", label, "p", 0, 0, false, "play.png")
+    m.controls.play = uiButton(m.top, "play", label, "p", 0, 0, false, "lucide-play-filled.png")
     row = [m.controls.play]
     m.layout[0] = ["play"]
     after = [watchedControl(m.top, libraryStateStatus(state)), favoriteControl(m.top)]

@@ -151,9 +151,9 @@ function togetherRow(row as object, x as integer, y as integer, width as integer
     if stage <> "none" and stage <> "join" then row[0].text = "Play together"
     m.moreTarget = target
     m.moreTarget.act = togetherMore
-    part.Push(togetherButton("more", "", "s", "more.png"))
+    part.Push(togetherButton("more", "", "s", "lucide-ellipsis.png"))
     ids.Push("more")
-    if stage = "joined" then part.Push(uiChip(m.top, togetherSync(m.tg, me), "ok", "users.png", 76, 30))
+    if stage = "joined" then part.Push(uiChip(m.top, togetherSync(m.tg, me), "ok", "lucide-users.png", 76, 30))
     extra = 0
     if stage = "lobby"
         extra = togetherLobby(x, y, width) + 32
@@ -184,7 +184,7 @@ function togetherLobby(x as integer, y as integer, width as integer) as integer
     card = m.top.CreateChild("Group")
     card.translation = [x, y]
     shape = uiShape(card, 16, 0, 0, width, 0, uiColor("card"))
-    uiImage(card, "users.png", 32, 30, 30, 30, uiColor("ok"))
+    uiImage(card, "lucide-users.png", 32, 30, 30, 30, uiColor("ok"))
     uiLabel(card, togetherHere(m.tg), 30, true, "ok", 76, 24)
     cx = 32
     cy = 88

@@ -3,7 +3,7 @@
 ' gap.
 function tileBadges(shared as dynamic, smart as dynamic) as object
     out = []
-    if shared <> invalid and shared then out.Push("users.png")
-    if smart <> invalid and smart then out.Push("smart.png")
+    if shared <> invalid and shared then out.Push("lucide-users.png")
+    if smart <> invalid and smart then out.Push("lucide-sparkles.png")
     return out
 end function

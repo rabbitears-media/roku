@@ -70,7 +70,7 @@ format: ## bsfmt in place
 
 lint: ## bslint over the project, shellcheck over the scripts, Lucide icon names against their list
 	npx bslint --project bsconfig.json
-	node scripts/lucide-check.mjs
+	node scripts/lucide-check.mjs --unused
 	shellcheck scripts/*.sh
 
 clean: ## Remove build products and node_modules

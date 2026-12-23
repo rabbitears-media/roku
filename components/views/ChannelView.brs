@@ -60,16 +60,16 @@ sub onChannel(event as object)
     row = []
     m.layout = [controlsButtonIds(m.videos.Count() > 0, m.videos.Count() > 0)]
     if m.videos.Count() > 0
-        m.controls.play = uiButton(m.page, "play", controlsPlayLabel(m.resume <> invalid), "p", 0, 0, false, "play.png")
+        m.controls.play = uiButton(m.page, "play", controlsPlayLabel(m.resume <> invalid), "p", 0, 0, false, "lucide-play-filled.png")
         row.Push(m.controls.play)
-        m.controls.shuffle = uiButton(m.page, "shuffle", "", "s", 0, 0, false, "shuffle.png")
+        m.controls.shuffle = uiButton(m.page, "shuffle", "", "s", 0, 0, false, "lucide-shuffle.png")
         row.Push(m.controls.shuffle)
     end if
     overall = libraryChannelStatus(c)
     m.allWatched = overall = "WATCHED"
     row.Push(watchedControl(m.page, overall))
     row.Push(favoriteControl(m.page))
-    m.controls.more = uiButton(m.page, "more", "", "s", 0, 0, false, "more.png")
+    m.controls.more = uiButton(m.page, "more", "", "s", 0, 0, false, "lucide-ellipsis.png")
     row.Push(m.controls.more)
     uiRow(row, x, 250, 24)
     if overview <> invalid

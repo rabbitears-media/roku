@@ -80,26 +80,11 @@ const icon = (size, dist) => {
   const s = size / 24;
   return image(size, size, (x, y) => [WHITE, cover(dist(x / s, y / s) * s)]);
 };
-// A filled convex shape from its corners, wound like the play glyph.
+// A filled convex shape from its corners, which turn the way [[6, 4], [6, 20], [20, 12]] do.
 const convex = (points) => (x, y) => {
   const edges = points.map(([ax, ay], i) => [ax, ay, ...points[(i + 1) % points.length]]);
   const d = Math.min(...edges.map(([ax, ay, bx, by]) => segment(x, y, ax, ay, bx, by, 0)));
   const inside = edges.every(([ax, ay, bx, by]) => (bx - ax) * (y - ay) - (by - ay) * (x - ax) <= 0);
-  return inside ? -d : d;
-};
-// The play glyph.
-const triangle = convex([[6, 4], [6, 20], [20, 12]]);
-// A five-pointed star's corners, outer and inner in turn from the top.
-const starCorners = Array.from({ length: 10 }, (_, i) => {
-  const r = i % 2 ? 4.2 : 10;
-  const a = -Math.PI / 2 + (i * Math.PI) / 5;
-  return [12 + r * Math.cos(a), 12.8 + r * Math.sin(a)];
-});
-const starEdges = starCorners.map(([ax, ay], i) => [ax, ay, ...starCorners[(i + 1) % starCorners.length]]);
-// The filled star: inside by the even-odd rule, as the star is not convex.
-const starFill = (x, y) => {
-  const d = Math.min(...starEdges.map(([ax, ay, bx, by]) => segment(x, y, ax, ay, bx, by, 0)));
-  const inside = starEdges.reduce((odd, [ax, ay, bx, by]) => ((ay > y) !== (by > y) && x < ax + ((y - ay) * (bx - ax)) / (by - ay) ? !odd : odd), false);
   return inside ? -d : d;
 };
 // Lines 2 units wide through each pair of points.
@@ -184,7 +169,6 @@ const files = {
   "outline14.9.png": outline(14),
   "ring.9.png": ring(),
   "disc.png": disc(200),
-  "play.png": icon(52, triangle),
   "check.png": icon(52, (x, y) => Math.min(segment(x, y, 5, 12, 10, 17, 1.25), segment(x, y, 10, 17, 19, 7, 1.25))),
   "chevron.png": icon(44, (x, y) => Math.min(segment(x, y, 6, 9, 12, 15, 1.25), segment(x, y, 12, 15, 18, 9, 1.25))),
   "chevron-left.png": icon(44, (x, y) => Math.min(segment(x, y, 15, 6, 9, 12, 1.25), segment(x, y, 9, 12, 15, 18, 1.25))),
@@ -212,49 +196,15 @@ const files = {
   "speaker.png": icon(52, (x, y) =>
     Math.min(box(x, y, 6, 12, 2.5, 3, 0.5), convex([[8, 9], [14, 5], [14, 19], [8, 15]])(x, y), x > 16.5 ? Math.min(arc(x, y, 14, 12, 5), arc(x, y, 14, 12, 8.5)) : 99),
   ),
-  "next.png": icon(52, (x, y) => Math.min(convex([[4, 5], [4, 19], [15, 12]])(x, y), box(x, y, 17, 12, 1, 7, 0))),
-  "previous.png": icon(52, (x, y) => Math.min(convex([[20, 5], [20, 19], [9, 12]])(x, y), box(x, y, 7, 12, 1, 7, 0))),
   "backspace.png": icon(72, (x, y) =>
     lines(x, y, [[9, 5, 20, 5], [20, 5, 20, 19], [20, 19, 9, 19], [9, 19, 3, 12], [3, 12, 9, 5], [12, 9, 17, 15], [17, 9, 12, 15]]),
   ),
-  // The playing song's three bars, shortest last.
-  "bars.png": icon(52, (x, y) => Math.min(segment(x, y, 5, 12, 5, 20, 1.5), segment(x, y, 12, 6, 12, 20, 1.5), segment(x, y, 19, 15, 19, 20, 1.5))),
-  "shuffle.png": icon(52, (x, y) =>
-    lines(x, y, [[2, 18, 6, 18], [6, 18, 14, 6], [14, 6, 21, 6], [18, 3, 21, 6], [21, 6, 18, 9], [2, 6, 6, 6], [6, 6, 8.5, 9.5], [21, 18, 14, 18], [14, 18, 11.5, 14.5], [18, 15, 21, 18], [21, 18, 18, 21]]),
-  ),
-  "repeat.png": icon(52, (x, y) =>
-    lines(x, y, [[17, 3, 20, 6], [20, 6, 17, 9], [4, 11, 4, 9], [4, 9, 7, 6], [7, 6, 20, 6], [7, 21, 4, 18], [4, 18, 7, 15], [20, 13, 20, 15], [20, 15, 17, 18], [17, 18, 4, 18]]),
-  ),
-  // Repeat one: repeat with a 1 inside.
-  "repeat-one.png": icon(52, (x, y) =>
-    lines(x, y, [[17, 3, 20, 6], [20, 6, 17, 9], [4, 11, 4, 9], [4, 9, 7, 6], [7, 6, 20, 6], [7, 21, 4, 18], [4, 18, 7, 15], [20, 13, 20, 15], [20, 15, 17, 18], [17, 18, 4, 18], [10.5, 10.5, 12, 9.5], [12, 9.5, 12, 14.5]]),
-  ),
-  // Watch together: two people, the nearer one whole.
-  "users.png": icon(52, (x, y) =>
-    Math.min(
-      Math.abs(Math.hypot(x - 9, y - 7) - 4) - 1.1,
-      y <= 21 ? Math.abs(Math.hypot(x - 9, y - 21) - 6.5) - 1.1 : 99,
-      x >= 16 ? Math.abs(Math.hypot(x - 16, y - 7) - 4) - 1.1 : 99,
-      lines(x, y, [[19, 15.5, 22, 18.5], [22, 18.5, 22, 21]]),
-    ),
-  ),
-  // A list its rules choose: a four-point sparkle.
-  "smart.png": icon(52, (x, y) =>
-    lines(x, y, [[12, 3, 14, 10], [14, 10, 21, 12], [21, 12, 14, 14], [14, 14, 12, 21], [12, 21, 10, 14], [10, 14, 3, 12], [3, 12, 10, 10], [10, 10, 12, 3]]),
-  ),
-  // Favorite off and on.
-  "star.png": icon(52, (x, y) => Math.min(...starEdges.map(([ax, ay, bx, by]) => segment(x, y, ax, ay, bx, by, 1.1)))),
-  "star-fill.png": icon(52, starFill),
   // Watch status, in amber by tint: unwatched, partly watched (the left half filled) and watched.
   "dot.png": icon(52, (x, y) => Math.hypot(x - 12, y - 12) - 8.5),
   "dot-half.png": icon(52, (x, y) =>
     Math.min(Math.abs(Math.hypot(x - 12, y - 12) - 7.7) - 0.8, Math.max(Math.hypot(x - 12, y - 12) - 8.5, x - 12)),
   ),
   "dot-ring.png": icon(52, (x, y) => Math.abs(Math.hypot(x - 12, y - 12) - 7.7) - 0.8),
-  // More: three dots.
-  "more.png": icon(52, (x, y) => Math.min(...[5, 12, 19].map((cx) => Math.hypot(x - cx, y - 12) - 1.8))),
-  "pause.png": icon(52, (x, y) => Math.min(box(x, y, 8, 12, 2, 7, 0.5), box(x, y, 16, 12, 2, 7, 0.5))),
-  "stop.png": icon(52, (x, y) => box(x, y, 12, 12, 6, 6, 1)),
   // What a tile shows over its flat block until its artwork arrives, one per kind.
   ...Object.fromEntries(Object.entries(placeholders).map(([kind, dist]) => [`ph-${kind}.png`, icon(64, dist)])),
   // A vertical fade from clear to the ground color, stretched over artwork.

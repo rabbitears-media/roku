@@ -11,6 +11,7 @@ const root = new URL("..", import.meta.url).pathname;
 const source = readFileSync(join(root, "components/widgets/LaunchSplash.brs"), "utf8");
 const out = mkdtempSync(join(tmpdir(), "roku-images-"));
 execFileSync("node", [join(root, "scripts/images.mjs"), out]);
+execFileSync("node", [join(root, "scripts/lucide.mjs"), out]);
 const app = brsValues({ logo: "launchLogo()", ground: 'uiColor("ground")' }, ["components/common/ui.brs"]);
 
 // RGBA rows as images.mjs writes them: one IDAT, filter 0 on every row.
@@ -55,7 +56,7 @@ test("the splash's ground is the manifest's splash color", () => {
   assert.match(source, /uiColor\("ground"\)/);
 });
 
-test("the splash names only images images.mjs draws", () => {
+test("the splash names only images the build draws", () => {
   for (const [, name] of source.matchAll(/"([\w-]+\.png)"/g)) assert.ok(existsSync(join(out, name)), name);
 });
 

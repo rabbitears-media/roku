@@ -40,7 +40,7 @@ sub draw()
     row = []
     by = y + 56
     if m.focus >= 0
-        m.controls.play = uiButton(m.top, "play", target.label, "p", 0, 0, true, "play.png")
+        m.controls.play = uiButton(m.top, "play", target.label, "p", 0, 0, true, "lucide-play-filled.png")
         uiButtonsCentered([m.controls.play], cx, by, 20)
         span = uiLabel(m.top, target.span, 26, false, "sub", uiMargin(), by + 72, 560)
         span.horizAlign = "center"
@@ -48,13 +48,13 @@ sub draw()
         by = by + 124
     end if
     if libraryShuffles(m.episodes)
-        m.controls.shuffle = uiButton(m.top, "shuffle", "", "s", 0, 0, true, "shuffle.png")
+        m.controls.shuffle = uiButton(m.top, "shuffle", "", "s", 0, 0, true, "lucide-shuffle.png")
         row.Push(m.controls.shuffle)
     end if
     m.favorite = m.d.favorite
     row.Push(watchedControl(m.top, m.watchStatus, true))
     row.Push(favoriteControl(m.top, true))
-    m.controls.more = uiButton(m.top, "more", "", "s", 0, 0, true, "more.png")
+    m.controls.more = uiButton(m.top, "more", "", "s", 0, 0, true, "lucide-ellipsis.png")
     row.Push(m.controls.more)
     uiButtonsCentered(row, cx, by, 20)
     overview = overviewOf(season)

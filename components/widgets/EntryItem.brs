@@ -26,7 +26,7 @@ sub draw()
     line = uiLabel(g, c.shortDescriptionLine1, 24, false, "dim", 108, 54)
     line.width = w - 188
     line.maxLines = 1
-    if isCurrent then uiImage(g, "play.png", w - 112, 34, 28, 28, uiColor("accent"))
+    if isCurrent then uiImage(g, "lucide-play-filled.png", w - 112, 34, 28, 28, uiColor("accent"))
     if c.watchStatus <> invalid then uiWatchMark(g, c.watchStatus, 0, 26, w - 12)
     m.ring = uiRing(g, 0, 0, w, 96)
     onFocus()

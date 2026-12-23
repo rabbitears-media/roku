@@ -84,7 +84,7 @@ end sub
 
 sub testRepeatCyclesOffAllOne()
     assertEqual([musicRepeatAfter("off"), musicRepeatAfter("all"), musicRepeatAfter("one")], ["all", "one", "off"])
-    assertEqual([musicRepeatIcon("off"), musicRepeatIcon("all"), musicRepeatIcon("one")], ["repeat.png", "repeat.png", "repeat-one.png"])
+    assertEqual([musicRepeatIcon("off"), musicRepeatIcon("all"), musicRepeatIcon("one")], ["lucide-repeat.png", "lucide-repeat.png", "lucide-repeat-1.png"])
 end sub
 
 sub testNowPlayingHintsSayWhatTheFocusedControlDoes()

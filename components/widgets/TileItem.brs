@@ -45,7 +45,7 @@ sub draw()
     uiProgress(g, 0, h - 6, w, c.progress)
     if c.plays <> invalid and c.plays
         uiImage(g, "disc.png", (w - 80) \ 2, (h - 80) \ 2, 80, 80, uiColor("shade"))
-        uiImage(g, "play.png", (w - 40) \ 2, (h - 40) \ 2, 40, 40, uiColor("text"))
+        uiImage(g, "lucide-play-filled.png", (w - 40) \ 2, (h - 40) \ 2, 40, 40, uiColor("text"))
     end if
     uiWatchMark(g, c.watchStatus, 0, 0, w)
     x = w - 54

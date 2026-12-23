@@ -126,15 +126,15 @@ sub draw()
     oneLine(song.artistName, 36, true, x, 563)
     oneLine(song.albumTitle, 32, false, x, 613)
     if now.station <> invalid
-        m.controls.stop = uiButton(m.top, "stop", "", "s", x, 683, true, "stop.png")
+        m.controls.stop = uiButton(m.top, "stop", "", "s", x, 683, true, "lucide-square-filled.png")
     else
-        m.controls.previous = uiButton(m.top, "previous", "", "s", 0, 0, true, "previous.png")
-        m.controls.next = uiButton(m.top, "next", "", "s", 0, 0, true, "next.png")
-        m.controls.shuffle = uiButton(m.top, "shuffle", "", uiPick(now.shuffle, "p", "s"), 0, 0, true, "shuffle.png")
+        m.controls.previous = uiButton(m.top, "previous", "", "s", 0, 0, true, "lucide-skip-back-filled.png")
+        m.controls.next = uiButton(m.top, "next", "", "s", 0, 0, true, "lucide-skip-forward-filled.png")
+        m.controls.shuffle = uiButton(m.top, "shuffle", "", uiPick(now.shuffle, "p", "s"), 0, 0, true, "lucide-shuffle.png")
         m.controls.repeat = uiButton(m.top, "repeat", "", uiPick(now.repeat <> "off", "p", "s"), 0, 0, true, musicRepeatIcon(now.repeat))
         askFavorite(song)
         favoriteControl(m.top, true)
-        m.controls.stop = uiButton(m.top, "stop", "", "s", 0, 0, true, "stop.png")
+        m.controls.stop = uiButton(m.top, "stop", "", "s", 0, 0, true, "lucide-square-filled.png")
         uiRow([m.controls.previous, m.controls.next, m.controls.shuffle, m.controls.repeat, m.controls.favorite, m.controls.stop], x, 683, 20)
     end if
     m.clock = uiLabel(m.top, "", 30, false, "text", uiMargin(), 764)
@@ -251,7 +251,7 @@ sub offAir(now as object)
     title.maxLines = 2
     y = 395 + Int(title.boundingRect().height) + 12
     if now.lines.Count() > 0 then uiLabel(m.top, now.lines[0], 36, false, "sub", x, y)
-    m.controls.stop = uiButton(m.top, "stop", "", "s", x, y + 122, true, "stop.png")
+    m.controls.stop = uiButton(m.top, "stop", "", "s", x, y + 122, true, "lucide-square-filled.png")
 end sub
 
 ' A queue's rows, with Clear while it has any, are m.list, top to bottom;
