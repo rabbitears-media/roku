@@ -1,6 +1,6 @@
 # Node comes from the PATH; with nvm, select an LTS first.
 .DEFAULT_GOAL := help
-.PHONY: help deps icons generate build/manifest build run screenshots screenshots-tv release deploy spec test test-unit style lint format clean
+.PHONY: help deps icons generate open-source build/manifest build run screenshots screenshots-tv release deploy spec test test-unit style lint format clean
 
 BRS := source/*.brs components/*.brs components/*/*.brs tests/*.brs
 
@@ -16,6 +16,9 @@ icons: ## Draw the Lucide icons scripts/lucide-icons.json lists into build/image
 generate: icons ## Draw the icons, splash screens and focus images into build/images
 	node scripts/images.mjs build/images
 
+open-source: ## Write the third-party list Credits shows, from third-party.json, to build/open-source.json
+	node scripts/open-source.mjs build
+
 build/manifest:
 	@[ "$$(git rev-parse --is-shallow-repository)" = false ] || \
 		{ echo "error: a shallow clone cannot count commits; fetch the full history" >&2; exit 1; }
@@ -24,11 +27,11 @@ build/manifest:
 
 # bsc only validates: its own package rewrites the XML and adds its
 # runtime, so the zip holds the sources as written.
-build: generate build/manifest ## Validate with bsc and zip the app into build/rabbit-ears.zip
+build: generate open-source build/manifest ## Validate with bsc and zip the app into build/rabbit-ears.zip
 	npx bsc --project bsconfig.json --create-package=false --copy-to-staging=false
 	rm -f build/rabbit-ears.zip
 	zip -qr build/rabbit-ears.zip source components changelog-roku.json -x '*.DS_Store'
-	cd build && zip -qr rabbit-ears.zip manifest images
+	cd build && zip -qr rabbit-ears.zip manifest images open-source.json
 
 run: ## Sideload the package to ROKU_HOST with ROKU_PASSWORD
 	@[ -n "$$ROKU_HOST" ] && [ -n "$$ROKU_PASSWORD" ] || \

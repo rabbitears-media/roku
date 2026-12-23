@@ -17,6 +17,11 @@ Ears server or is invited to one.
   square instead of 52 (an icon at several sizes carries each in its file
   name). `make lint` fails on a `lucide-*.png` the list lacks, and on a
   listed icon nothing uses.
+- Credits lists the open-source software the package ships, generated at
+  build from `third-party.json` and each component's license text into
+  `open-source.json`, which `make build` zips beside `manifest`. A test
+  fails when the package ships a dependency, a vendored file or a file
+  naming its own license that the list lacks.
 - The app talks only to a Rabbit Ears server, through that server's REST
   API. `openapi.yaml` is the server's spec at the release the app is built
   against, and a test fails when the app calls an operation the spec lacks.
