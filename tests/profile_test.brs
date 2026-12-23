@@ -6,6 +6,30 @@ function labels(rows as object) as object
     return out
 end function
 
+function glyphs(rows as object) as object
+    out = []
+    for each r in rows
+        out.Push(r.glyph)
+    end for
+    return out
+end function
+
+function tints(rows as object) as object
+    out = []
+    for each r in rows
+        out.Push(r.glyphColor)
+    end for
+    return out
+end function
+
+function ruled(rows as object) as object
+    out = []
+    for each r in rows
+        out.Push(r.rule)
+    end for
+    return out
+end function
+
 sub testOnlyAnAdultProfileIsAnAdult()
     profiles = [{ id: "a", kind: "adult" }, { id: "k", kind: "kid" }]
     assertEqual([profileIsAdult(profiles, "a"), profileIsAdult(profiles, "k"), profileIsAdult(profiles, "x")], [true, false, false])
@@ -25,19 +49,19 @@ end sub
 
 ' What Preferences shows from: the profile's settings and this device's.
 function prefs(hides as boolean, forward as integer, back as integer, remember as boolean, skipPin as boolean) as object
-    return { hides: hides, skips: { forward: forward, back: back }, remember: { remember: remember, skipPin: skipPin }, homeRows: homeRows(), version: "1.0.250", household: { id: uid(9), name: "Jo's household" }, profiles: [{ id: uid(1), kind: "adult", name: "Jo", pending: false }], kid: false, autoplay: true, audioLanguage: "", subtitleLanguage: "", languages: { audio: ["eng", "spa"], subtitle: ["eng", "fre"] } }
+    return { hides: hides, skips: { forward: forward, back: back }, remember: { remember: remember, skipPin: skipPin }, homeRows: homeRows(), version: "1.0.250", household: { id: uid(9), name: "Jo's household" }, profiles: [{ id: uid(1), kind: "adult", name: "Jo", pending: false }], kid: false, gravatar: true, profile: { id: uid(1), kind: "adult", name: "Jo", color: "#3C4170" }, autoplay: true, audioLanguage: "", subtitleLanguage: "", languages: { audio: ["eng", "spa"], subtitle: ["eng", "fre"] } }
 end function
 
 sub testSettingsAreThreeAlphabeticalGroupsRuledApartEachRowWithItsGlyph()
     rows = profileSections(prefs(true, 30, 10, false, false))
-    assertEqual(labels(rows), ["Browsing", "Playback", "Household", "This TV", "Troubleshooting", "What's new"])
-    assertEqual([rows[0].glyph, rows[1].glyph, rows[2].glyph, rows[3].glyph, rows[4].glyph, rows[5].glyph], ["lucide-layout-grid.png", "lucide-circle-play.png", "lucide-house.png", "lucide-tv.png", "lucide-wrench.png", "lucide-sparkles.png"])
-    assertEqual([rows[0].glyphColor, rows[1].glyphColor, rows[2].glyphColor, rows[3].glyphColor, rows[4].glyphColor, rows[5].glyphColor], ["0x7FB0E8FF", "0x7FB0E8FF", "0xF2B33DFF", "0xF2B33DFF", "0xC7C7CCFF", "0xC7C7CCFF"], "a color a group")
-    assertEqual([rows[0].rule, rows[1].rule, rows[2].rule, rows[3].rule, rows[4].rule, rows[5].rule], [false, true, false, true, false, false], "a rule under each group but the last")
+    assertEqual(labels(rows), ["Browsing", "Playback", "Account", "Household", "This TV", "Troubleshooting", "What's new"])
+    assertEqual(glyphs(rows), ["lucide-layout-grid.png", "lucide-circle-play.png", "lucide-circle-user-round.png", "lucide-house.png", "lucide-tv.png", "lucide-wrench.png", "lucide-sparkles.png"])
+    assertEqual(tints(rows), ["0x7FB0E8FF", "0x7FB0E8FF", "0xF2B33DFF", "0xF2B33DFF", "0xF2B33DFF", "0xC7C7CCFF", "0xC7C7CCFF"], "a color a group")
+    assertEqual(ruled(rows), [false, true, false, false, true, false, false], "a rule under each group but the last")
     for each row in rows
         assertEqual([row.more, row.detail], [true, invalid], row.label + " opens its page and says nothing under it")
     end for
-    for i = 0 to 3
+    for i = 0 to 4
         assertEqual(profileSectionView(rows[i].label), "", rows[i].label + " opens no view")
     end for
 end sub
@@ -52,7 +76,7 @@ end sub
 
 sub testTroubleshootingOpensAViewOfItsOwn()
     p = prefs(false, 10, 10, false, false)
-    row = profileSections(p)[4]
+    row = profileSections(p)[5]
     assertEqual([row.label, row.more], ["Troubleshooting", true])
     assertEqual(profilePreferences("Troubleshooting", p), [])
     assertEqual(profileSectionView(row.label), "TroubleshootingView")
@@ -60,11 +84,11 @@ end sub
 
 sub testHouseholdSaysItsNameAndListsItsMembers()
     p = prefs(false, 10, 10, false, false)
-    row = profileSections(p)[2]
+    row = profileSections(p)[3]
     assertEqual([row.label, row.more], ["Household", true])
     assertEqual(labels(profilePreferences("Household", p)), ["Jo's household", "Jo"])
     p.household = invalid
-    assertEqual(labels(profileSections(p)), ["Browsing", "Playback", "This TV", "Troubleshooting", "What's new"], "none without a household")
+    assertEqual(labels(profileSections(p)), ["Browsing", "Playback", "Account", "This TV", "Troubleshooting", "What's new"], "none without a household")
 end sub
 
 sub testBrowsingIsHideKidsContentOverHomesRows()
@@ -319,9 +343,63 @@ sub testAKidsSettingsAreTheSameWithoutHousehold()
     p = prefs(false, 30, 10, true, false)
     p.kid = true
     rows = profileSections(p)
-    assertEqual(labels(rows), ["Browsing", "Playback", "This TV", "Troubleshooting", "What's new"], "no Household")
+    assertEqual(labels(rows), ["Browsing", "Playback", "Account", "This TV", "Troubleshooting", "What's new"], "no Household")
     assertEqual(rows.Peek().verdict, "1.0.250")
     assertEqual(labels(profilePreferences("Browsing", p)), ["Recently added", "Next up", "On now", "Occasions", "New from your channels"], "Home's rows alone")
     assertEqual(labels(profilePreferences("Playback", p)), ["Autoplay", "Skip forward", "Skip back", "Audio language", "Subtitle language"])
-    assertEqual([profileSectionView(rows[3].label), profileSectionView(rows[4].label)], ["TroubleshootingView", "WhatsNewView"])
+    assertEqual([profileSectionView(rows[4].label), profileSectionView(rows[5].label)], ["TroubleshootingView", "WhatsNewView"])
+end sub
+
+' The Account page of an adult, or a kid, Jo with the server's Gravatar
+' setting gravatar and Jo's own switch useGravatar (absent when invalid).
+function account(gravatar as boolean, useGravatar as dynamic, kid as boolean) as object
+    p = prefs(false, 10, 10, false, false)
+    p.gravatar = gravatar
+    p.kid = kid
+    p.profile = { id: uid(1), kind: "adult", name: "Jo", color: "#2E6B5B" }
+    if kid then p.profile.kind = "kid"
+    if useGravatar <> invalid then p.profile.useGravatar = useGravatar
+    return p
+end function
+
+sub testAccountStartsWithTheAvatarCardThenTheGravatarSwitchAndTheColorPicker()
+    p = account(true, false, false)
+    rows = profilePreferences("Account", p)
+    assertEqual([rows[0].heading, rows[0].label, rows[0].avatar.id], [true, "Jo", uid(1)], "the avatar over the name, no row to focus")
+    assertEqual(labels(rows), ["Jo", "Use Gravatar", "Monogram color"])
+    assertEqual([rows[1].key, rows[1].box, rows[2].key, rows[2].more, rows[2].verdict], ["useGravatar", false, "color", true, "Teal"])
+end sub
+
+sub testTheGravatarSwitchAndTheColorPickerShowByTheServerTheSwitchAndTheKind()
+    ' server setting, the adult's switch (invalid: never set), kid -> the rows after the avatar
+    cases = [
+        [true, true, false, ["Use Gravatar"]]
+        [true, invalid, false, ["Use Gravatar"]]
+        [true, false, false, ["Use Gravatar", "Monogram color"]]
+        [false, true, false, ["Monogram color"]]
+        [false, invalid, false, ["Monogram color"]]
+        [false, false, false, ["Monogram color"]]
+        [true, true, true, ["Monogram color"]]
+        [true, false, true, ["Monogram color"]]
+        [false, true, true, ["Monogram color"]]
+    ]
+    for each c in cases
+        rows = profilePreferences("Account", account(c[0], c[1], c[2]))
+        rows.Shift()
+        assertEqual(labels(rows), c[3], "server " + c[0].ToStr() + ", switch " + FormatJson(c[1]) + ", kid " + c[2].ToStr())
+    end for
+    assertEqual(profilePreferences("Account", account(true, invalid, false))[1].box, true, "on until set off")
+end sub
+
+sub testTheColorPickerListsTheEightColorsCheckedAtTheProfilesAndSavesTheChosen()
+    p = account(false, invalid, false)
+    row = profilePreferences("Account", p)[1]
+    choices = profileChoices(row, p)
+    assertEqual(labels(choices), ["Indigo", "Teal", "Rust", "Violet", "Ochre", "Blue", "Plum", "Olive"])
+    assertEqual([choices[1].checked, choices[0].checked, choices[5].swatch], [true, false, "0x2E5B8AFF"])
+    assertEqual(profileChoiceSave(row, 5, p).body, { color: "#2E5B8A" })
+    p = account(false, invalid, true)
+    assertEqual(profileChoiceSave(profilePreferences("Account", p)[1], 0, p).body, { color: "#3C4170" }, "a kid picks their own")
+    p.profile.color = "#2e6b5b"
+    assertEqual(profileChoices(row, p)[1].checked, true, "the case the server wrote")
 end sub

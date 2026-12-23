@@ -111,6 +111,12 @@ sub testHideKidsContentSavesOnTheProfilePreferences()
     assertEqual(r.body, "{" + Chr(34) + "hideKidsContent" + Chr(34) + ":true}", "spelled as the spec spells it")
 end sub
 
+sub testUseGravatarAndColorSaveOnTheProfilePreferences()
+    r = apiRequest("setProfilePreferences", { profileId: 3 }, {}, { useGravatar: false, color: "#2E6B5B" })
+    assertEqual(r.path, "/api/v2/profiles/3/preferences")
+    assertEqual(r.body, "{" + Chr(34) + "color" + Chr(34) + ":" + Chr(34) + "#2E6B5B" + Chr(34) + "," + Chr(34) + "useGravatar" + Chr(34) + ":false}", "spelled as the spec spells it")
+end sub
+
 sub testTrackLanguagesAreAGet()
     r = apiRequest("listTrackLanguages")
     assertEqual([r.method, r.path], ["GET", "/api/v2/track-languages"])

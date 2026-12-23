@@ -35,9 +35,18 @@ sub draw()
         o = options[i]
         if o.heading = true
             ' A heading is no row: it is never focused, and its options sit under it.
-            if o.icon <> invalid then uiImage(m.rows, o.icon, 30, y + 12, 28, 28, uiColor("dim"))
-            uiLabel(m.rows, o.label, 24, true, "dim", 70, y + 10)
-            y = y + 52
+            if o.avatar <> invalid
+                ' An avatar card: the picture over its name, larger than a caption.
+                uiAvatar(m.rows, o.avatar, 30, y + 8, 64)
+                l = uiLabel(m.rows, o.label, 32, true, "text", 110, y + 8)
+                l.height = 64
+                l.vertAlign = "center"
+                y = y + 84
+            else
+                if o.icon <> invalid then uiImage(m.rows, o.icon, 30, y + 12, 28, 28, uiColor("dim"))
+                uiLabel(m.rows, o.label, 24, true, "dim", 70, y + 10)
+                y = y + 52
+            end if
             if o.rule = true
                 uiRect(m.rows, 22, y + 2, w - 44, 1, uiColor("rule"))
                 y = y + 8
@@ -61,6 +70,11 @@ sub draw()
             if o.box = true then uiImage(row, "lucide-square-check-filled.png", 14, 20, 36, 36, uiColor("accent"))
             if o.box = false then uiImage(row, "lucide-square.png", 14, 20, 36, 36, uiColor("dim"))
             if o.glyph <> invalid then uiImage(row, o.glyph, 19, 25, 26, 26, o.glyphColor)
+            labelX = 62 + indent
+            if o.swatch <> invalid
+                uiImage(row, "disc.png", labelX, 20, 36, 36, o.swatch)
+                labelX = labelX + 54
+            end if
             if o.avatar <> invalid then uiAvatar(row, o.avatar, 14, 18, 40)
             right = 18
             if o.more = true
@@ -70,9 +84,9 @@ sub draw()
             labelTone = "text"
             if o.labelTone <> invalid then labelTone = o.labelTone
             if o.detail = invalid or o.detail = ""
-                uiLabel(row, o.label, 26, true, labelTone, 62 + indent, 22)
+                uiLabel(row, o.label, 26, true, labelTone, labelX, 22)
             else
-                uiLabel(row, o.label, 26, true, labelTone, 62 + indent, 8)
+                uiLabel(row, o.label, 26, true, labelTone, labelX, 8)
                 tone = "sub"
                 if o.detailTone <> invalid then tone = o.detailTone
                 detailY = 40

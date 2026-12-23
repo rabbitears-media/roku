@@ -44,9 +44,9 @@ end function
 
 ' Settings' sections as OptionMenu rows in three groups, each alphabetical
 ' and ruled from the next, each row a glyph in its group's color: Browsing
-' and Playback; Household while the device has one, and This TV; then
+' and Playback; Account, Household while the device has one, and This TV; then
 ' Troubleshooting and What's new with the installed version. A kid's has no
-' Household. p is { kid, autoplay, audioLanguage, subtitleLanguage,
+' Household. p is { kid, profile, gravatar, autoplay, audioLanguage, subtitleLanguage,
 ' languages { audio, subtitle } of the library, hides, skips { forward, back }
 ' in seconds, remember { remember, skipPin }, homeRows, version, household,
 ' profiles }: the profile's settings, this device's, the app's, and
@@ -54,6 +54,7 @@ end function
 function profileSections(p as object) as object
     rows = [profileSection("Browsing", "lucide-layout-grid.png", "0x7FB0E8FF"), profileSection("Playback", "lucide-circle-play.png", "0x7FB0E8FF")]
     rows.Peek().rule = true
+    rows.Push(profileSection("Account", "lucide-circle-user-round.png", "0xF2B33DFF"))
     if p.household <> invalid and not p.kid then rows.Push(profileSection("Household", "lucide-house.png", "0xF2B33DFF"))
     rows.Push(profileSection("This TV", "lucide-tv.png", "0xF2B33DFF"))
     rows.Peek().rule = true
@@ -96,6 +97,8 @@ function profilePreferences(section as string, p as object, errors = {} as objec
         ]
     else if section = "Household"
         return profileHousehold(p.household, p.profiles)
+    else if section = "Account"
+        rows = profileAvatarRows(p)
     else if section = "This TV"
         rows = [{ key: "remember", label: "Remember profile", detail: "Open as the last profile used on this Roku, without Who's watching.", box: p.remember.remember, checked: false, disabled: false }]
         if p.remember.remember then rows.Push({ key: "skipPin", label: "Skip PIN", detail: "Don't ask for that profile's PIN when Rabbit Ears opens.", box: p.remember.skipPin, checked: false, disabled: false })
@@ -106,6 +109,41 @@ function profilePreferences(section as string, p as object, errors = {} as objec
         if errors[row.label] <> invalid then row.Append({ detail: errors[row.label], detailTone: "accent" })
     end for
     return rows
+end function
+
+' Account's rows: the profile's avatar over its name, which no focus
+' reaches; the Use Gravatar switch while the server offers Gravatar (p.gravatar,
+' Me.gravatar) to an adult, on until the adult turns it off; and the Monogram
+' color picker whenever no Gravatar picture stands in for the monogram.
+function profileAvatarRows(p as object) as object
+    rows = [{ heading: true, label: p.profile.name, avatar: p.profile, rule: false }]
+    offered = p.gravatar = true and not p.kid
+    picture = offered and p.profile.useGravatar <> false
+    if offered then rows.Push({ key: "useGravatar", label: "Use Gravatar", box: picture, checked: false, disabled: false })
+    if not picture then rows.Push({ key: "color", label: "Monogram color", verdict: profileColorName(p.profile.color), tone: "sub", more: true, checked: false, disabled: false })
+    return rows
+end function
+
+' The server's eight profile colors, in its order.
+function profileColors() as object
+    return [
+        { label: "Indigo", hex: "#3C4170" }
+        { label: "Teal", hex: "#2E6B5B" }
+        { label: "Rust", hex: "#6B3A2E" }
+        { label: "Violet", hex: "#5B4A8A" }
+        { label: "Ochre", hex: "#8A5A2B" }
+        { label: "Blue", hex: "#2E5B8A" }
+        { label: "Plum", hex: "#6B2E5A" }
+        { label: "Olive", hex: "#4A6B2E" }
+    ]
+end function
+
+' The name of the color hex, compared ignoring case; "" for none.
+function profileColorName(hex as dynamic) as string
+    for each c in profileColors()
+        if hex <> invalid and UCase(hex) = c.hex then return c.label
+    end for
+    return ""
 end function
 
 ' Preferences' Household page as read-only OptionMenu rows: Me.household's
@@ -150,14 +188,15 @@ function profileLanguageOptions(current as dynamic, codes as dynamic) as object
     return rows
 end function
 
-' The list a settings row opens: a skip amount's four, a language's, or a
-' Home row's actions; a box opens none.
+' The list a settings row opens: a skip amount's four, a language's, the
+' color's eight, or a Home row's actions; a box opens none.
 function profileChoices(row as object, p as object) as object
     if row.key = "audioLanguage" then return profileLanguageOptions(p.audioLanguage, profileLanguages(p, "audio"))
     if row.key = "subtitleLanguage" then return profileLanguageOptions(p.subtitleLanguage, profileLanguages(p, "subtitle"))
     if row.key = "skipForwardSeconds" then return profileSkipOptions(p.skips.forward)
     if row.key = "skipBackSeconds" then return profileSkipOptions(p.skips.back)
     if row.key = "homeRows" then return profileHomeActions(p.homeRows, row.home)
+    if row.key = "color" then return profileColorOptions(p.profile.color)
     return []
 end function
 
@@ -172,6 +211,8 @@ function profileChoiceSave(row as object, i as integer, p as object) as object
     body = {}
     if row.key = "audioLanguage" or row.key = "subtitleLanguage"
         body.AddReplace(row.key, profileChoices(row, p)[i].code)
+    else if row.key = "color"
+        body.AddReplace("color", profileColors()[i].hex)
     else
         body.AddReplace(row.key, profileSkipOptions(0)[i].seconds)
     end if
@@ -198,6 +239,18 @@ end function
 function profileLanguages(p as object, kind as string) as object
     if p.languages = invalid then return []
     return p.languages[kind]
+end function
+
+' The color picker's list: each color's name on a disc of it, the profile's
+' checked.
+function profileColorOptions(current as dynamic) as object
+    rows = []
+    discs = formatServerColors()
+    for i = 0 to discs.Count() - 1
+        c = profileColors()[i]
+        rows.Push({ label: c.label, swatch: discs[i], checked: current <> invalid and UCase(current) = c.hex, disabled: false })
+    end for
+    return rows
 end function
 
 ' A skip amount's menu: the four the server takes, seconds checked.

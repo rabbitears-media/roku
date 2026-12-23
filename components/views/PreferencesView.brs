@@ -64,7 +64,7 @@ sub draw()
     m.profile = profileActive(m.global.me, m.global.profileId)
     homeRows = m.profile.homeRows
     if homeRows = invalid then homeRows = []
-    m.p = { kid: m.profile.kind = enumAccounts().kid, autoplay: profileAutoplay(m.profile), audioLanguage: profileLanguage(m.profile.audioLanguage), subtitleLanguage: profileLanguage(m.profile.subtitleLanguage), languages: m.languages, hides: profileHidesKids(m.global.me.profiles, m.profile.id), skips: { forward: playerSkipForward(m.profile), back: playerSkipBack(m.profile) }, remember: rememberRead(m.global.me), homeRows: homeRows, version: CreateObject("roAppInfo").GetVersion(), household: m.global.me.household, profiles: m.global.me.profiles }
+    m.p = { kid: m.profile.kind = enumAccounts().kid, profile: m.profile, gravatar: m.global.me.gravatar, autoplay: profileAutoplay(m.profile), audioLanguage: profileLanguage(m.profile.audioLanguage), subtitleLanguage: profileLanguage(m.profile.subtitleLanguage), languages: m.languages, hides: profileHidesKids(m.global.me.profiles, m.profile.id), skips: { forward: playerSkipForward(m.profile), back: playerSkipBack(m.profile) }, remember: rememberRead(m.global.me), homeRows: homeRows, version: CreateObject("roAppInfo").GetVersion(), household: m.global.me.household, profiles: m.global.me.profiles }
     sections = profileSections(m.p)
     crumbs = ["Settings"]
     if m.level = 0
@@ -76,6 +76,8 @@ sub draw()
         m.rows = profilePreferences(sections[m.sectionAt].label, m.p, m.errors)
         ' Skip PIN goes as Remember profile turns off.
         if m.rowAt >= m.rows.Count() then m.rowAt = m.rows.Count() - 1
+        ' An avatar card is no row to stand on.
+        if m.rows[m.rowAt].heading = true then m.rowAt = m.rowAt + 1
         at = m.rowAt
         ' Wide enough for the longest setting's detail on one line.
         w = 960
@@ -197,6 +199,11 @@ sub onLeftChosen(event as object)
         body = {}
         body.AddReplace("autoplay", m.auto)
         netCall("setProfilePreferences", { profileId: m.profile.id }, {}, body, "onAutoplaySaved")
+    else if row.key = "useGravatar"
+        m.gravatar = not (m.p.profile.useGravatar <> false)
+        body = {}
+        body.AddReplace("useGravatar", m.gravatar)
+        netCall("setProfilePreferences", { profileId: m.profile.id }, {}, body, "onGravatarSaved")
     else if row.key = "remember" or row.key = "skipPin"
         s = m.p.remember
         if row.key = "remember" then s.remember = not s.remember else s.skipPin = not s.skipPin
@@ -258,6 +265,32 @@ sub onAutoplaySaved(event as object)
     else
         m.errors["Autoplay"] = r.message
     end if
+    draw()
+end sub
+
+' The profile keeps the switch and Me is read again for the picture the
+' server now offers or withdraws; a failed save leaves the box as it was
+' and says why under it.
+sub onGravatarSaved(event as object)
+    r = event.getData()
+    m.errors.Delete("Use Gravatar")
+    if r.ok
+        who = m.global.me
+        body = {}
+        body.AddReplace("useGravatar", m.gravatar)
+        profileSaved(who.profiles, m.profile.id, body)
+        m.global.me = who
+        netCall("getMe", {}, {}, invalid, "onGravatarMe")
+    else
+        m.errors["Use Gravatar"] = r.message
+    end if
+    draw()
+end sub
+
+sub onGravatarMe(event as object)
+    r = event.getData()
+    if not r.ok then return
+    m.global.me = r.data
     draw()
 end sub
 
