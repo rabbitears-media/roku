@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Credits, from Settings: the services the server uses, then the open-source software this app ships, each opening its license; Back from a license returns to the list, and from the list leaves. -->
+<component name="CreditsView" extends="Group">
+    <script type="text/brightscript" uri="CreditsView.brs" />
+    <script type="text/brightscript" uri="pkg:/source/registry.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/limits.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/enums.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/server.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/trust.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/cache.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/format.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/credits.brs" />
+    <script type="text/brightscript" uri="pkg:/components/common/ui.brs" />
+    <script type="text/brightscript" uri="pkg:/components/common/net.brs" />
+    <script type="text/brightscript" uri="pkg:/components/common/session.brs" />
+    <interface>
+        <field id="params" type="assocarray" />
+        <field id="navigate" type="assocarray" alwaysNotify="true" />
+    </interface>
+</component>

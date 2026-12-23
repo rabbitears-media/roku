@@ -9,6 +9,7 @@ function apiOperations() as object
         signIn: ["POST", "/auth/sign-in"]
         signOut: ["POST", "/auth/sign-out"]
         getMe: ["GET", "/me"]
+        getCredits: ["GET", "/credits"]
         moveDevice: ["PUT", "/me/household"]
         getUpNext: ["GET", "/profiles/{profileId}/up-next/{itemId}"]
         setProfilePreferences: ["PUT", "/profiles/{profileId}/preferences"]

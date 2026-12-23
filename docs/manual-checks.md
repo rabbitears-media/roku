@@ -50,6 +50,14 @@ plus anything a device must show.
 - A kid's Settings lists Browsing (Home's rows, no Hide kids' content),
   Playback, This TV, Troubleshooting (Send to server log, no Clear cached
   data or Reset) and What's new, and nothing else.
+- Settings' sections are ruled into three groups, each row's icon the
+  group's color, and Account opens on the profile's picture over its name.
+  Use Gravatar shows for an adult only while the server offers Gravatar, and
+  Monogram color while it is off, the adult's switch is off, or the profile is
+  a kid's; picking a color redraws the browse bar's picture.
+- Credits lists the server's services, then the open-source software, each
+  opening its license, which scrolls with up and down; Back from a license
+  returns to the list.
 - Play/Pause in a station's player shows its controls with a dimmed pause
   just left of the quality pill, which focus never reaches, and the station
   keeps playing.

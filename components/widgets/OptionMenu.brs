@@ -105,7 +105,7 @@ sub draw()
             end if
             if o.disabled
                 row.opacity = 0.45
-            else
+            else if o.info <> true
                 m.layout.Push([i.ToStr()])
                 if m.current = invalid or (o.checked and m.top.start < 0) or i = m.top.start then m.current = i.ToStr()
             end if

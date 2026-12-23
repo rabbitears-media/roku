@@ -45,7 +45,7 @@ end function
 ' Settings' sections as OptionMenu rows in three groups, each alphabetical
 ' and ruled from the next, each row a glyph in its group's color: Browsing
 ' and Playback; Account, Household while the device has one, and This TV; then
-' Troubleshooting and What's new with the installed version. A kid's has no
+' Credits, Troubleshooting and What's new with the installed version. A kid's has no
 ' Household. p is { kid, profile, gravatar, autoplay, audioLanguage, subtitleLanguage,
 ' languages { audio, subtitle } of the library, hides, skips { forward, back }
 ' in seconds, remember { remember, skipPin }, homeRows, version, household,
@@ -58,6 +58,7 @@ function profileSections(p as object) as object
     if p.household <> invalid and not p.kid then rows.Push(profileSection("Household", "lucide-house.png", "0xF2B33DFF"))
     rows.Push(profileSection("This TV", "lucide-tv.png", "0xF2B33DFF"))
     rows.Peek().rule = true
+    rows.Push(profileSection("Credits", "lucide-scroll-text.png", "0xC7C7CCFF"))
     rows.Push(profileSection("Troubleshooting", "lucide-wrench.png", "0xC7C7CCFF"))
     whatsNew = profileSection("What's new", "lucide-sparkles.png", "0xC7C7CCFF")
     whatsNew.Append({ verdict: p.version, tone: "dim" })
@@ -71,6 +72,7 @@ end function
 
 ' The view a section opens in place of settings, "" for one with settings.
 function profileSectionView(section as string) as string
+    if section = "Credits" then return "CreditsView"
     if section = "What's new" then return "WhatsNewView"
     if section = "Troubleshooting" then return "TroubleshootingView"
     return ""

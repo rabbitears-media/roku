@@ -54,10 +54,10 @@ end function
 
 sub testSettingsAreThreeAlphabeticalGroupsRuledApartEachRowWithItsGlyph()
     rows = profileSections(prefs(true, 30, 10, false, false))
-    assertEqual(labels(rows), ["Browsing", "Playback", "Account", "Household", "This TV", "Troubleshooting", "What's new"])
-    assertEqual(glyphs(rows), ["lucide-layout-grid.png", "lucide-circle-play.png", "lucide-circle-user-round.png", "lucide-house.png", "lucide-tv.png", "lucide-wrench.png", "lucide-sparkles.png"])
-    assertEqual(tints(rows), ["0x7FB0E8FF", "0x7FB0E8FF", "0xF2B33DFF", "0xF2B33DFF", "0xF2B33DFF", "0xC7C7CCFF", "0xC7C7CCFF"], "a color a group")
-    assertEqual(ruled(rows), [false, true, false, false, true, false, false], "a rule under each group but the last")
+    assertEqual(labels(rows), ["Browsing", "Playback", "Account", "Household", "This TV", "Credits", "Troubleshooting", "What's new"])
+    assertEqual(glyphs(rows), ["lucide-layout-grid.png", "lucide-circle-play.png", "lucide-circle-user-round.png", "lucide-house.png", "lucide-tv.png", "lucide-scroll-text.png", "lucide-wrench.png", "lucide-sparkles.png"])
+    assertEqual(tints(rows), ["0x7FB0E8FF", "0x7FB0E8FF", "0xF2B33DFF", "0xF2B33DFF", "0xF2B33DFF", "0xC7C7CCFF", "0xC7C7CCFF", "0xC7C7CCFF"], "a color a group")
+    assertEqual(ruled(rows), [false, true, false, false, true, false, false, false], "a rule under each group but the last")
     for each row in rows
         assertEqual([row.more, row.detail], [true, invalid], row.label + " opens its page and says nothing under it")
     end for
@@ -76,7 +76,7 @@ end sub
 
 sub testTroubleshootingOpensAViewOfItsOwn()
     p = prefs(false, 10, 10, false, false)
-    row = profileSections(p)[5]
+    row = profileSections(p)[6]
     assertEqual([row.label, row.more], ["Troubleshooting", true])
     assertEqual(profilePreferences("Troubleshooting", p), [])
     assertEqual(profileSectionView(row.label), "TroubleshootingView")
@@ -88,7 +88,7 @@ sub testHouseholdSaysItsNameAndListsItsMembers()
     assertEqual([row.label, row.more], ["Household", true])
     assertEqual(labels(profilePreferences("Household", p)), ["Jo's household", "Jo"])
     p.household = invalid
-    assertEqual(labels(profileSections(p)), ["Browsing", "Playback", "Account", "This TV", "Troubleshooting", "What's new"], "none without a household")
+    assertEqual(labels(profileSections(p)), ["Browsing", "Playback", "Account", "This TV", "Credits", "Troubleshooting", "What's new"], "none without a household")
 end sub
 
 sub testBrowsingIsHideKidsContentOverHomesRows()
@@ -343,11 +343,11 @@ sub testAKidsSettingsAreTheSameWithoutHousehold()
     p = prefs(false, 30, 10, true, false)
     p.kid = true
     rows = profileSections(p)
-    assertEqual(labels(rows), ["Browsing", "Playback", "Account", "This TV", "Troubleshooting", "What's new"], "no Household")
+    assertEqual(labels(rows), ["Browsing", "Playback", "Account", "This TV", "Credits", "Troubleshooting", "What's new"], "no Household")
     assertEqual(rows.Peek().verdict, "1.0.250")
     assertEqual(labels(profilePreferences("Browsing", p)), ["Recently added", "Next up", "On now", "Occasions", "New from your channels"], "Home's rows alone")
     assertEqual(labels(profilePreferences("Playback", p)), ["Autoplay", "Skip forward", "Skip back", "Audio language", "Subtitle language"])
-    assertEqual([profileSectionView(rows[4].label), profileSectionView(rows[5].label)], ["TroubleshootingView", "WhatsNewView"])
+    assertEqual([profileSectionView(rows[4].label), profileSectionView(rows[5].label), profileSectionView(rows[6].label)], ["CreditsView", "TroubleshootingView", "WhatsNewView"])
 end sub
 
 ' The Account page of an adult, or a kid, Jo with the server's Gravatar
