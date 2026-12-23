@@ -447,17 +447,17 @@ end function
 ' The details button that marks an item watched or unwatched: an amber dot
 ' alone, full, half or an empty ring by status.
 function watchedButton(status as string) as object
-    icon = "dot.png"
-    if status = "PARTIAL" then icon = "dot-half.png"
-    if status = "WATCHED" then icon = "dot-ring.png"
+    icon = "lucide-circle-filled.png"
+    if status = "PARTIAL" then icon = "lucide-contrast-filled-mirrored.png"
+    if status = "WATCHED" then icon = "lucide-circle-52.png"
     return { text: "", kind: "a", icon: icon }
 end function
 
 ' The amber dot a button draws for a status: full while unwatched, half
 ' while partly watched, "" once watched or unknown.
 function libraryMarkIcon(status as string) as string
-    if status = "UNWATCHED" then return "dot.png"
-    if status = "PARTIAL" then return "dot-half.png"
+    if status = "UNWATCHED" then return "lucide-circle-filled.png"
+    if status = "PARTIAL" then return "lucide-contrast-filled-mirrored.png"
     return ""
 end function
 

@@ -490,7 +490,7 @@ sub drawOverlay()
         right = right - 20
         m.controls.next = nextButton
     end if
-    subs = uiButton(m.overlay, "subtitles", "Subtitles", "s", 0, 952, true, "subtitles.png")
+    subs = uiButton(m.overlay, "subtitles", "Subtitles", "s", 0, 952, true, "lucide-captions.png")
     subs.translation = [right - subs.boundingRect().width, 952]
     m.controls.subtitles = subs
     row.Push("subtitles")

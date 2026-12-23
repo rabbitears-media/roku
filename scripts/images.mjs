@@ -169,38 +169,11 @@ const files = {
   "outline14.9.png": outline(14),
   "ring.9.png": ring(),
   "disc.png": disc(200),
-  "check.png": icon(52, (x, y) => Math.min(segment(x, y, 5, 12, 10, 17, 1.25), segment(x, y, 10, 17, 19, 7, 1.25))),
-  "subtitles.png": icon(52, (x, y) =>
-    Math.min(Math.abs(box(x, y, 12, 12, 9, 7, 2)) - 1, lines(x, y, [[7, 13, 13, 13], [15, 13, 17, 13], [7, 16, 9, 16], [11, 16, 17, 16]])),
-  ),
-  // The format line's generic icons: a screen, a sun and a speaker.
-  "screen.png": icon(52, (x, y) => Math.min(stroke(box(x, y, 12, 10.5, 9, 6.5, 2)), lines(x, y, [[12, 17, 12, 20], [8, 20, 16, 20]]))),
-  "sun.png": icon(52, (x, y) =>
-    Math.min(
-      arc(x, y, 12, 12, 4),
-      lines(x, y, [[12, 2.5, 12, 5], [12, 19, 12, 21.5], [2.5, 12, 5, 12], [19, 12, 21.5, 12], [5.3, 5.3, 7.1, 7.1], [16.9, 16.9, 18.7, 18.7], [5.3, 18.7, 7.1, 16.9], [16.9, 7.1, 18.7, 5.3]]),
-    ),
-  ),
-  "speaker.png": icon(52, (x, y) =>
-    Math.min(box(x, y, 6, 12, 2.5, 3, 0.5), convex([[8, 9], [14, 5], [14, 19], [8, 15]])(x, y), x > 16.5 ? Math.min(arc(x, y, 14, 12, 5), arc(x, y, 14, 12, 8.5)) : 99),
-  ),
-  // Watch status, in amber by tint: unwatched, partly watched (the left half filled) and watched.
-  "dot.png": icon(52, (x, y) => Math.hypot(x - 12, y - 12) - 8.5),
-  "dot-half.png": icon(52, (x, y) =>
-    Math.min(Math.abs(Math.hypot(x - 12, y - 12) - 7.7) - 0.8, Math.max(Math.hypot(x - 12, y - 12) - 8.5, x - 12)),
-  ),
-  "dot-ring.png": icon(52, (x, y) => Math.abs(Math.hypot(x - 12, y - 12) - 7.7) - 0.8),
   // What a tile shows over its flat block until its artwork arrives, one per kind.
   ...Object.fromEntries(Object.entries(placeholders).map(([kind, dist]) => [`ph-${kind}.png`, icon(64, dist)])),
   // A vertical fade from clear to the ground color, stretched over artwork.
   "fade.png": image(1, 256, (x, y) => [GROUND, y / 256]),
   "disc-ring.png": disc(220, 5),
-  // A launch row's mark: its ring, and the half of it that turns while the row is current.
-  "mark-ring.png": disc(28, 2),
-  "mark-arc.png": image(28, 28, (x, y) => {
-    const dist = Math.hypot(x - 14, y - 14) - 14;
-    return [WHITE, (cover(dist) - cover(dist + 2)) * Math.max(0, Math.min(1, y - 14))];
-  }),
   // An occasion's wash glow at sharpness 0, 35 and 70, white with OccasionWash's falloff along
   // the radius, which its screen scales, tints with blendColor and fades to the glow's opacity.
   ...Object.fromEntries([0, 35, 70].map((sharpness) => [`glow${sharpness}.png`, glow(512, sharpness / 100)])),

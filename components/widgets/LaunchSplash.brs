@@ -34,7 +34,7 @@ sub init()
     m.list = clip.CreateChild("Group")
     m.list.id = "launchList"
     m.rows = m.list.CreateChild("Group")
-    m.spin = uiImage(m.list, "mark-arc.png", 0, 0, 28, 28, uiColor("accent"))
+    m.spin = uiImage(m.list, "lucide-loader-circle.png", 0, 0, 28, 28, uiColor("accent"))
     m.spin.id = "launchSpin"
     m.spin.scaleRotateCenter = [14, 14]
     m.turn = animate(800, "linear")
@@ -138,10 +138,9 @@ sub draw(slide as boolean)
             interpolate(m.slide, "FloatFieldInterpolator", g.id + ".opacity", g.opacity, launchShade(i, current))
         end if
         if i < m.state.ticked
-            uiImage(g, "disc.png", 0, 11, 28, 28, uiColor("accent"))
-            uiImage(g, "check.png", 3, 14, 22, 22, uiColor("ground"))
+            uiImage(g, "lucide-circle-check.png", 0, 11, 28, 28, uiColor("accent"))
         else
-            uiImage(g, "mark-ring.png", 0, 11, 28, 28, uiColor("dim"))
+            uiImage(g, "lucide-circle-28.png", 0, 11, 28, 28, uiColor("dim"))
         end if
         l = uiLabel(g, launchLabels()[rows[i].stage], 30, false, "text", 46, 0)
         l.height = m.slot

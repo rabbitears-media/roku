@@ -331,8 +331,8 @@ end function
 ' a status of "".
 sub uiWatchMark(parent as object, status as string, x as integer, y as integer, w as integer)
     icon = ""
-    if status = "UNWATCHED" then icon = "dot.png"
-    if status = "PARTIAL" then icon = "dot-half.png"
+    if status = "UNWATCHED" then icon = "lucide-circle-filled.png"
+    if status = "PARTIAL" then icon = "lucide-contrast-filled-mirrored.png"
     if icon <> "" then uiImage(parent, icon, x + w - 36, y + 10, 26, 26, uiColor("accent"))
 end sub
 

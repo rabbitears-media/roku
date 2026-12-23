@@ -35,9 +35,9 @@ test("the watched controls are icon-only dots, never text or a check", () => {
 
 test("the dot images the marks and the watched button name are drawn", () => {
   const out = mkdtempSync(join(tmpdir(), "images-"));
-  const run = spawnSync("node", [join(root, "scripts/images.mjs"), out], { encoding: "utf8" });
+  const run = spawnSync("node", [join(root, "scripts/lucide.mjs"), out], { encoding: "utf8" });
   assert.equal(run.status, 0, run.stderr);
-  for (const name of ["dot", "dot-half", "dot-ring"]) assert.ok(existsSync(join(out, `${name}.png`)), name);
+  for (const name of ["circle-filled", "contrast-filled-mirrored", "circle-52"]) assert.ok(existsSync(join(out, `lucide-${name}.png`)), name);
 });
 
 const together = readFileSync(join(root, "components/common/together.brs"), "utf8");
