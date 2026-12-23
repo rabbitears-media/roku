@@ -46,7 +46,7 @@ end function
 ' and ruled from the next, each row a glyph in its group's color: Browsing
 ' and Playback; Account, Household while the device has one, and This TV; then
 ' Credits, Troubleshooting and What's new with the installed version. A kid's has no
-' Household. p is { kid, profile, gravatar, autoplay, audioLanguage, subtitleLanguage,
+' Household or This TV. p is { kid, profile, gravatar, autoplay, audioLanguage, subtitleLanguage,
 ' languages { audio, subtitle } of the library, hides, skips { forward, back }
 ' in seconds, remember { remember, skipPin }, homeRows, version, household,
 ' profiles }: the profile's settings, this device's, the app's, and
@@ -56,7 +56,7 @@ function profileSections(p as object) as object
     rows.Peek().rule = true
     rows.Push(profileSection("Account", "lucide-circle-user-round.png", "0xF2B33DFF"))
     if p.household <> invalid and not p.kid then rows.Push(profileSection("Household", "lucide-house.png", "0xF2B33DFF"))
-    rows.Push(profileSection("This TV", "lucide-tv.png", "0xF2B33DFF"))
+    if not p.kid then rows.Push(profileSection("This TV", "lucide-tv.png", "0xF2B33DFF"))
     rows.Peek().rule = true
     rows.Push(profileSection("Credits", "lucide-scroll-text.png", "0xC7C7CCFF"))
     rows.Push(profileSection("Troubleshooting", "lucide-wrench.png", "0xC7C7CCFF"))

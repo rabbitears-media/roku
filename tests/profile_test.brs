@@ -343,11 +343,11 @@ sub testAKidsSettingsAreTheSameWithoutHousehold()
     p = prefs(false, 30, 10, true, false)
     p.kid = true
     rows = profileSections(p)
-    assertEqual(labels(rows), ["Browsing", "Playback", "Account", "This TV", "Credits", "Troubleshooting", "What's new"], "no Household")
+    assertEqual(labels(rows), ["Browsing", "Playback", "Account", "Credits", "Troubleshooting", "What's new"], "no Household or This TV")
     assertEqual(rows.Peek().verdict, "1.0.250")
     assertEqual(labels(profilePreferences("Browsing", p)), ["Recently added", "Next up", "On now", "Occasions", "New from your channels"], "Home's rows alone")
     assertEqual(labels(profilePreferences("Playback", p)), ["Autoplay", "Skip forward", "Skip back", "Audio language", "Subtitle language"])
-    assertEqual([profileSectionView(rows[4].label), profileSectionView(rows[5].label), profileSectionView(rows[6].label)], ["CreditsView", "TroubleshootingView", "WhatsNewView"])
+    assertEqual([profileSectionView(rows[3].label), profileSectionView(rows[4].label), profileSectionView(rows[5].label)], ["CreditsView", "TroubleshootingView", "WhatsNewView"])
 end sub
 
 ' The Account page of an adult, or a kid, Jo with the server's Gravatar
