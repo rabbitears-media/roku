@@ -109,7 +109,7 @@ sub header(crumbs as object)
         l = uiLabel(m.head, crumbs[i], 30, last, uiPick(last, "accent", "dim"), x, 92)
         x = x + Int(l.boundingRect().width) + 12
         if not last
-            uiImage(m.head, "chevron-right.png", x, 96, 26, 26, uiColor("dim"))
+            uiImage(m.head, "lucide-chevron-right.png", x, 96, 26, 26, uiColor("dim"))
             x = x + 38
         end if
     end for

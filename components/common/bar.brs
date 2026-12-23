@@ -28,7 +28,7 @@ function barButton(id as string, key as string, value as string, most as integer
         w = room
         v.width = w
     end if
-    uiImage(g, "chevron.png", x + w + 10, 17, 22, 22, uiColor("text"))
+    uiImage(g, "lucide-chevron-down.png", x + w + 10, 17, 22, 22, uiColor("text"))
     w = x + w + 52
     g.GetChild(0).width = w
     m.rings[id].width = w + 2 * uiRingReach()

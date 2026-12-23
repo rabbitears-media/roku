@@ -166,7 +166,7 @@ sub drawServer()
     plain = serverPlain(m.global.server)
     name = m.global.serverName.Trim()
     if name = "" then name = serverShown(m.global.server)
-    uiImage(m.server, uiPick(plain, "lock-open.png", "lock.png"), 0, 4, 28, 28, uiColor(uiPick(plain, "bad", "ok")))
+    uiImage(m.server, uiPick(plain, "lucide-lock-open-filled.png", "lucide-lock-filled.png"), 0, 4, 28, 28, uiColor(uiPick(plain, "bad", "ok")))
     l = uiLabel(m.server, name, 28, false, "sub", 40, 0)
     if l.boundingRect().width > 1100 then l.width = 1100
     m.server.translation = [(uiScreenWidth() - 40 - Int(l.boundingRect().width)) \ 2, 748]

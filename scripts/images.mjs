@@ -170,18 +170,6 @@ const files = {
   "ring.9.png": ring(),
   "disc.png": disc(200),
   "check.png": icon(52, (x, y) => Math.min(segment(x, y, 5, 12, 10, 17, 1.25), segment(x, y, 10, 17, 19, 7, 1.25))),
-  "chevron.png": icon(44, (x, y) => Math.min(segment(x, y, 6, 9, 12, 15, 1.25), segment(x, y, 12, 15, 18, 9, 1.25))),
-  "chevron-left.png": icon(44, (x, y) => Math.min(segment(x, y, 15, 6, 9, 12, 1.25), segment(x, y, 9, 12, 15, 18, 1.25))),
-  "chevron-right.png": icon(44, (x, y) => Math.min(segment(x, y, 9, 6, 15, 12, 1.25), segment(x, y, 15, 12, 9, 18, 1.25))),
-  // A filter's check box, off, and on with its check cut out of the fill.
-  "box.png": icon(52, (x, y) => Math.abs(box(x, y, 12, 12, 8, 8, 2.5)) - 1),
-  "box-on.png": icon(52, (x, y) => Math.max(box(x, y, 12, 12, 9, 9, 3), -Math.min(segment(x, y, 7.5, 12, 10.5, 15, 1.25), segment(x, y, 10.5, 15, 16.5, 9, 1.25)))),
-  "lock.png": icon(64, (x, y) =>
-    Math.min(box(x, y, 12, 16, 7, 5, 2), Math.abs(Math.hypot(x - 12, y - 7) - 4) - 1.1 + (y > 11 ? 99 : 0), segment(x, y, 8, 7, 8, 11, 1.1), segment(x, y, 16, 7, 16, 11, 1.1)),
-  ),
-  "lock-open.png": icon(64, (x, y) =>
-    Math.min(box(x, y, 12, 16, 7, 5, 2), y <= 5.5 ? Math.abs(Math.hypot(x - 12, y - 5.5) - 4) - 1.1 : 99, segment(x, y, 8, 5.5, 8, 11, 1.1), segment(x, y, 16, 5.5, 16, 8, 1.1)),
-  ),
   "subtitles.png": icon(52, (x, y) =>
     Math.min(Math.abs(box(x, y, 12, 12, 9, 7, 2)) - 1, lines(x, y, [[7, 13, 13, 13], [15, 13, 17, 13], [7, 16, 9, 16], [11, 16, 17, 16]])),
   ),
@@ -195,9 +183,6 @@ const files = {
   ),
   "speaker.png": icon(52, (x, y) =>
     Math.min(box(x, y, 6, 12, 2.5, 3, 0.5), convex([[8, 9], [14, 5], [14, 19], [8, 15]])(x, y), x > 16.5 ? Math.min(arc(x, y, 14, 12, 5), arc(x, y, 14, 12, 8.5)) : 99),
-  ),
-  "backspace.png": icon(72, (x, y) =>
-    lines(x, y, [[9, 5, 20, 5], [20, 5, 20, 19], [20, 19, 9, 19], [9, 19, 3, 12], [3, 12, 9, 5], [12, 9, 17, 15], [17, 9, 12, 15]]),
   ),
   // Watch status, in amber by tint: unwatched, partly watched (the left half filled) and watched.
   "dot.png": icon(52, (x, y) => Math.hypot(x - 12, y - 12) - 8.5),

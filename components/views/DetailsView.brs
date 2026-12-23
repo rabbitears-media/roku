@@ -57,7 +57,7 @@ function facts(rows as object, x as integer, y as integer, bottom as integer, sh
                 w = l.boundingRect().width + 76
                 sel.GetChild(0).width = w
                 m.rings[id].width = w + 20
-                uiImage(sel, "chevron.png", w - 40, 17, 22, 22, uiColor("text"))
+                uiImage(sel, "lucide-chevron-down.png", w - 40, 17, 22, 22, uiColor("text"))
                 y = y + 64
             else
                 l = uiLabel(m.top, r[1], 26, false, "text", x + 220, y)

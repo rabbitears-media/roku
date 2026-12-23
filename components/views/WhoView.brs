@@ -60,7 +60,7 @@ sub draw()
         tile.focusable = true
         if p.hasPin
             uiImage(tile, "disc.png", 148, 148, 56, 56, uiColor("ground"))
-            uiImage(tile, "lock.png", 160, 160, 32, 32, uiColor("accent"))
+            uiImage(tile, "lucide-lock-filled.png", 160, 160, 32, 32, uiColor("accent"))
         end if
         ring = uiImage(tile, "disc-ring.png", -10, -10, 220, 220, uiColor("accent"))
         ring.visible = false
@@ -114,7 +114,7 @@ sub pad()
             key = uiPanel(dialog, k, 14, 56 + c * 154, 324 + r * 98, 140, 84, "glass")
             if m.pinLocked then key.opacity = 0.45
             if k = "delete"
-                uiImage(key, "backspace.png", 52, 24, 36, 36, uiColor("text"))
+                uiImage(key, "lucide-delete.png", 52, 24, 36, 36, uiColor("text"))
             else
                 l = uiLabel(key, uiPick(k = "done", "OK", k), 36, true, "text", 0, 0)
                 l.width = 140

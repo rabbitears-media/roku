@@ -23,7 +23,7 @@ sub draw()
         y = y + Int(l.boundingRect().height) + 20
     end if
     if m.top.heading <> "" and m.top.back
-        uiImage(m.rows, "chevron-left.png", 22, y + 6, 32, 32, uiColor("accent"))
+        uiImage(m.rows, "lucide-chevron-left.png", 22, y + 6, 32, 32, uiColor("accent"))
         uiLabel(m.rows, m.top.heading, 26, true, "accent", 58, y + 4)
         y = y + 52
     else if m.top.heading <> ""
@@ -54,16 +54,16 @@ sub draw()
             if o.indent = true then indent = 40
             if o.checked
                 row.GetChild(0).blendColor = "0xFFFFFF14"
-                uiImage(row, "check.png", 18 + indent, 25, 26, 26, uiColor("accent"))
+                uiImage(row, "lucide-check.png", 18 + indent, 25, 26, 26, uiColor("accent"))
             end if
             ' A row's icon stands in its label's place.
             if o.icon <> invalid then uiImage(row, o.icon, 62 + indent, 25, 26, 26, uiColor("text"))
-            if o.box = true then uiImage(row, "box-on.png", 14, 20, 36, 36, uiColor("accent"))
-            if o.box = false then uiImage(row, "box.png", 14, 20, 36, 36, uiColor("dim"))
+            if o.box = true then uiImage(row, "lucide-square-check.png", 14, 20, 36, 36, uiColor("accent"))
+            if o.box = false then uiImage(row, "lucide-square.png", 14, 20, 36, 36, uiColor("dim"))
             if o.avatar <> invalid then uiAvatar(row, o.avatar, 14, 18, 40)
             right = 18
             if o.more = true
-                uiImage(row, "chevron-right.png", w - 24 - 18 - 26, 25, 26, 26, uiColor("dim"))
+                uiImage(row, "lucide-chevron-right.png", w - 24 - 18 - 26, 25, 26, 26, uiColor("dim"))
                 right = 18 + 34
             end if
             labelTone = "text"
