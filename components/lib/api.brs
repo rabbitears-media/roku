@@ -259,6 +259,9 @@ function apiNames() as object
         "videoCodec", "videoHeight", "videoWidth", "driftMs", "holdId"
         "friendsSince", "serverKey", "spkiSha256"
         "afterVersion", "hasClientSecret", "hasPassword", "hasTmdbKey", "mediaCookie", "ownerAccountId", "ownerHouseholdId", "videoEncoder"
+        "airDate", "baseUrl", "extensionId", "extensionNames", "externalRef", "importedAt", "lastAttemptAt", "lastError", "lastStatus"
+        "managedBy", "ownTmdbKey", "pairingCode", "requestedAt", "requestsAutoApprove", "requestsEnabled", "sentAt", "serverUrl"
+        "tvdbId", "unknownOperations", "useGravatar", "webhookId"
     ]
     for each name in names
         m.apiNames[LCase(name)] = name
