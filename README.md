@@ -8,11 +8,15 @@ Ears server or is invited to one.
 - A BrightScript and SceneGraph app. `make build` validates it with `bsc`
   and zips the sources as written into `build/rabbit-ears.zip`, with the
   commit count stamped as the manifest's `build_version`.
-- The icons, splash screens and focus shapes are drawn by
-  `scripts/images.mjs` at build time; no image is stored. Lucide icons are
+- The splash screens, brand art and focus shapes are drawn by
+  `scripts/images.mjs` at build time; no image is stored. Icons are Lucide,
   rasterized the same way from `scripts/lucide-icons.json`, which pins the
-  `lucide-static` version; add a name there to use `lucide-<name>.png`, and
-  `make lint` fails on a `lucide-*.png` the list lacks.
+  `lucide-static` version; add a name there to use `lucide-<name>.png`.
+  `name:filled` draws its closed shapes solid as `lucide-<name>-filled.png`,
+  `:mirrored` flips it left to right, and `name@64` draws it 64 pixels
+  square instead of 52 (an icon at several sizes carries each in its file
+  name). `make lint` fails on a `lucide-*.png` the list lacks, and on a
+  listed icon nothing uses.
 - The app talks only to a Rabbit Ears server, through that server's REST
   API. `openapi.yaml` is the server's spec at the release the app is built
   against, and a test fails when the app calls an operation the spec lacks.

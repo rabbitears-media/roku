@@ -1,13 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { inflateSync } from "node:zlib";
+import { readList } from "../scripts/lucide-list.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
-const { icons } = JSON.parse(readFileSync(join(root, "scripts/lucide-icons.json"), "utf8"));
+const { icons } = readList(join(root, "scripts/lucide-icons.json"));
 
 // 8-bit RGBA pixels of a non-interlaced PNG, any row filter.
 function decode(file) {
@@ -35,20 +36,58 @@ function decode(file) {
   return { w, h, px };
 }
 
-test("every listed Lucide icon is drawn 52 pixels square, white on clear", () => {
+// Draws a list of entries and returns decode()d images by file stem.
+function draw(...entries) {
+  const dir = mkdtempSync(join(tmpdir(), "roku-lucide-draw-"));
+  writeFileSync(join(dir, "list.json"), JSON.stringify({ version: "1.95.0", icons: entries }));
+  execFileSync("node", [join(root, "scripts/lucide.mjs"), join(dir, "out"), join(dir, "list.json")]);
+  return Object.fromEntries(readdirSync(join(dir, "out")).map((f) => [f.replace(/\.png$/, ""), decode(join(dir, "out", f))]));
+}
+// Whether the pixel at a point of the 24-unit grid is drawn.
+const at = ({ w, px }, x, y) => px[(Math.floor((y * w) / 24) * w + Math.floor((x * w) / 24)) * 4 + 3] > 200;
+
+test("every listed Lucide icon is drawn at its size, white on clear", () => {
   const out = mkdtempSync(join(tmpdir(), "roku-lucide-"));
   execFileSync("node", [join(root, "scripts/lucide.mjs"), out]);
-  for (const name of icons) {
-    const { w, h, px } = decode(join(out, `lucide-${name}.png`));
-    assert.deepEqual([w, h], [52, 52], name);
+  for (const { stem, size } of icons) {
+    const { w, h, px } = decode(join(out, `${stem}.png`));
+    assert.deepEqual([w, h], [size, size], stem);
     let drawn = 0;
     for (let i = 0; i < px.length; i += 4)
       if (px[i + 3]) {
         drawn++;
-        assert.deepEqual([...px.subarray(i, i + 3)], [255, 255, 255], `${name} is white where drawn`);
+        assert.deepEqual([...px.subarray(i, i + 3)], [255, 255, 255], `${stem} is white where drawn`);
       }
-    assert.ok(drawn > 50, `${name} has a glyph`);
+    assert.ok(drawn > 50, `${stem} has a glyph`);
   }
+});
+
+test("a filled icon fills its closed shapes and leaves its open shapes as strokes", () => {
+  const { "lucide-play": outline, "lucide-play-filled": play, "lucide-lock-open": open, "lucide-lock-open-filled": lock } = draw("lock-open", "lock-open:filled", "play", "play:filled");
+  assert.ok(!at(outline, 11, 12), "the outline's inside is clear");
+  assert.ok(at(play, 11, 12), "the triangle is solid");
+  assert.ok(!at(open, 12, 17) && at(lock, 12, 17), "the padlock's body fills");
+  assert.ok(!at(lock, 12, 5), "the open shackle does not fill its arc");
+});
+
+test("a filled icon holding another closed shape fills only the inner one", () => {
+  const { "lucide-contrast-filled": half } = draw("contrast:filled");
+  assert.ok(at(half, 15, 12), "the half disc is solid");
+  assert.ok(!at(half, 9, 12), "the ring around it is not");
+});
+
+test("a mirrored icon is flipped about the middle", () => {
+  const { "lucide-contrast-filled-mirrored": left } = draw("contrast:filled:mirrored");
+  assert.ok(at(left, 9, 12), "the left half is solid");
+  assert.ok(!at(left, 15, 12), "the right half is clear");
+});
+
+test("an icon drawn at one size has a plain file name, and at several carries the size", () => {
+  const one = draw("chevron-down@44", "play");
+  assert.deepEqual([one["lucide-chevron-down"].w, one["lucide-play"].w], [44, 52]);
+  const two = draw("circle@28", "circle@52");
+  assert.deepEqual(Object.keys(two).sort(), ["lucide-circle-28", "lucide-circle-52"]);
+  assert.deepEqual([two["lucide-circle-28"].w, two["lucide-circle-52"].w], [28, 52]);
 });
 
 test("lucide-check fails on an unlisted icon, and on an unused one only when asked", () => {
@@ -56,13 +95,29 @@ test("lucide-check fails on an unlisted icon, and on an unused one only when ask
   mkdirSync(join(dir, "scripts"));
   mkdirSync(join(dir, "source"));
   mkdirSync(join(dir, "components/widgets"), { recursive: true });
-  cpSync(join(root, "scripts/lucide-icons.json"), join(dir, "scripts/lucide-icons.json"));
+  writeFileSync(join(dir, "scripts/lucide-icons.json"), JSON.stringify({ version: "1.95.0", icons: ["chevron-down@44", "circle@28", "circle@52", "play:filled"] }));
   const check = (...args) => spawnSync("node", [join(root, "scripts/lucide-check.mjs"), ...args, dir], { encoding: "utf8" });
-  writeFileSync(join(dir, "components/widgets/Row.brs"), `uiImage(m.top, "lucide-${icons[0]}.png", 0, 0, 52, 52)\n`);
+  writeFileSync(join(dir, "components/widgets/Row.brs"), `uiImage(m.top, "lucide-play-filled.png", 0, 0, 52, 52)\nuiImage(m.top, "lucide-circle-28.png", 0, 0, 28, 28)\n`);
   assert.equal(check().status, 0, "a listed icon passes");
-  assert.equal(check("--unused").status, 1, "the other listed icons are unused");
+  const unused = check("--unused");
+  assert.equal(unused.status, 1, "the other listed icons are unused");
+  assert.match(unused.stderr, /lucide-chevron-down\.png is used nowhere/);
+  assert.match(unused.stderr, /lucide-circle-52\.png is used nowhere/);
   writeFileSync(join(dir, "components/widgets/Row.xml"), `<Poster uri="pkg:/images/lucide-not-listed.png" />\n`);
   const r = check();
   assert.equal(r.status, 1);
   assert.match(r.stderr, /components\/widgets\/Row\.xml: lucide-not-listed\.png is not in/);
+  writeFileSync(join(dir, "components/widgets/Row.xml"), `<Poster uri="pkg:/images/lucide-circle.png" />\n`);
+  assert.match(check().stderr, /lucide-circle\.png is not in/, "an icon drawn at several sizes has no plain file");
+});
+
+test("lucide-check rejects an unsorted or malformed list", () => {
+  const dir = mkdtempSync(join(tmpdir(), "roku-lucide-list-"));
+  mkdirSync(join(dir, "scripts"));
+  mkdirSync(join(dir, "source"));
+  mkdirSync(join(dir, "components"));
+  for (const icons of [["play", "check"], ["Play"]]) {
+    writeFileSync(join(dir, "scripts/lucide-icons.json"), JSON.stringify({ version: "1.95.0", icons }));
+    assert.notEqual(spawnSync("node", [join(root, "scripts/lucide-check.mjs"), dir], { encoding: "utf8" }).status, 0, icons.join());
+  }
 });
