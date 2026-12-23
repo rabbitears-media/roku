@@ -24,7 +24,8 @@ sub draw()
         g.translation = [48, 170 + i * 56]
         if r.dim then g.opacity = 0.45
         if r.mark = "ready"
-            uiImage(g, "lucide-circle-check.png", 0, 14, 28, 28, uiColor("accent"))
+            uiImage(g, "lucide-circle-filled.png", 0, 14, 28, 28, uiColor("accent"))
+            uiImage(g, "lucide-check.png", 0, 14, 28, 28, uiColor("ground"))
         else
             uiImage(g, "lucide-circle-28.png", 0, 14, 28, 28, uiColor("dim"))
             if r.mark = "spin"

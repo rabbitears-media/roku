@@ -115,7 +115,7 @@ test("the waiting card shows after a second of hold, between the video and the o
 
 test("the waiting card draws the splash's marks", () => {
   const card = read("../components/widgets/WaitCard.brs");
-  for (const image of ["lucide-circle-check.png", "lucide-circle-28.png", "lucide-loader-circle.png"]) assert.ok(card.includes(`"${image}"`), image);
+  for (const image of ["lucide-circle-filled.png", "lucide-check.png", "lucide-circle-28.png", "lucide-loader-circle.png"]) assert.ok(card.includes(`"${image}"`), image);
   assert.match(card, /"Waiting for everyone"[\s\S]*"Playback starts when everyone is ready\."/);
 });
 

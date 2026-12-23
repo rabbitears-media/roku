@@ -138,7 +138,8 @@ sub draw(slide as boolean)
             interpolate(m.slide, "FloatFieldInterpolator", g.id + ".opacity", g.opacity, launchShade(i, current))
         end if
         if i < m.state.ticked
-            uiImage(g, "lucide-circle-check.png", 0, 11, 28, 28, uiColor("accent"))
+            uiImage(g, "lucide-circle-filled.png", 0, 11, 28, 28, uiColor("accent"))
+            uiImage(g, "lucide-check.png", 0, 11, 28, 28, uiColor("ground"))
         else
             uiImage(g, "lucide-circle-28.png", 0, 11, 28, 28, uiColor("dim"))
         end if
