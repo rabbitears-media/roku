@@ -743,7 +743,7 @@ sub drawUpNext()
     if m.upNext.line <> invalid and m.upNext.line <> "" then uiLabel(m.card, m.upNext.line, 24, false, "dim", 32, 104).width = 596
     play = uiButton(m.card, "upPlay", "Play now", "p", 0, 0)
     cancel = uiButton(m.card, "upCancel", "Cancel", "s", 0, 0)
-    auto = uiButton(m.card, "upAuto", "Autoplay", "s", 0, 0, false, uiPick(m.autoplay, "lucide-square-check.png", "lucide-square.png"))
+    auto = uiButton(m.card, "upAuto", "Autoplay", "s", 0, 0, false, uiPick(m.autoplay, "lucide-square-check-filled.png", "lucide-square.png"))
     uiRow([play, cancel, auto], 32, 140, 20)
     m.controls.upPlay = play
     m.controls.upCancel = cancel

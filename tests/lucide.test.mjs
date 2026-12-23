@@ -76,6 +76,13 @@ test("a filled icon holding another closed shape fills only the inner one", () =
   assert.ok(!at(half, 9, 12), "the ring around it is not");
 });
 
+test("a filled icon cuts an open shape lying inside a filled one out of the fill", () => {
+  const { "lucide-square-check-filled": box, "lucide-square-check": outline } = draw("square-check", "square-check:filled");
+  assert.ok(at(box, 5, 5), "the box is solid");
+  assert.ok(!at(box, 13, 11.8), "the tick is cut out of it");
+  assert.ok(at(outline, 13, 11.8), "the outline form still strokes its tick");
+});
+
 test("a mirrored icon is flipped about the middle", () => {
   const { "lucide-contrast-filled-mirrored": left } = draw("contrast:filled:mirrored");
   assert.ok(at(left, 9, 12), "the left half is solid");

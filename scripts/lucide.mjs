@@ -22,13 +22,31 @@ const box = (el) => {
   const b = new Resvg(SVG(el)).getBBox();
   return { x0: b.x, y0: b.y, x1: b.x + b.width, y1: b.y + b.height };
 };
+// Where an open shape starts.
+const start = (el) => {
+  const attr = (n) => Number(new RegExp(`\\s${n}="([^"]*)"`).exec(el)?.[1]);
+  if (/^<line\b/.test(el)) return [attr("x1"), attr("y1")];
+  const [x, y] = (/\s(?:d|points)="([^"]*)"/.exec(el)[1].match(/-?\d*\.?\d+/g) ?? []).map(Number);
+  return [x, y];
+};
+// Whether a point lies inside a circle, ellipse or rect.
+const holds = (el, [x, y]) => {
+  const attr = (n, d) => Number(new RegExp(`\\s${n}="([^"]*)"`).exec(el)?.[1] ?? d);
+  if (/^<(circle|ellipse)\b/.test(el)) {
+    const [rx, ry] = [attr("rx", attr("r", 0)), attr("ry", attr("r", 0))];
+    return ((x - attr("cx")) / rx) ** 2 + ((y - attr("cy")) / ry) ** 2 < 1;
+  }
+  if (/^<rect\b/.test(el)) return x > attr("x", 0) && x < attr("x", 0) + attr("width") && y > attr("y", 0) && y < attr("y", 0) + attr("height");
+  return false;
+};
 const encloses = (a, b) => a.x0 < b.x0 && a.y0 < b.y0 && a.x1 > b.x1 && a.y1 > b.y1;
 
 // The icon's SVG in white. Filled paints each closed shape with the stroke's
 // color, keeping the stroke so corners stay round; open shapes (a padlock's
 // shackle, skip-forward's bar) stay strokes, and so does a closed shape that
-// holds another, as contrast's ring around its half disc. Mirrored flips the
-// icon about x=12.
+// holds another, as contrast's ring around its half disc. An open shape
+// starting inside a filled one is cut out of its fill, as square-check's tick.
+// Mirrored flips the icon about x=12.
 function lucideSvg(name, { filled = false, mirrored = false } = {}) {
   const svg = readFileSync(require.resolve(`lucide-static/icons/${name}.svg`), "utf8");
   const [, open, inner] = /(<svg[^>]*>)([\s\S]*)<\/svg>/.exec(svg);
@@ -36,8 +54,18 @@ function lucideSvg(name, { filled = false, mirrored = false } = {}) {
   if (filled) {
     const shapes = body.match(SHAPE).filter(closed);
     const boxes = new Map(shapes.map((el) => [el, box(el)]));
-    for (const el of shapes)
-      if (![...boxes].some(([other, b]) => other !== el && encloses(boxes.get(el), b))) body = body.replace(el, el.replace(/^<(\w+)/, '<$1 fill="currentColor"'));
+    const solid = shapes.filter((el) => ![...boxes].some(([other, b]) => other !== el && encloses(boxes.get(el), b)));
+    const opens = body.match(SHAPE).filter((el) => !closed(el));
+    solid.forEach((el, n) => {
+      const holes = opens.filter((o) => holds(el, start(o)));
+      let fill = el.replace(/^<(\w+)/, '<$1 fill="currentColor"');
+      if (holes.length) {
+        for (const o of holes) body = body.replace(o, "");
+        const knock = holes.map((o) => o.replace(/^<(\w+)/, '<$1 stroke="black"')).join("");
+        fill = `<mask id="cut${n}" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect width="24" height="24" fill="white" stroke="none"/>${knock}</mask>${fill.replace(/^<(\w+)/, `<$1 mask="url(#cut${n})"`)}`;
+      }
+      body = body.replace(el, fill);
+    });
   }
   if (mirrored) body = `<g transform="translate(24 0) scale(-1 1)">${body}</g>`;
   return `${open}${body}</svg>`.replaceAll("currentColor", "#ffffff");

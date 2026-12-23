@@ -58,7 +58,7 @@ sub draw()
             end if
             ' A row's icon stands in its label's place.
             if o.icon <> invalid then uiImage(row, o.icon, 62 + indent, 25, 26, 26, uiColor("text"))
-            if o.box = true then uiImage(row, "lucide-square-check.png", 14, 20, 36, 36, uiColor("accent"))
+            if o.box = true then uiImage(row, "lucide-square-check-filled.png", 14, 20, 36, 36, uiColor("accent"))
             if o.box = false then uiImage(row, "lucide-square.png", 14, 20, 36, 36, uiColor("dim"))
             if o.avatar <> invalid then uiAvatar(row, o.avatar, 14, 18, 40)
             right = 18
