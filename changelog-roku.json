@@ -1,5 +1,14 @@
 [
   {
+    "date": "2026-12-23",
+    "changes": [
+      "Preferences is now Settings, with its sections grouped and given icons.",
+      "Settings has Account, with your picture and name, Use Gravatar when your server offers it, and Monogram color.",
+      "Kids can pick their own color.",
+      "Settings has Credits, listing the services and open-source software Rabbit Ears uses."
+    ]
+  },
+  {
     "date": "2026-12-22",
     "changes": [
       "Icons are redrawn in one consistent style, and match across apps."
