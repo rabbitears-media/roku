@@ -122,30 +122,23 @@ function profileAvatarRows(p as object) as object
     offered = p.gravatar = true and not p.kid
     picture = offered and p.profile.useGravatar <> false
     if offered then rows.Push({ key: "useGravatar", label: "Use Gravatar", box: picture, checked: false, disabled: false })
-    if not picture then rows.Push({ key: "color", label: "Monogram color", verdict: profileColorName(p.profile.color), tone: "sub", more: true, checked: false, disabled: false })
+    if not picture then rows.Push({ key: "color", label: "Monogram color", verdictColor: profileColorSwatch(p.profile.color), more: true, checked: false, disabled: false })
     return rows
 end function
 
 ' The server's eight profile colors, in its order.
 function profileColors() as object
-    return [
-        { label: "Indigo", hex: "#3C4170" }
-        { label: "Teal", hex: "#2E6B5B" }
-        { label: "Rust", hex: "#6B3A2E" }
-        { label: "Violet", hex: "#5B4A8A" }
-        { label: "Ochre", hex: "#8A5A2B" }
-        { label: "Blue", hex: "#2E5B8A" }
-        { label: "Plum", hex: "#6B2E5A" }
-        { label: "Olive", hex: "#4A6B2E" }
-    ]
+    return ["#3C4170", "#2E6B5B", "#6B3A2E", "#5B4A8A", "#8A5A2B", "#2E5B8A", "#6B2E5A", "#4A6B2E"]
 end function
 
-' The name of the color hex, compared ignoring case; "" for none.
-function profileColorName(hex as dynamic) as string
-    for each c in profileColors()
-        if hex <> invalid and UCase(hex) = c.hex then return c.label
+' The disc of the color hex among the eight, compared ignoring case; the
+' first for none, as a monogram without one is drawn.
+function profileColorSwatch(hex as dynamic) as string
+    discs = formatServerColors()
+    for i = 0 to discs.Count() - 1
+        if hex <> invalid and UCase(hex) = profileColors()[i] then return discs[i]
     end for
-    return ""
+    return discs[0]
 end function
 
 ' Preferences' Household page as read-only OptionMenu rows: Me.household's
@@ -191,7 +184,7 @@ function profileLanguageOptions(current as dynamic, codes as dynamic) as object
 end function
 
 ' The list a settings row opens: a skip amount's four, a language's, the
-' color's eight, or a Home row's actions; a box opens none.
+' color's eight discs, or a Home row's actions; a box opens none.
 function profileChoices(row as object, p as object) as object
     if row.key = "audioLanguage" then return profileLanguageOptions(p.audioLanguage, profileLanguages(p, "audio"))
     if row.key = "subtitleLanguage" then return profileLanguageOptions(p.subtitleLanguage, profileLanguages(p, "subtitle"))
@@ -214,7 +207,7 @@ function profileChoiceSave(row as object, i as integer, p as object) as object
     if row.key = "audioLanguage" or row.key = "subtitleLanguage"
         body.AddReplace(row.key, profileChoices(row, p)[i].code)
     else if row.key = "color"
-        body.AddReplace("color", profileColors()[i].hex)
+        body.AddReplace("color", profileColors()[i])
     else
         body.AddReplace(row.key, profileSkipOptions(0)[i].seconds)
     end if
@@ -243,14 +236,12 @@ function profileLanguages(p as object, kind as string) as object
     return p.languages[kind]
 end function
 
-' The color picker's list: each color's name on a disc of it, the profile's
-' checked.
+' The color picker's grid: a disc of each color, the profile's checked.
 function profileColorOptions(current as dynamic) as object
     rows = []
     discs = formatServerColors()
     for i = 0 to discs.Count() - 1
-        c = profileColors()[i]
-        rows.Push({ label: c.label, swatch: discs[i], checked: current <> invalid and UCase(current) = c.hex, disabled: false })
+        rows.Push({ swatch: discs[i], checked: current <> invalid and UCase(current) = profileColors()[i], disabled: false })
     end for
     return rows
 end function

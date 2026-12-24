@@ -31,6 +31,10 @@ sub draw()
         y = y + 52
     end if
     options = m.top.options
+    if options.Count() > 0 and options[0].swatch <> invalid
+        y = swatches(options, y)
+        options = []
+    end if
     for i = 0 to options.Count() - 1
         o = options[i]
         if o.heading = true
@@ -71,10 +75,6 @@ sub draw()
             if o.box = false then uiImage(row, "lucide-square.png", 14, 20, 36, 36, uiColor("dim"))
             if o.glyph <> invalid then uiImage(row, o.glyph, 19, 25, 26, 26, o.glyphColor)
             labelX = 62 + indent
-            if o.swatch <> invalid
-                uiImage(row, "disc.png", labelX, 20, 36, 36, o.swatch)
-                labelX = labelX + 54
-            end if
             if o.avatar <> invalid then uiAvatar(row, o.avatar, 14, 18, 40)
             right = 18
             if o.more = true
@@ -103,6 +103,7 @@ sub draw()
                 v.horizAlign = "right"
                 v.vertAlign = "center"
             end if
+            if o.verdictColor <> invalid then uiImage(row, "disc.png", w - 24 - right - 32, (h - 32) \ 2, 32, 32, o.verdictColor)
             if o.disabled
                 row.opacity = 0.45
             else if o.info <> true
@@ -131,6 +132,31 @@ sub draw()
     reveal()
 end sub
 
+' Swatches, from y: a grid of discs four to a row, the checked one ticked,
+' each with its own ring. Answers the y under it.
+function swatches(options as object, y as integer) as integer
+    size = 104
+    gap = 48
+    ids = []
+    for i = 0 to options.Count() - 1
+        o = options[i]
+        id = i.ToStr()
+        g = m.rows.CreateChild("Group")
+        g.translation = [40 + (i mod 4) * (size + gap), y + 10 + (i \ 4) * (size + gap)]
+        g.focusable = true
+        uiImage(g, "disc.png", 0, 0, size, size, o.swatch)
+        if o.checked then uiImage(g, "lucide-check.png", (size - 52) \ 2, (size - 52) \ 2, 52, 52, uiColor("text"))
+        ring = uiImage(g, "disc-ring.png", -10, -10, size + 20, size + 20, uiColor("accent"))
+        ring.visible = false
+        m.controls[id] = g
+        m.rings[id] = ring
+        ids.Push(id)
+        if m.current = invalid or (o.checked and m.top.start < 0) or i = m.top.start then m.current = id
+    end for
+    m.layout = focusRows(ids, 4)
+    return y + 10 + m.layout.Count() * (size + gap) - gap + 20
+end function
+
 ' Scrolls the rows so the focused one, with its ring, is inside the panel.
 sub reveal()
     if m.current = invalid then return
@@ -147,12 +173,13 @@ function onKeyEvent(key as string, press as boolean) as boolean
         m.top.chosen = m.current.ToInt()
     else if key = "back"
         m.top.cancelled = true
-    else if m.top.sideways and (key = "left" or key = "right")
-        return false
     else if key <> "options"
-        uiArrow(key)
+        moved = uiArrow(key)
         reveal()
         if m.current <> invalid then m.top.focused = m.current.ToInt()
+        ' Sideways, left and right that move nowhere, as a list's always do,
+        ' are the parent's.
+        if not moved and m.top.sideways and (key = "left" or key = "right") then return false
     end if
     ' The menu is modal: no key but options reaches the player beneath it.
     return key <> "options"

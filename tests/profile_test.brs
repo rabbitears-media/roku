@@ -367,7 +367,11 @@ sub testAccountStartsWithTheAvatarCardThenTheGravatarSwitchAndTheColorPicker()
     rows = profilePreferences("Account", p)
     assertEqual([rows[0].heading, rows[0].label, rows[0].avatar.id], [true, "Jo", uid(1)], "the avatar over the name, no row to focus")
     assertEqual(labels(rows), ["Jo", "Use Gravatar", "Monogram color"])
-    assertEqual([rows[1].key, rows[1].box, rows[2].key, rows[2].more, rows[2].verdict], ["useGravatar", false, "color", true, "Teal"])
+    assertEqual([rows[1].key, rows[1].box, rows[2].key, rows[2].more, rows[2].verdictColor, rows[2].verdict], ["useGravatar", false, "color", true, "0x2E6B5BFF", invalid])
+    p.profile.Delete("color")
+    assertEqual(profilePreferences("Account", p)[2].verdictColor, "0x3C4170FF", "no color, the first, as the avatar draws it")
+    p.profile.color = "#4a6b2e"
+    assertEqual(profilePreferences("Account", p)[2].verdictColor, "0x4A6B2EFF", "the case the server wrote")
 end sub
 
 sub testTheGravatarSwitchAndTheColorPickerShowByTheServerTheSwitchAndTheKind()
@@ -391,13 +395,19 @@ sub testTheGravatarSwitchAndTheColorPickerShowByTheServerTheSwitchAndTheKind()
     assertEqual(profilePreferences("Account", account(true, invalid, false))[1].box, true, "on until set off")
 end sub
 
-sub testTheColorPickerListsTheEightColorsCheckedAtTheProfilesAndSavesTheChosen()
+sub testTheColorPickerIsADiscOfEachColorCheckedAtTheProfilesAndSavesTheChosen()
     p = account(false, invalid, false)
     row = profilePreferences("Account", p)[1]
     choices = profileChoices(row, p)
-    assertEqual(labels(choices), ["Indigo", "Teal", "Rust", "Violet", "Ochre", "Blue", "Plum", "Olive"])
-    assertEqual([choices[1].checked, choices[0].checked, choices[5].swatch], [true, false, "0x2E5B8AFF"])
-    assertEqual(profileChoiceSave(row, 5, p).body, { color: "#2E5B8A" })
+    swatches = []
+    checked = []
+    for each c in choices
+        swatches.Push(c.swatch)
+        checked.Push(c.checked)
+    end for
+    assertEqual(swatches, formatServerColors(), "the server's eight, in its order")
+    assertEqual(checked, [false, true, false, false, false, false, false, false])
+    assertEqual([profileChoiceSave(row, 0, p).body, profileChoiceSave(row, 5, p).body, profileChoiceSave(row, 7, p).body], [{ color: "#3C4170" }, { color: "#2E5B8A" }, { color: "#4A6B2E" }], "a disc saves its own color")
     p = account(false, invalid, true)
     assertEqual(profileChoiceSave(profilePreferences("Account", p)[1], 0, p).body, { color: "#3C4170" }, "a kid picks their own")
     p.profile.color = "#2e6b5b"

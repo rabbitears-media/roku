@@ -24,3 +24,12 @@ test("a color is a choice saved as any other, for an adult or a kid alike", () =
   assert.match(body(prefs, "choose"), /profileChoiceSave\(row, i, m\.p\)/);
   assert.doesNotMatch(prefs, /kid[^\n]*setProfilePreferences|setProfilePreferences[^\n]*kid/);
 });
+
+test("the color grid moves within itself and hands left from its first column to Settings, which moves a level out", () => {
+  const menu = read("../components/widgets/OptionMenu.brs");
+  assert.match(body(menu, "swatches"), /m\.layout = focusRows\(ids, 4\)/);
+  const keys = body(menu, "onKeyEvent");
+  assert.match(keys, /moved = uiArrow\(key\)/);
+  assert.match(keys, /if not moved and m\.top\.sideways and \(key = "left" or key = "right"\) then return false/);
+  assert.match(body(prefs, "onKeyEvent"), /if key = "left" and m\.level > 0 then leave\(\)/);
+});
