@@ -55,6 +55,11 @@ plus anything a device must show.
   Use Gravatar shows for an adult only while the server offers Gravatar, and
   Monogram color while it is off, the adult's switch is off, or the profile is
   a kid's; picking a color redraws the browse bar's picture.
+- Monogram color's row shows the profile's color as a small disc before its
+  chevron. It opens a grid of eight color discs, four to a row, the
+  profile's ticked and focus ringed on it; the d-pad moves the ring across
+  and down the grid, OK ticks the disc and the grid stays open, and Left from
+  the first column or Back returns to Account.
 - Credits lists the server's services, then the open-source software, each
   opening its license, which scrolls with up and down; Back from a license
   returns to the list.
