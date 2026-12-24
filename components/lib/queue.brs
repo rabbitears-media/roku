@@ -41,6 +41,21 @@ function queueApiVersion() as string
     return "0.59.0"
 end function
 
+' The apiVersion a batch carries, which a server replays only from its
+' syncAPIMin to its own version: the oldest server release whose queued
+' requests have the shapes, and the behavior, this build relies on.
+' tests/replay.test.mjs holds queueReplayFingerprint() to those shapes in
+' openapi.yaml; a change to one raises this to the spec's info.version.
+function queueReplayVersion() as string
+    return "0.58.0"
+end function
+
+' The hash tests/replay.test.mjs computes over the queued requests' shapes
+' in openapi.yaml.
+function queueReplayFingerprint() as string
+    return "71873f991c09fd58ff4a67236a6e29fb75a5890f5ca4d1652229850df3050a01"
+end function
+
 ' The most the registry keeps of the queue, in bytes of its JSON: a
 ' quarter of the 32 KB a channel has.
 function queueBytes() as integer
@@ -82,7 +97,7 @@ function queueBatch(entries as object, limit as integer) as object
     for each e in entries
         if actions.Count() < limit then actions.Push(queueSyncAction(e))
     end for
-    return { apiVersion: queueApiVersion(), actions: actions }
+    return { apiVersion: queueReplayVersion(), actions: actions }
 end function
 
 ' What a replaySyncActions reply r to the actions sent settles: { remove,
@@ -136,8 +151,8 @@ function queueNotice(op as string) as string
 end function
 
 ' What the screen says when the server replays nothing from this build, by
-' which side is older: mine is this build's API version, server the
-' server's own, the newest it replays, or "" when it did not say.
+' which side is older: mine is the apiVersion its batches carry, server
+' the server's own, the newest it replays, or "" when it did not say.
 function queueUnsupportedNotice(mine as string, server as string) as string
     if server <> "" and queueNewer(mine, server) then return "Update the Rabbit Ears server to keep this device in sync."
     return "Update Rabbit Ears to keep this device in sync."

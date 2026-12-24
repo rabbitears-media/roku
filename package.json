@@ -8,6 +8,7 @@
     "brighterscript": "0.73.8",
     "brighterscript-formatter": "1.8.4",
     "brs": "0.45.0",
-    "lucide-static": "1.95.0"
+    "lucide-static": "1.95.0",
+    "yaml": "2.9.1"
   }
 }

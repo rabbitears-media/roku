@@ -36,7 +36,7 @@ sub testABatchSendsTheOldestFirstUpToItsLimit()
         entries.Push(entry("putFavorite", { profileId: uid(1), itemId: uid(i) }, {}, invalid, i))
     end for
     b = queueBatch(entries, 2)
-    assertEqual(b.apiVersion, queueApiVersion())
+    assertEqual(b.apiVersion, queueReplayVersion(), "the oldest server that replays it, not the spec's")
     assertEqual([b.actions.Count(), b.actions[0].seq, b.actions[1].seq], [2, 1, 2])
     assertEqual(queueBatch(entries, 100).actions.Count(), 3)
 end sub
@@ -87,6 +87,10 @@ sub testAnUnsupportedVersionSaysWhichSideToUpdate()
     assertEqual(queueUnsupportedNotice("0.53.0", "0.53.0"), app, "the server no longer replays this build")
     assertEqual(queueUnsupportedNotice("0.53.0", "0.60.0"), app)
     assertEqual(queueUnsupportedNotice("0.53.0", ""), app, "a server that did not say")
+end sub
+
+sub testAServerOlderThanTheReplayVersionIsToldToUpdate()
+    assertEqual(queueUnsupportedNotice(queueReplayVersion(), "0.0.1"), "Update the Rabbit Ears server to keep this device in sync.")
 end sub
 
 sub testABatchRefusedWholeGoesAgainOneByOne()

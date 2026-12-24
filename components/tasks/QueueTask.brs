@@ -130,7 +130,7 @@ sub flush()
         end for
         if out.stop = enumQueueStops().single then limit = 1
         if out.stop = enumQueueStops().unsupported
-            m.unsupported = queueUnsupportedNotice(queueApiVersion(), serverVersion())
+            m.unsupported = queueUnsupportedNotice(queueReplayVersion(), serverVersion())
             m.top.notice = m.unsupported
         end if
         if out.stop = enumQueueStops().offline then schedule(30000)
