@@ -66,6 +66,14 @@ plus anything a device must show.
 - Play/Pause in a station's player shows its controls with a dimmed pause
   just left of the quality pill, which focus never reaches, and the station
   keeps playing.
+- A started title's watched mark, on its tile, its row and its page's
+  Watched button, is the amber ring with a solid slice for the share left,
+  starting at 12 o'clock and shrinking clockwise as more is watched; an
+  unwatched one is the solid amber dot, and a watched one's Watched button is
+  the empty ring in the text color of the unstarred Favorite star beside it.
+  A show's season tiles and a season's Watched button match the server's
+  steps, and against a server older than 0.59.0 the marks fall back to the
+  dot, a half slice and the ring.
 
 
 ------------------------------------------------------------------------
