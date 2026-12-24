@@ -224,6 +224,24 @@ sub testAPendingMarkStampsWhenItWasPlayedSoNextUpMovesBeforeTheServerAnswers()
     assertEqual(s.lastPlayedAt, "2026-12-01T12:00:02Z", "the server stamps an unmark too")
 end sub
 
+sub testAPendingMarkOutdatesTheServersWatchStep()
+    entries = [entry("putWatchState", { profileId: uid(1), itemId: uid(5) }, {}, { watched: true, positionMs: 0 }, 1)]
+    entries.Push(entry("dismissWatchState", { profileId: uid(1), itemId: uid(6) }, {}, invalid, 2))
+    entries.Push(entry("putYouTubeChannelWatchState", { profileId: uid(1), channelId: uid(8) }, {}, { watched: true }, 3))
+    marked = { itemId: uid(5), watched: false, positionMs: 600, watchStep: 25 }
+    queueMark(marked, uid(5), invalid, uid(1), entries)
+    assertEqual(libraryStateStep(marked), 100, "marked watched")
+    dismissed = { itemId: uid(6), watched: false, positionMs: 900, watchStep: 40 }
+    queueMark(dismissed, uid(6), invalid, uid(1), entries)
+    assertEqual(libraryStateStep(dismissed), 0, "dismissed")
+    video = { id: uid(7), channelId: uid(8), watched: false, positionMs: 60, watchStep: 10 }
+    queueMark(video, uid(7), uid(8), uid(1), entries)
+    assertEqual(libraryStateStep(video), 100, "its channel marked")
+    untouched = { itemId: uid(9), watched: false, positionMs: 600, watchStep: 25 }
+    queueMark(untouched, uid(9), invalid, uid(1), entries)
+    assertEqual(untouched.watchStep, 25, "no pending mark: the server's step stands")
+end sub
+
 sub testAnOpThisBuildDoesNotQueueChangesNoRead()
     entries = [entry("addPlaylistEntry", { profileId: uid(1), itemId: uid(5), playlistId: uid(6) }, {}, { itemId: uid(5) }, 1)]
     r = queueOverlay("listFavorites", { profileId: uid(1) }, {}, page([{ itemId: uid(7) }]), entries, uid(1))

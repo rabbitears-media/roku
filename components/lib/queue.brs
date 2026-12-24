@@ -221,7 +221,9 @@ end function
 
 ' Applies to state, the watch state of itemId, a video's of channelId, the
 ' marks profileId's entries make; whether any did. The server stamps every
-' mark as the latest play, which libraryNextEpisode reads.
+' mark as the latest play, which libraryNextEpisode reads. A marked state
+' drops the server's watchStep, which predates the mark, so its step is
+' read from the state as from a server that sends none.
 function queueMark(state as object, itemId as string, channelId as dynamic, profileId as string, entries as object) as boolean
     applied = false
     ops = queueOps()
@@ -248,6 +250,7 @@ function queueMark(state as object, itemId as string, channelId as dynamic, prof
             applied = true
         end if
     end for
+    if applied then state.Delete("watchStep")
     return applied
 end function
 
