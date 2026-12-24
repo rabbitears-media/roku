@@ -40,21 +40,144 @@ sub testEachModeSetsUpATransfer()
     assertEqual(x.calls, ["file common:/certs/ca-bundle.crt"], "the stock bundle alone, as a public server always was")
 end sub
 
-sub testUnreachableOrAnotherKeyTriggersRediscovery()
-    for each code in [-6, -7, -28]
-        assertEqual(trustLost(code, "pin"), "lost", code.ToStr())
-        assertEqual(trustLost(code, ""), "lost", code.ToStr() + " at a public address")
-    end for
-    assertEqual(trustLost(-60, "pin"), "lost", "another certificate at the hint")
-    assertEqual(trustLost(-35, "pin"), "lost", "no TLS at the hint")
-    assertEqual(trustLost(-60, ""), "", "a public certificate problem is not ours to route around")
-    assertEqual(trustLost(-77, "pin"), "bug", "the file is missing")
+sub testOnlyAUsableAnswerIsTakenWithoutAsking()
+    assertTrue(trustUsable(200, "application/json; charset=utf-8"), "the server's JSON")
+    assertTrue(trustUsable(200, "Application/JSON"), "in any case")
+    assertTrue(trustUsable(204, ""), "no type named")
+    assertTrue(not trustUsable(200, "text/html"), "a captive portal's page")
+    assertTrue(not trustUsable(530, "text/plain"), "a dead tunnel")
+    assertTrue(not trustUsable(404, "application/json"), "an error, the server's or not")
+    assertTrue(not trustUsable(-28, ""), "no answer")
 end sub
 
-sub testAnHttpErrorFromTheRightServerIsNoTrigger()
-    for each code in [200, 401, 403, 404, 429, 500, 502, 503]
-        assertEqual(trustLost(code, "pin"), "", code.ToStr())
+' The public address answers first and a found local one answers 200;
+' Health at the public address proves the server when proved, and a
+' search finds it when found. GetGlobalAA().calls records each step.
+function deliveryFixture(first as object, proved as boolean, found as boolean) as object
+    g = GetGlobalAA()
+    g.calls = []
+    g.proofs = {}
+    g.server = "https://media.example.com"
+    g.replies = { "https://media.example.com": first, "https://192.168.1.20:8477": deliveryReply(200, "application/json", "{}") }
+    g.proved = proved
+    g.found = found
+    return deliveryContext(1000)
+end function
+
+' One request's context at second now, on the server and proofs so far.
+function deliveryContext(now as integer) as object
+    g = GetGlobalAA()
+    return { base: g.server, since: 0, now: now, cert: pem(), token: "t0k", proofs: g.proofs, asked: false, attempt: fakeAttempt, health: fakeHealth, rediscover: fakeRediscover }
+end function
+
+function deliveryReply(code as integer, kind = "" as string, text = "" as string) as object
+    return { code: code, text: text, type: kind, retryAfter: "" }
+end function
+
+function fakeAttempt(req as object) as object
+    g = GetGlobalAA()
+    g.calls.Push(req.method + " " + g.server)
+    return g.replies[g.server]
+end function
+
+function fakeHealth(base as string) as boolean
+    g = GetGlobalAA()
+    g.calls.Push("health " + base)
+    return g.proved
+end function
+
+function fakeRediscover(since as integer) as boolean
+    g = GetGlobalAA()
+    g.calls.Push("search")
+    if g.found then g.server = "https://192.168.1.20:8477"
+    return g.found
+end function
+
+function getItems() as object
+    return { method: "GET", path: "/api/v2/items" }
+end function
+
+sub testAnythingButTheServerAtThePublicAddressSendsAReadToWhereTheServerIsFound()
+    for each first in [deliveryReply(530, "text/plain", "error code: 1033"), deliveryReply(200, "text/html", "<html></html>"), deliveryReply(-60), deliveryReply(-35), deliveryReply(-28)]
+        label = first.code.ToStr() + " " + first.type
+        r = trustDeliver(getItems(), deliveryFixture(first, false, true))
+        assertEqual([r.code, r.text], [200, "{}"], label)
+        assertEqual(GetGlobalAA().calls, ["GET https://media.example.com", "health https://media.example.com", "search", "GET https://192.168.1.20:8477"], label)
     end for
+end sub
+
+sub testTheServersOwnErrorStandsOnceHealthProvesIt()
+    for each code in [401, 404, 409, 500]
+        first = deliveryReply(code, "application/json", "{""code"": ""x"", ""message"": ""y""}")
+        r = trustDeliver(getItems(), deliveryFixture(first, true, true))
+        assertEqual(r, first, code.ToStr())
+        assertEqual(GetGlobalAA().calls, ["GET https://media.example.com", "health https://media.example.com"], code.ToStr() + ": no search")
+    end for
+    r = trustDeliver(getItems(), deliveryFixture(deliveryReply(-28), true, true))
+    assertEqual(r.code, -28, "a timeout at the proved server stands too")
+end sub
+
+sub testAProofStandsFifteenSecondsForAnswersOnly()
+    ctx = deliveryFixture(deliveryReply(500, "application/json", "{}"), true, true)
+    trustDeliver(getItems(), ctx)
+    assertTrue(ctx.asked, "Health was asked, so the proof is kept")
+    ctx = deliveryContext(1014)
+    trustDeliver(getItems(), ctx)
+    assertEqual(GetGlobalAA().calls, ["GET https://media.example.com", "health https://media.example.com", "GET https://media.example.com"], "a second failing answer within 15 seconds")
+    assertTrue(not ctx.asked, "nothing new to keep")
+    trustDeliver(getItems(), deliveryContext(1015))
+    assertEqual(GetGlobalAA().calls.Peek(), "health https://media.example.com", "15 seconds on, Health is asked again")
+    GetGlobalAA().replies["https://media.example.com"] = deliveryReply(-28)
+    trustDeliver(getItems(), deliveryContext(1016))
+    assertEqual(GetGlobalAA().calls.Peek(), "health https://media.example.com", "no answer at all asks again after a proof")
+end sub
+
+sub testAFailedProofStandsFifteenSecondsForEveryCall()
+    trustDeliver(getItems(), deliveryFixture(deliveryReply(530, "text/plain"), false, false))
+    GetGlobalAA().replies["https://media.example.com"] = deliveryReply(-28)
+    trustDeliver(getItems(), deliveryContext(1014))
+    assertEqual(GetGlobalAA().calls, ["GET https://media.example.com", "health https://media.example.com", "search", "GET https://media.example.com", "search"])
+end sub
+
+sub testAWriteSomethingElseAnsweredIsNotSentAgainButTheNextReadGoesLocal()
+    for each method in ["POST", "PUT", "DELETE"]
+        r = trustDeliver({ method: method, path: "/api/v2/x" }, deliveryFixture(deliveryReply(530, "text/plain"), false, true))
+        assertEqual(apiResult(r.code, r.text).code, "network", method + " fails as unanswered")
+        assertEqual(GetGlobalAA().calls, [method + " https://media.example.com", "health https://media.example.com", "search"], method + " is not sent again")
+        r = trustDeliver(getItems(), deliveryContext(1001))
+        assertEqual([r.code, GetGlobalAA().calls.Peek()], [200, "GET https://192.168.1.20:8477"], "then a read goes where the server was found")
+    end for
+end sub
+
+' Not yet held to the rule: a write with no answer at all may have reached
+' the server, and is sent again where it was found.
+sub testAWriteWithNoAnswerIsSentAgainWhereTheServerIsFound()
+    r = trustDeliver({ method: "POST", path: "/api/v2/x" }, deliveryFixture(deliveryReply(-28), false, true))
+    assertEqual(r.code, 200)
+    assertEqual(GetGlobalAA().calls.Peek(), "POST https://192.168.1.20:8477")
+end sub
+
+sub testWithTheServerFoundNowhereAnAnswerNotItsIsNoAnswer()
+    r = trustDeliver(getItems(), deliveryFixture(deliveryReply(530, "text/plain", "error code: 1033"), false, false))
+    assertEqual(apiResult(r.code, r.text), { ok: false, status: -7, data: invalid, code: "network", message: "Can't reach the server." })
+    assertEqual(GetGlobalAA().calls, ["GET https://media.example.com", "health https://media.example.com", "search"])
+    r = trustDeliver(getItems(), deliveryFixture(deliveryReply(-28), false, false))
+    assertEqual(r.code, -28, "no answer stays as it was")
+end sub
+
+sub testBeforeTheServersKeyIsKeptEveryReplyStands()
+    for each cert in ["", pem()]
+        ctx = deliveryFixture(deliveryReply(530, "text/plain"), false, true)
+        ctx.cert = cert
+        if cert <> "" then ctx.token = ""
+        assertEqual(trustDeliver(getItems(), ctx).code, 530)
+        assertEqual(GetGlobalAA().calls, ["GET https://media.example.com"])
+    end for
+end sub
+
+sub testAUsableAnswerIsNeverChecked()
+    r = trustDeliver(getItems(), deliveryFixture(deliveryReply(200, "application/json", "[]"), false, true))
+    assertEqual([r.text, GetGlobalAA().calls], ["[]", ["GET https://media.example.com"]])
 end sub
 
 sub testACandidateMustNameTheStoredServer()
@@ -110,11 +233,9 @@ sub testEveryRequestCarriesTheClientAndTheTokenOnlyOnceTrusted()
 end sub
 
 sub testOnlyASignedInServerWithAKeptCertificateIsLookedFor()
-    assertTrue(trustRediscovers("lost", pem(), "t0k"))
-    assertTrue(not trustRediscovers("", pem(), "t0k"), "an answer")
-    assertTrue(not trustRediscovers("bug", pem(), "t0k"), "a missing file")
-    assertTrue(not trustRediscovers("lost", "", "t0k"), "no certificate names it")
-    assertTrue(not trustRediscovers("lost", pem(), ""), "signed out")
+    assertTrue(trustRediscovers(pem(), "t0k"))
+    assertTrue(not trustRediscovers("", "t0k"), "no certificate names it")
+    assertTrue(not trustRediscovers(pem(), ""), "signed out")
 end sub
 
 ' Sign-in on first use keeps nothing until the server's key checks out.

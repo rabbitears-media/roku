@@ -144,14 +144,14 @@ function queueSubmit(submit as object, waitMs as integer) as object
     return result
 end function
 
-' A request that finds the server lost, as trustLost says, waits for
-' rediscovery and goes once more to where it was found.
+' The server's reply to a request, as trustDeliver judges it, finding the
+' server again when what answered is not the server. Only the server's
+' replies lock or sign out.
 function deliver(req as object) as object
-    since = m.global.rediscovered.gen
-    reply = attempt(req)
-    lost = trustLost(reply.code, m.global.trust)
-    if lost = "bug" then reportError("The server's certificate file is missing.", trustFile())
-    if trustRediscovers(lost, m.global.serverCert, m.global.token) and rediscover(since) then reply = attempt(req)
+    ctx = { base: m.global.server, since: m.global.rediscovered.gen, now: CreateObject("roDateTime").AsSeconds(), cert: m.global.serverCert, token: m.global.token, proofs: m.global.proofs, asked: false, attempt: attempt, health: healthProves, rediscover: rediscover }
+    reply = trustDeliver(req, ctx)
+    if ctx.asked then m.global.proofs = ctx.proofs
+    if reply.code = limitCode("noCertFile") then reportError("The server's certificate file is missing.", trustFile())
     ' The scene answers by showing Who's watching, from whichever view asked.
     if reply.code = 403 and apiLocked(apiResult(reply.code, reply.text)) then m.global.locked = true
     ' And by signing in again once the server forgets a device that had a token.
@@ -177,6 +177,11 @@ function rediscover(since as integer) as boolean
     end if
     m.global.unobserveFieldScoped("rediscovered")
     return found.found
+end function
+
+' Whether Health at base answers the server's id, asked without the token.
+function healthProves(base as string) as boolean
+    return trustSame(trustHealth(base, m.global.trust, limitWaitMs("discovered")), m.global.serverId)
 end function
 
 function attempt(req as object) as object

@@ -70,22 +70,65 @@ function trustKey(me as dynamic) as dynamic
     return { serverId: id, certificate: pem }
 end function
 
-' What a request's code says of the base asked in mode: "lost" when it is
-' out of reach (no such host -6, refused or no route -7, timed out -28)
-' or, asked with the pin, presents another certificate (-60) or none
-' (-35); "bug" for a missing certificate file (-77); "" for anything
-' else, every HTTP status among them.
-function trustLost(code as integer, mode as string) as string
-    if code = limitCode("noCertFile") then return "bug"
-    if code = limitCode("noHost") or code = limitCode("refused") or code = limitCode("timeout") then return "lost"
-    if mode = enumTrustModes().pin and (code = limitCode("caCert") or code = limitCode("handshake")) then return "lost"
-    return ""
+' Whether a reply with code and Content-Type kind is one the app can use,
+' every request asking for JSON: a 2xx whose type, when it names one, is
+' JSON. A proxy's or captive portal's page is not.
+function trustUsable(code as integer, kind as string) as boolean
+    if code < 200 or code > 299 then return false
+    if kind = "" then return true
+    media = kind
+    semi = Instr(1, kind, ";")
+    if semi > 0 then media = Left(kind, semi - 1)
+    return LCase(media.Trim()) = "application/json"
 end function
 
-' Whether a request trustLost found lost looks for the server: only one
-' signed in to a server whose certificate is kept, which names it.
-function trustRediscovers(lost as string, cert as string, token as string) as boolean
-    return lost = "lost" and cert <> "" and token <> ""
+' Whether a reply the app cannot use is checked against the server's
+' Health: only for one signed in to a server whose certificate is kept,
+' which names it. Before then every reply stands as it came.
+function trustRediscovers(cert as string, token as string) as boolean
+    return cert <> "" and token <> ""
+end function
+
+' The reply to req, which is the server's: one the app can use, or one at
+' an address whose Health answers the server's id. Any other reply means
+' the server is lost there; a search that finds it sends req again where
+' it was found, and one that finds nothing fails req as unanswered. A
+' write that got any answer is never sent again, as whatever answered may
+' have passed it on to the server. ctx: base, the address asked; since,
+' the searches run when req began; now, in seconds; cert and token; proofs,
+' the verdicts trustProved keeps, and asked, set once it changes them;
+' attempt(req), the reply at the address in use; health(base), whether
+' Health there answers the server's id; rediscover(since), whether a
+' search found the server.
+function trustDeliver(req as object, ctx as object) as object
+    sendTo = ctx.attempt
+    reply = sendTo(req)
+    if trustUsable(reply.code, reply.type) or not trustRediscovers(ctx.cert, ctx.token) then return reply
+    replied = reply.code > 0
+    if trustProved(ctx, replied) then return reply
+    lookFor = ctx.rediscover
+    if not lookFor(ctx.since) then return trustUnanswered(reply)
+    if replied and req.method <> "GET" then return trustUnanswered(reply)
+    return sendTo(req)
+end function
+
+' Whether Health at ctx.base answers the server's id. A verdict stands
+' limitSeconds("proof"), except that a call that got no answer at all asks
+' again after a proof, as the server may have left since.
+function trustProved(ctx as object, replied as boolean) as boolean
+    kept = ctx.proofs[ctx.base]
+    if kept <> invalid and ctx.now - kept.at < limitSeconds("proof") and (replied or not kept.proved) then return kept.proved
+    proveAt = ctx.health
+    proved = proveAt(ctx.base)
+    ctx.proofs[ctx.base] = { proved: proved, at: ctx.now }
+    ctx.asked = true
+    return proved
+end function
+
+' A reply that is not the server's, as no answer: a connection refused.
+function trustUnanswered(reply as object) as object
+    if reply.code <= 0 then return reply
+    return { code: limitCode("refused"), text: "", type: "", retryAfter: "" }
 end function
 
 ' Whether a sign-in at base in mode checks the server's key before
@@ -101,7 +144,7 @@ function trustKeepsUnchecked(mode as string) as boolean
     return mode <> enumTrustModes().first
 end function
 
-' Whether a health reply, asked with the pin, names the server id.
+' Whether a health reply names the server id.
 function trustSame(r as object, id as string) as boolean
     return id <> "" and r.ok and Type(r.data) = "roAssociativeArray" and serverString(r.data.serverId) = id
 end function
@@ -119,9 +162,9 @@ function trustPublic(hint as string, pinned as boolean) as boolean
     return LCase(Left(hint, 8)) = "https://" and not pinned
 end function
 
-' Whether a request that failed as lost, begun when rediscovery had run
-' gen times, starts a run now: none is running, and none ran since it
-' began, so a run that failed is not repeated by the requests it failed.
+' Whether a request that found the server lost, begun when rediscovery
+' had run gen times, starts a run now: none is running, and none ran since
+' it began, so a run that failed is not repeated by the requests it failed.
 function trustRuns(since as integer, gen as integer, running as boolean) as boolean
     return not running and since = gen
 end function

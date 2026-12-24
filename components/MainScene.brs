@@ -8,10 +8,11 @@ sub init()
     ' server is the base in use and trust how it is reached, as
     ' lib/trust.brs names the modes; hint is the base kept, which differs
     ' only while a public server is reached on this network. serverId and
-    ' serverCert are its key. An ApiTask that finds the server lost sets
-    ' rediscover to { since }, and the scene answers each search it runs on
-    ' rediscovered, { gen, found }.
-    m.global.addFields({ trust: enumTrustModes().stock, hint: "", serverId: "", serverCert: "" })
+    ' serverCert are its key. proofs is what ApiTasks keep of each base's
+    ' Health, as trustProved reads it. An ApiTask that finds the server
+    ' lost sets rediscover to { since }, and the scene answers each search
+    ' it runs on rediscovered, { gen, found }.
+    m.global.addFields({ trust: enumTrustModes().stock, hint: "", serverId: "", serverCert: "", proofs: {} })
     m.global.addField("rediscover", "assocarray", true)
     m.global.addField("rediscovered", "assocarray", true)
     m.global.rediscovered = { gen: 0, found: false }

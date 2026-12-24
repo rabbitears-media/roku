@@ -19,13 +19,19 @@ test("every token-carrying transfer is set up and headed for the server's mode",
   }
 });
 
-test("a lost server is looked for before the request answers, and asked again only where it was found", () => {
-  const deliver = body(read("../components/tasks/transport.brs"), "deliver");
-  const lost = deliver.search(/if trustRediscovers\(lost, m\.global\.serverCert, m\.global\.token\) and rediscover\(since\) then reply = attempt\(req\)/);
-  assert.ok(lost > 0, "rediscovery on a trigger");
-  assert.ok(lost < deliver.search(/return reply/), "before the answer, so before the queue says offline");
-  assert.ok(deliver.indexOf("since = m.global.rediscovered.gen") < deliver.indexOf("attempt(req)"), "since is taken before the request");
+test("every reply is judged by the server's Health before the request answers, and only the server's lock or sign out", () => {
+  const transport = read("../components/tasks/transport.brs");
+  const deliver = body(transport, "deliver");
+  const judged = deliver.indexOf("reply = trustDeliver(req, ctx)");
+  assert.ok(judged > 0, "trustDeliver judges the reply");
+  for (const wire of ["base: m.global.server", "since: m.global.rediscovered.gen", "cert: m.global.serverCert", "token: m.global.token", "proofs: m.global.proofs", "attempt: attempt", "health: healthProves", "rediscover: rediscover"]) {
+    assert.ok(deliver.indexOf(wire) >= 0 && deliver.indexOf(wire) < judged, wire);
+  }
+  assert.ok(deliver.indexOf("if ctx.asked then m.global.proofs = ctx.proofs") > judged, "a new verdict is shared with every later request");
+  assert.ok(judged < deliver.indexOf("m.global.locked = true") && judged < deliver.indexOf("m.global.signedOut = true"), "a proxy's 401 or 403 is no answer");
+  assert.match(body(transport, "healthProves"), /return trustSame\(trustHealth\(base, m\.global\.trust, limitWaitMs\("discovered"\)\), m\.global\.serverId\)/);
   const scene = read("../components/MainScene.brs");
+  assert.match(body(scene, "init"), /proofs: \{\}/);
   assert.match(body(scene, "onRediscover"), /if not trustRuns\(event\.getData\(\)\.since, m\.global\.rediscovered\.gen, m\.finding\) then return\s+m\.finding = true/);
   assert.ok(body(scene, "onFound").includes("m.finding = false"));
 });
