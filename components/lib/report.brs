@@ -12,8 +12,9 @@ function reportWorth(op as string, r as object) as boolean
     if r.status < 400 or r.status = 401 or r.status = 429 or apiLocked(r) then return false
     name = LCase(op)
     if { signin: true, createdevicelink: true, polldevicelink: true, reportclienterrors: true }.DoesExist(name) then return false
-    ' No watch state yet, Watch together ended, and a PIN missing, wrong or locked.
-    if { getwatchstate: 404, getwatchtogether: 404, unlockprofile: 403 }[name] = r.status then return false
+    ' No watch state yet, Watch together ended, a server older than 0.59.0
+    ' that lacks show progress, and a PIN missing, wrong or locked.
+    if { getwatchstate: 404, getwatchtogether: 404, getshowprogress: 404, unlockprofile: 403 }[name] = r.status then return false
     ' A session the server reaped after a long pause.
     if { reportplaybackposition: true, reportplaybackthroughput: true, reportplaybackevent: true, getplaybacksession: true, endplayback: true }.DoesExist(name) and r.status = 404 then return false
     return not (name = "startstationplayback" and r.code = enumErrors().offAir)
