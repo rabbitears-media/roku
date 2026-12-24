@@ -13,7 +13,8 @@ Ears server or is invited to one.
   rasterized the same way from `scripts/lucide-icons.json`, which pins the
   `lucide-static` version; add a name there to use `lucide-<name>.png`.
   `name:filled` draws its closed shapes solid as `lucide-<name>-filled.png`,
-  `:mirrored` flips it left to right, and `name@64` draws it 64 pixels
+  `:mirrored` flips it left to right, `:wedge-N` lays over its circle the
+  filled wedge a watch step of N leaves, and `name@64` draws it 64 pixels
   square instead of 52 (an icon at several sizes carries each in its file
   name). `make lint` fails on a `lucide-*.png` the list lacks, and on a
   listed icon nothing uses.

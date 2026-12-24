@@ -89,6 +89,20 @@ test("a mirrored icon is flipped about the middle", () => {
   assert.ok(!at(left, 15, 12), "the right half is clear");
 });
 
+test("a wedge fills what its step leaves of the ring, cleared clockwise from 12 o'clock", () => {
+  const { "lucide-circle-wedge-25": quarter, "lucide-circle-wedge-75": most } = draw("circle:wedge-25", "circle:wedge-75");
+  for (const icon of [quarter, most]) assert.ok(at(icon, 12, 2.2) && at(icon, 21.8, 12), "the ring is drawn");
+  assert.ok(!at(quarter, 15, 8), "a quarter watched clears the top right");
+  assert.ok(at(quarter, 15, 16) && at(quarter, 8, 16) && at(quarter, 8, 8), "and fills the rest");
+  assert.ok(at(most, 8, 8), "three quarters watched leaves the top left");
+  assert.ok(!at(most, 15, 8) && !at(most, 15, 16) && !at(most, 8, 16), "and clears the rest");
+});
+
+test("a wedge is 1 to 99, over an icon with a circle", () => {
+  for (const entry of ["circle:wedge-0", "circle:wedge-100"]) assert.throws(() => draw(entry), /a wedge is 1 to 99/, entry);
+  assert.throws(() => draw("square:wedge-50"), /a wedge needs a circle/);
+});
+
 test("an icon drawn at one size has a plain file name, and at several carries the size", () => {
   const one = draw("chevron-down@44", "play");
   assert.deepEqual([one["lucide-chevron-down"].w, one["lucide-play"].w], [44, 52]);

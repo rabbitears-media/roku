@@ -47,7 +47,10 @@ const encloses = (a, b) => a.x0 < b.x0 && a.y0 < b.y0 && a.x1 > b.x1 && a.y1 > b
 // holds another, as contrast's ring around its half disc. An open shape
 // starting inside a filled one is cut out of its fill, as square-check's tick.
 // Mirrored flips the icon about x=12.
-function lucideSvg(name, { filled = false, mirrored = false } = {}) {
+// Wedge lays over the icon's first circle a filled wedge of the share a watch
+// step of wedge leaves: the circle cleared clockwise from 12 o'clock through
+// wedge percent of a turn.
+function lucideSvg(name, { filled = false, mirrored = false, wedge } = {}) {
   const svg = readFileSync(require.resolve(`lucide-static/icons/${name}.svg`), "utf8");
   const [, open, inner] = /(<svg[^>]*>)([\s\S]*)<\/svg>/.exec(svg);
   let body = inner;
@@ -68,7 +71,19 @@ function lucideSvg(name, { filled = false, mirrored = false } = {}) {
     });
   }
   if (mirrored) body = `<g transform="translate(24 0) scale(-1 1)">${body}</g>`;
+  if (wedge !== undefined) body += wedgeOf(name, wedge, inner.match(SHAPE)?.find((el) => /^<circle\b/.test(el)));
   return `${open}${body}</svg>`.replaceAll("currentColor", "#ffffff");
+}
+
+const coord = (n) => String(Number(n.toFixed(3)));
+
+function wedgeOf(name, step, circle) {
+  if (!circle) throw new Error(`${name}: a wedge needs a circle to lie over`);
+  const attr = (n) => Number(new RegExp(`\\s${n}="([^"]*)"`).exec(circle)[1]);
+  const [cx, cy, r] = [attr("cx"), attr("cy"), attr("r")];
+  const a = (2 * Math.PI * step) / 100;
+  const large = step < 50 ? 1 : 0;
+  return `<path fill="currentColor" d="M${cx} ${cy} L${coord(cx + r * Math.sin(a))} ${coord(cy - r * Math.cos(a))} A${r} ${r} 0 ${large} 1 ${cx} ${cy - r} Z"/>`;
 }
 
 const out = process.argv[2];
