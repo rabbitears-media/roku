@@ -1,5 +1,12 @@
 [
   {
+    "date": "2026-12-24",
+    "changes": [
+      "A title's watched mark shows how much is watched: a dot until it is started, then a ring with a slice for what is left, in steps of 5%.",
+      "A details page's Watched button keeps the text color once the title is watched, as the Favorite star does when off."
+    ]
+  },
+  {
     "date": "2026-12-23",
     "changes": [
       "Preferences is now Settings, with its sections grouped and given icons.",
