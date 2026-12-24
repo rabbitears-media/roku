@@ -28,3 +28,13 @@ function focusFrom(rows as object, r as integer, c as integer, key as string) as
     end while
     return ""
 end function
+
+' ids laid out a grid's way, columns to a row, as focusMove takes them.
+function focusRows(ids as object, columns as integer) as object
+    rows = []
+    for i = 0 to ids.Count() - 1
+        if i mod columns = 0 then rows.Push([])
+        rows.Peek().Push(ids[i])
+    end for
+    return rows
+end function
