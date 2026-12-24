@@ -40,7 +40,7 @@ function decode(file) {
 function draw(...entries) {
   const dir = mkdtempSync(join(tmpdir(), "roku-lucide-draw-"));
   writeFileSync(join(dir, "list.json"), JSON.stringify({ version: "1.95.0", icons: entries }));
-  execFileSync("node", [join(root, "scripts/lucide.mjs"), join(dir, "out"), join(dir, "list.json")]);
+  execFileSync("node", [join(root, "scripts/lucide.mjs"), join(dir, "out"), join(dir, "list.json")], { stdio: "pipe" });
   return Object.fromEntries(readdirSync(join(dir, "out")).map((f) => [f.replace(/\.png$/, ""), decode(join(dir, "out", f))]));
 }
 // Whether the pixel at a point of the 24-unit grid is drawn.
