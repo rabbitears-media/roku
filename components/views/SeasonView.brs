@@ -33,8 +33,8 @@ sub draw()
     for each e in m.episodes
         ids.Push(e.id)
     end for
-    m.watchStatus = libraryChildrenStatus(ids, m.d.states)
-    m.allWatched = m.watchStatus = "WATCHED"
+    m.watchStep = libraryChildrenStep(librarySeasonProgress(m.d.progress, season.id), ids, m.d.states)
+    m.allWatched = m.watchStep = 100
     m.layout = controlsPlayRows(m.focus >= 0, libraryShuffles(m.episodes))
     m.leftHome = m.layout[0][0]
     row = []
@@ -52,7 +52,7 @@ sub draw()
         row.Push(m.controls.shuffle)
     end if
     m.favorite = m.d.favorite
-    row.Push(watchedControl(m.top, m.watchStatus, true))
+    row.Push(watchedControl(m.top, m.watchStep, true))
     row.Push(favoriteControl(m.top, true))
     m.controls.more = uiButton(m.top, "more", "", "s", 0, 0, true, "lucide-ellipsis.png")
     row.Push(m.controls.more)
@@ -82,7 +82,7 @@ sub draw()
         c.shortDescriptionLine1 = formatEpisodeIn(e, left)
         c.description = overviewOf(e)
         c.hdPosterUrl = uiArtUrl(e, "poster")
-        c.addFields({ itemId: e.id, watchStatus: libraryStateStatus(state) })
+        c.addFields({ itemId: e.id, watchStep: libraryStateStep(state) })
         done = libraryResumeFraction({ item: e, state: state, video: false })
         if done <> invalid then c.addFields({ progress: done })
     end for

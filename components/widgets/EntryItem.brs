@@ -1,7 +1,7 @@
 ' Content carries title, shortDescriptionLine1 (what the entry stands
 ' for), hdPosterUrl, and the added fields itemId, glyph (the kind its
-' placeholder shows), rowWidth and progress, as TileItem's, watchStatus, which
-' draws the watched dot, and current, true for the row a playlist or collection
+' placeholder shows), rowWidth and progress, as TileItem's, watchStep, which
+' draws the watched mark, and current, true for the row a playlist or collection
 ' plays next.
 sub draw()
     uiClear(m.top)
@@ -27,7 +27,7 @@ sub draw()
     line.width = w - 188
     line.maxLines = 1
     if isCurrent then uiImage(g, "lucide-play-filled.png", w - 112, 34, 28, 28, uiColor("accent"))
-    if c.watchStatus <> invalid then uiWatchMark(g, c.watchStatus, 0, 26, w - 12)
+    if c.watchStep <> invalid then uiWatchMark(g, c.watchStep, 0, 26, w - 12)
     m.ring = uiRing(g, 0, 0, w, 96)
     onFocus()
 end sub

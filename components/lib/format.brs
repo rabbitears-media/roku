@@ -504,3 +504,25 @@ function formatFormatLine(file as dynamic) as object
     if subs <> "" then out.Push({ icon: "lucide-captions.png", text: subs })
     return out
 end function
+
+' The icon of a watch step: the full dot at 0, the ring with a wedge of what
+' is left from 5 to 95, the empty ring at 100. A step off the grid of fives
+' takes the next one up.
+function formatWatchIcon(watchStep as integer) as string
+    icons = [
+        "lucide-circle-filled.png", "lucide-circle-wedge-5.png", "lucide-circle-wedge-10.png", "lucide-circle-wedge-15.png"
+        "lucide-circle-wedge-20.png", "lucide-circle-wedge-25.png", "lucide-circle-wedge-30.png", "lucide-circle-wedge-35.png"
+        "lucide-circle-wedge-40.png", "lucide-circle-wedge-45.png", "lucide-circle-wedge-50.png", "lucide-circle-wedge-55.png"
+        "lucide-circle-wedge-60.png", "lucide-circle-wedge-65.png", "lucide-circle-wedge-70.png", "lucide-circle-wedge-75.png"
+        "lucide-circle-wedge-80.png", "lucide-circle-wedge-85.png", "lucide-circle-wedge-90.png", "lucide-circle-wedge-95.png"
+        "lucide-circle-52.png"
+    ]
+    return icons[(watchStep + 4) \ 5]
+end function
+
+' The mark a tile or row draws for a watch step: none once watched, nor for
+' -1, which marks nothing.
+function formatWatchMark(watchStep as integer) as string
+    if watchStep < 0 or watchStep >= 100 then return ""
+    return formatWatchIcon(watchStep)
+end function

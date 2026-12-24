@@ -79,7 +79,7 @@ sub listingPlaylistTile(root as object, x as object)
         c.hdPosterUrl = uiArtUrl(x, "poster")
         colorId = x.artItemId
     end if
-    c.addFields({ itemId: colorId, artWidth: m.width, artHeight: m.artHeight, watchStatus: "", glyph: "playlist", shared: x.shared, smart: x.smart = true })
+    c.addFields({ itemId: colorId, artWidth: m.width, artHeight: m.artHeight, watchStep: -1, glyph: "playlist", shared: x.shared, smart: x.smart = true })
 end sub
 
 ' The options key on a tile opens its menu, and Play does what the menu's

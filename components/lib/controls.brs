@@ -398,7 +398,7 @@ function controlsShufflePlayables(playables as object, random as function) as ob
 end function
 
 ' The ids of the items a play order or a collection's movies hold, for the
-' watched status of the whole.
+' watch step of the whole from a server that sends none.
 function controlsRowItemIds(rows as object) as object
     ids = []
     for each r in rows
@@ -413,9 +413,10 @@ function controlsRowItemIds(rows as object) as object
     return ids
 end function
 
-' What the Watched dot of a container reads: the status of its rows.
-function controlsRowsStatus(rows as object, states as object) as string
-    return libraryChildrenStatus(controlsRowItemIds(rows), states)
+' The step of a playlist or collection, holder, whose play order or movies
+' are rows, as libraryChildrenStep has it.
+function controlsRowsStep(holder as dynamic, rows as object, states as object) as integer
+    return libraryChildrenStep(holder, controlsRowItemIds(rows), states)
 end function
 
 ' Where id sits among ids, from 0; invalid for none.

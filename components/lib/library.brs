@@ -432,33 +432,87 @@ function libraryChannelStatus(channel as object) as string
     return watchStatus(channel.videoCount, channel.videoCount - channel.unwatchedCount, false)
 end function
 
-' A title tile's status; "" for a kind with none and a show whose progress
-' is unknown.
-function libraryStatus(item as object, states as object, progress as object) as string
-    if item.kind = enumKinds().show
-        p = progress[item.id.ToStr()]
-        if p = invalid then return ""
-        return watchStatus(p.episodes, p.episodes - p.unwatched, p.inProgress)
-    end if
-    if item.kind <> enumKinds().movie and item.kind <> enumKinds().episode then return ""
-    return libraryStateStatus(states[item.id.ToStr()])
+' Watch steps, the spec's WatchStep: 0 unwatched, 5 to 95 partly watched,
+' 100 watched, and -1 for no mark. A server older than 0.59.0 sends no
+' watchStep; each step then falls back to the status above, as
+' libraryStatusStep maps it.
+
+' The step a server older than 0.59.0 stands for by status: 0, 50 or 100,
+' and -1 for "".
+function libraryStatusStep(status as string) as integer
+    if status = "UNWATCHED" then return 0
+    if status = "PARTIAL" then return 50
+    if status = "WATCHED" then return 100
+    return -1
 end function
 
-' The details button that marks an item watched or unwatched: an amber dot
-' alone, full, half or an empty ring by status.
-function watchedButton(status as string) as object
-    icon = "lucide-circle-filled.png"
-    if status = "PARTIAL" then icon = "lucide-contrast-filled-mirrored.png"
-    if status = "WATCHED" then icon = "lucide-circle-52.png"
-    return { text: "", kind: "a", icon: icon }
+' A movie, episode or video's step from its watch state, or a YouTube video
+' itself; 0 for no state.
+function libraryStateStep(state as dynamic) as integer
+    if state <> invalid and state.watchStep <> invalid then return state.watchStep
+    return libraryStatusStep(libraryStateStatus(state))
 end function
 
-' The amber dot a button draws for a status: full while unwatched, half
-' while partly watched, "" once watched or unknown.
-function libraryMarkIcon(status as string) as string
-    if status = "UNWATCHED" then return "lucide-circle-filled.png"
-    if status = "PARTIAL" then return "lucide-contrast-filled-mirrored.png"
-    return ""
+' A container's step: holder's, a ShowProgress, SeasonProgress, Playlist or
+' Collection, else, from a server that sends none, the status of the titles
+' ids by their states, which are counted only then.
+function libraryChildrenStep(holder as dynamic, ids as object, states as object) as integer
+    if holder <> invalid and holder.watchStep <> invalid then return holder.watchStep
+    return libraryStatusStep(libraryChildrenStatus(ids, states))
+end function
+
+' A show's step from its ShowProgress; -1 for a show the progress lacks.
+function libraryShowStep(p as dynamic) as integer
+    if p = invalid then return -1
+    if p.watchStep <> invalid then return p.watchStep
+    return libraryStatusStep(watchStatus(p.episodes, p.episodes - p.unwatched, p.inProgress))
+end function
+
+' A collection's step; -1 while its counts are unknown.
+function libraryCollectionStep(c as object) as integer
+    if c.watchStep <> invalid then return c.watchStep
+    return libraryStatusStep(libraryCollectionStatus(c))
+end function
+
+function libraryChannelStep(channel as object) as integer
+    if channel.watchStep <> invalid then return channel.watchStep
+    return libraryStatusStep(libraryChannelStatus(channel))
+end function
+
+' A title tile's step; -1 for a kind with none and a show whose progress is
+' unknown.
+function libraryTileStep(item as object, states as object, progress as object) as integer
+    if item.kind = enumKinds().show then return libraryShowStep(progress[item.id.ToStr()])
+    if item.kind <> enumKinds().movie and item.kind <> enumKinds().episode then return -1
+    return libraryStateStep(states[item.id.ToStr()])
+end function
+
+' A playlist entry's step: its own, else, from a server older than 0.59.0,
+' a movie or episode's by its state in states and a video's by itself; -1
+' for a container's and a song's.
+function libraryEntryStep(e as object, states as object) as integer
+    if e.watchStep <> invalid then return e.watchStep
+    if e.video <> invalid then return libraryStateStep(e.video)
+    if e.item <> invalid and (e.kind = enumKinds().movie or e.kind = enumKinds().episode) then return libraryStateStep(states[e.itemId.ToStr()])
+    return -1
+end function
+
+' The SeasonProgress of seasonId in progress, a ShowProgress from
+' getShowProgress; invalid for none, as from a server older than 0.59.0.
+function librarySeasonProgress(progress as dynamic, seasonId as string) as dynamic
+    if progress = invalid or progress.seasonProgress = invalid then return invalid
+    for each s in progress.seasonProgress
+        if s.seasonId = seasonId then return s
+    end for
+    return invalid
+end function
+
+' The details button that marks an item watched or unwatched: its step's
+' icon alone, amber until watched, then the ring in the plain foreground.
+function watchedButton(watchStep as integer) as object
+    kind = "a"
+    if watchStep >= 100 then kind = "s"
+    return { text: "", kind: kind, icon: formatWatchIcon(watchStep) }
 end function
 
 ' What a browse tab of kind shows in place of an empty view's tiles, with

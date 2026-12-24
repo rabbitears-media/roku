@@ -209,14 +209,14 @@ sub addTiles(root as object, rows as object)
         return
     end if
     for each x in rows
-        t = { title: x.title, caption: "", artId: x.id, watchStatus: "" }
+        t = { title: x.title, caption: "", artId: x.id, watchStep: -1 }
         if m.view = "albums" or m.view = "songs" then t.caption = x.artistName
         if m.view = "songs" then t.artId = x.albumId
-        if m.view = "artists" then t = { title: x.name, caption: formatCountOf(x.albumCount, "album"), artId: x.id, watchStatus: "" }
+        if m.view = "artists" then t = { title: x.name, caption: formatCountOf(x.albumCount, "album"), artId: x.id, watchStep: -1 }
         if m.view = "channels" then t.caption = formatChannelCaption(x)
         if m.view = "videos"
             t.caption = formatVideoSubline(x, today, true)
-            t.watchStatus = libraryStateStatus(x)
+            t.watchStep = libraryStateStep(x)
         end if
         c = root.CreateChild("ContentNode")
         c.title = t.title
@@ -227,7 +227,7 @@ sub addTiles(root as object, rows as object)
             c.hdPosterUrl = uiArtUrl(x, "poster")
             colorId = t.artId
         end if
-        c.addFields({ itemId: colorId, artWidth: m.width, artHeight: m.artHeight, watchStatus: t.watchStatus, glyph: m.view, round: shapeOf(m.view) = "round" })
+        c.addFields({ itemId: colorId, artWidth: m.width, artHeight: m.artHeight, watchStep: t.watchStep, glyph: m.view, round: shapeOf(m.view) = "round" })
         if m.view = "videos"
             done = libraryResumeFraction({ item: x, state: x, video: true })
             if done <> invalid then c.addFields({ progress: done })

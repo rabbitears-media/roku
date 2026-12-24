@@ -326,13 +326,10 @@ function uiServerArt(path as string) as string
     return apiJoin(m.global.server, path)
 end function
 
-' The watch status mark in the top right corner of art w wide at x, y: an
-' amber dot, full for UNWATCHED and half for PARTIAL; none for WATCHED or
-' a status of "".
-sub uiWatchMark(parent as object, status as string, x as integer, y as integer, w as integer)
-    icon = ""
-    if status = "UNWATCHED" then icon = "lucide-circle-filled.png"
-    if status = "PARTIAL" then icon = "lucide-contrast-filled-mirrored.png"
+' The watch step's mark in the top right corner of art w wide at x, y, in
+' amber, as formatWatchMark has it.
+sub uiWatchMark(parent as object, watchStep as integer, x as integer, y as integer, w as integer)
+    icon = formatWatchMark(watchStep)
     if icon <> "" then uiImage(parent, icon, x + w - 36, y + 10, 26, 26, uiColor("accent"))
 end sub
 

@@ -373,3 +373,19 @@ sub testATabIsNamedForItsLibraryKind()
     end for
     assertEqual(names, ["Home", "TV", "Movies", "Music", "YouTube", "Search"])
 end sub
+
+sub testAWatchStepsIconIsTheDotAWedgeOfWhatIsLeftOrTheRing()
+    assertEqual(formatWatchIcon(0), "lucide-circle-filled.png", "unwatched")
+    assertEqual(formatWatchIcon(5), "lucide-circle-wedge-5.png")
+    assertEqual(formatWatchIcon(50), "lucide-circle-wedge-50.png")
+    assertEqual(formatWatchIcon(95), "lucide-circle-wedge-95.png")
+    assertEqual(formatWatchIcon(100), "lucide-circle-52.png", "watched")
+    assertEqual(formatWatchIcon(7), "lucide-circle-wedge-10.png", "off the grid of fives: the next one up")
+end sub
+
+sub testATileMarksAStepUntilWatched()
+    assertEqual(formatWatchMark(0), "lucide-circle-filled.png")
+    assertEqual(formatWatchMark(35), "lucide-circle-wedge-35.png")
+    assertEqual(formatWatchMark(100), "", "watched: no mark")
+    assertEqual(formatWatchMark(-1), "", "no step")
+end sub

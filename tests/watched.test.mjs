@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { brsValues } from "./brs-eval.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
 const body = (source, name) => new RegExp(`^(?:sub|function) ${name}\\(.*?^end (?:sub|function)`, "ms").exec(source)?.[0] ?? "";
@@ -33,11 +34,14 @@ test("the watched controls are icon-only dots, never text or a check", () => {
     assert.match(readFileSync(join(root, `components/views/${view}.brs`), "utf8"), /watchedControl\(/, view);
 });
 
-test("the dot images the marks and the watched button name are drawn", () => {
+test("every watch step's icon is drawn", () => {
   const out = mkdtempSync(join(tmpdir(), "images-"));
   const run = spawnSync("node", [join(root, "scripts/lucide.mjs"), out], { encoding: "utf8" });
   assert.equal(run.status, 0, run.stderr);
-  for (const name of ["circle-filled", "contrast-filled-mirrored", "circle-52"]) assert.ok(existsSync(join(out, `lucide-${name}.png`)), name);
+  const steps = Array.from({ length: 21 }, (_, i) => i * 5);
+  const icons = brsValues(Object.fromEntries(steps.map((s) => [`s${s}`, `formatWatchIcon(${s})`])));
+  assert.equal(new Set(Object.values(icons)).size, 21, "a distinct icon for each step");
+  for (const [step, name] of Object.entries(icons)) assert.ok(existsSync(join(out, name)), `${step}: ${name}`);
 });
 
 const together = readFileSync(join(root, "components/common/together.brs"), "utf8");

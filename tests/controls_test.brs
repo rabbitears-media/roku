@@ -310,7 +310,8 @@ sub testAContainersRowsNameTheirItemsWhateverTheyAre()
     rows = [{ item: { id: 1 } }, { video: { id: 2 } }, { id: 3 }, { song: { id: 4 } }]
     assertEqual(controlsRowItemIds(rows), [1, 2, 3], "a song is no watched item")
     states = { "1": { watched: true, positionMs: 0 } }
-    assertEqual(controlsRowsStatus([{ item: { id: 1 } }], states), "WATCHED")
+    assertEqual(controlsRowsStep(invalid, [{ item: { id: 1 } }, { id: 2 }], states), 50, "an older server: counted over the rows")
+    assertEqual(controlsRowsStep({ watchStep: 30 }, [{ item: { id: 1 } }], states), 30, "the holder's step")
 end sub
 
 sub testAnUpNextCardNamesWhereTheNextRowSits()

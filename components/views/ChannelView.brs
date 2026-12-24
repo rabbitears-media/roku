@@ -65,8 +65,8 @@ sub onChannel(event as object)
         m.controls.shuffle = uiButton(m.page, "shuffle", "", "s", 0, 0, false, "lucide-shuffle.png")
         row.Push(m.controls.shuffle)
     end if
-    overall = libraryChannelStatus(c)
-    m.allWatched = overall = "WATCHED"
+    overall = libraryChannelStep(c)
+    m.allWatched = overall = 100
     row.Push(watchedControl(m.page, overall))
     row.Push(favoriteControl(m.page))
     m.controls.more = uiButton(m.page, "more", "", "s", 0, 0, false, "lucide-ellipsis.png")
@@ -114,9 +114,9 @@ sub addTiles(root as object, videos as object)
         t = root.CreateChild("ContentNode")
         t.title = v.title
         t.shortDescriptionLine1 = formatVideoSubline(v, today, false)
-        tileStatus = libraryStateStatus(v)
+        tileStep = libraryStateStep(v)
         t.hdPosterUrl = uiArtUrl(v, "poster")
-        t.addFields({ itemId: v.id, artWidth: m.tileWidth, artHeight: m.tileHeight, watchStatus: tileStatus, glyph: "video" })
+        t.addFields({ itemId: v.id, artWidth: m.tileWidth, artHeight: m.tileHeight, watchStep: tileStep, glyph: "video" })
         done = libraryResumeFraction({ item: v, state: v, video: true })
         if done <> invalid then t.addFields({ progress: done })
     end for

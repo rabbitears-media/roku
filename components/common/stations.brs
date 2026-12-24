@@ -18,7 +18,7 @@ function stationTile(s as object, w as integer, h as integer, homeRow = false as
         c.hdPosterUrl = uiServerArt(art.path)
         colorId = art.id
     end if
-    c.addFields({ itemId: colorId, artWidth: w, artHeight: h, watchStatus: "", plain: c.hdPosterUrl = "", glyph: s.kind, smart: s.smart = true })
+    c.addFields({ itemId: colorId, artWidth: w, artHeight: h, watchStep: -1, plain: c.hdPosterUrl = "", glyph: s.kind, smart: s.smart = true })
     ' Home's On now plays when selected, and shows how far through the program it is.
     if homeRow
         c.addFields({ plays: true })

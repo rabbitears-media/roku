@@ -160,7 +160,7 @@ sub drawMovie(item as object)
     row = [m.controls.play]
     m.layout = [["play"]]
     ' In a Watch together, Play plays for every member from where it stands.
-    after = [watchedControl(m.top, libraryStateStatus(m.d.state)), favoriteControl(m.top)]
+    after = [watchedControl(m.top, libraryStateStep(m.d.state)), favoriteControl(m.top)]
     more = itemMenuPage(item, enumKinds().movie, resumes and not togetherMine(), item)
     more.dismiss = libraryInProgress(m.d.state)
     more.play = { to: "player", item: item }
@@ -202,7 +202,7 @@ function relatedRows(y as integer) as integer
             c.title = itemTitle(item)
             c.shortDescriptionLine1 = libraryCaption(item, {})
             c.hdPosterUrl = uiArtUrl(item, "poster")
-            c.addFields({ itemId: item.id, artWidth: 160, artHeight: 240, watchStatus: libraryStatus(item, m.d.states, {}), glyph: "movie" })
+            c.addFields({ itemId: item.id, artWidth: 160, artHeight: 240, watchStep: libraryTileStep(item, m.d.states, {}), glyph: "movie" })
             done = libraryResumeFraction({ item: item, state: m.d.states[item.id.ToStr()], video: false })
             if done <> invalid then c.addFields({ progress: done })
         end for
@@ -256,7 +256,7 @@ function collectionsRow(item as object, x as integer, y as integer) as integer
     ids = []
     for i = 0 to item.collections.Count() - 1
         id = "col" + i.ToStr()
-        icon = libraryMarkIcon(libraryCollectionStatus(item.collections[i]))
+        icon = formatWatchMark(libraryCollectionStep(item.collections[i]))
         m.controls[id] = uiButton(m.top, id, item.collections[i].name, "s", 0, 0, true, icon)
         row.Push(m.controls[id])
         ids.Push(id)
@@ -280,8 +280,8 @@ sub drawShow(item as object)
     for each e in all
         ids.Push(e.id)
     end for
-    overall = libraryChildrenStatus(ids, m.d.states)
-    m.allWatched = overall = "WATCHED"
+    overall = libraryChildrenStep(m.d.progress, ids, m.d.states)
+    m.allWatched = overall = 100
     target = controlsPlayTarget(all, m.d.states)
     m.playEpisode = invalid
     row = []
@@ -315,7 +315,7 @@ sub drawShow(item as object)
         for each e in m.d.episodes[s.id.ToStr()]
             ids.Push(e.id)
         end for
-        uiWatchMark(g, libraryChildrenStatus(ids, m.d.states), 0, 0, 170)
+        uiWatchMark(g, libraryChildrenStep(librarySeasonProgress(m.d.progress, s.id), ids, m.d.states), 0, 0, 170)
         g.removeChild(m.rings[id])
         g.appendChild(m.rings[id])
         uiLabel(m.top, itemTitle(s), 26, true, "text", sx, y + 317).width = 170
@@ -352,7 +352,7 @@ sub drawEpisode(item as object)
     m.controls.play = uiButton(m.top, "play", label, "p", 0, 0, false, "lucide-play-filled.png")
     row = [m.controls.play]
     m.layout[0] = ["play"]
-    after = [watchedControl(m.top, libraryStateStatus(state)), favoriteControl(m.top)]
+    after = [watchedControl(m.top, libraryStateStep(state)), favoriteControl(m.top)]
     more = itemMenuPage(item, enumKinds().episode, resumes, m.d.show)
     more.dismiss = libraryInProgress(state)
     more.show = { id: m.d.show.id, kind: enumKinds().show }
@@ -440,7 +440,7 @@ sub onSelect(id as string)
         if item.kind = enumKinds().show
             markAll(m.d.item, not m.allWatched)
         else
-            markWatched(item, libraryStateStatus(m.d.state) <> "WATCHED")
+            markWatched(item, libraryStateStep(m.d.state) < 100)
         end if
     else if id = "audio"
         openAudio()

@@ -268,7 +268,7 @@ sub fill()
         c.title = itemTitle(item)
         c.shortDescriptionLine1 = libraryCaption(item, m.data.progress)
         c.hdPosterUrl = uiArtUrl(item, "poster")
-        c.addFields({ itemId: item.id, artWidth: m.width, artHeight: h, watchStatus: libraryStatus(item, m.data.states, m.data.progress), glyph: item.kind })
+        c.addFields({ itemId: item.id, artWidth: m.width, artHeight: h, watchStep: libraryTileStep(item, m.data.states, m.data.progress), glyph: item.kind })
         done = libraryResumeFraction({ item: item, state: m.data.states[item.id.ToStr()], video: false })
         if done <> invalid then c.addFields({ progress: done })
     end for
@@ -311,7 +311,7 @@ sub addTiles(root as object, rows as object)
             c.title = x.name
             c.shortDescriptionLine1 = collectionCaption(x)
             c.hdPosterUrl = uiArtUrl(x, "poster")
-            c.addFields({ itemId: x.id, artWidth: m.width, artHeight: m.artHeight, watchStatus: libraryCollectionStatus(x), glyph: "collection" })
+            c.addFields({ itemId: x.id, artWidth: m.width, artHeight: m.artHeight, watchStep: libraryCollectionStep(x), glyph: "collection" })
         end if
     end for
 end sub

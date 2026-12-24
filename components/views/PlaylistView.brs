@@ -41,6 +41,7 @@ sub onContainer(event as object)
     m.progress = r.data.progress
     m.favorite = r.data.favorite
     m.states = r.data.states
+    m.holder = r.data.holder
     if m.list <> invalid
         refresh()
         return
@@ -63,8 +64,10 @@ sub refresh()
         m.span.text = m.place.span
     end if
     if m.controls.watched <> invalid
-        m.controls.watched.icon = watchedButton(controlsRowsStatus(m.rows, m.states)).icon
-        m.controls.watched.text = ""
+        b = watchedButton(controlsRowsStep(m.holder, m.rows, m.states))
+        m.controls.watched.kind = b.kind
+        m.controls.watched.icon = b.icon
+        m.controls.watched.text = b.text
     end if
     at = m.list.itemFocused
     root = CreateObject("roSGNode", "ContentNode")
@@ -107,7 +110,7 @@ sub onEntries(event as object)
     buttons = [m.controls.play, m.controls.shuffle]
     ids = ["play", "shuffle"]
     if not m.music
-        buttons.Push(watchedControl(m.top, controlsRowsStatus(m.rows, m.states), true))
+        buttons.Push(watchedControl(m.top, controlsRowsStep(m.holder, m.rows, m.states), true))
         ids.Push("watched")
     end if
     buttons.Push(favoriteControl(m.top, true))
@@ -152,17 +155,13 @@ sub addRows(root as object, entries as object)
         if e.song <> invalid then glyph = "album"
         if e.video <> invalid then glyph = "video"
         if e.channel <> invalid then glyph = "channel"
-        status = ""
         ' A container's row plays its play order, whose first title the entry does not name.
         if e.item <> invalid and (e.kind = enumKinds().movie or e.kind = enumKinds().episode)
             done = libraryResumeFraction({ item: e.item, state: m.states[e.itemId.ToStr()], video: false })
             if done <> invalid then c.addFields({ progress: done })
-            status = libraryStateStatus(m.states[e.itemId.ToStr()])
-        else if e.video <> invalid
-            status = libraryStateStatus(e.video)
         end if
         current = controlsProgressOpen(m.progress) and m.progress.entryId = e.id
-        c.addFields({ itemId: artId, rowWidth: 1128, glyph: glyph, watchStatus: status, current: current })
+        c.addFields({ itemId: artId, rowWidth: 1128, glyph: glyph, watchStep: libraryEntryStep(e, m.states), current: current })
     end for
 end sub
 
@@ -247,7 +246,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     else if key = "OK" and m.current = "favorite"
         favoriteToggle(enumKinds().playlist, m.top.params.list.id)
     else if key = "OK" and m.current = "watched"
-        netLoad("markAll", { profileId: m.global.profileId, itemIds: [m.top.params.list.id], watched: controlsRowsStatus(m.rows, m.states) <> "WATCHED" }, "onMarked")
+        netLoad("markAll", { profileId: m.global.profileId, itemIds: [m.top.params.list.id], watched: controlsRowsStep(m.holder, m.rows, m.states) < 100 }, "onMarked")
     else if key = "OK" and m.current = "more"
         itemMenu(moreTarget())
     else

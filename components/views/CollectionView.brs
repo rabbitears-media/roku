@@ -34,6 +34,7 @@ sub onContainer(event as object)
     m.states = r.data.states
     m.progress = r.data.progress
     m.favorite = r.data.favorite
+    m.holder = r.data.holder
     if m.controls.movies <> invalid
         refresh()
         return
@@ -65,7 +66,7 @@ sub draw()
         buttons.Push(m.controls.shuffle)
         ids.Push("shuffle")
     end if
-    buttons.Push(watchedControl(m.top, controlsRowsStatus(m.movies, m.states), true))
+    buttons.Push(watchedControl(m.top, controlsRowsStep(m.holder, m.movies, m.states), true))
     buttons.Push(favoriteControl(m.top, true))
     m.controls.more = uiButton(m.top, "more", "", "s", 0, 0, true, "lucide-ellipsis.png")
     buttons.Push(m.controls.more)
@@ -87,7 +88,7 @@ sub draw()
     if m.top.isInFocusChain() then uiFocus(m.current)
 end sub
 
-' What Play starts, and the rows and the watched dot as the place has them.
+' What Play starts, and the rows and the watched mark as the place has them.
 sub refresh()
     m.place = controlsContainerPlay(m.progress, m.movies)
     if m.place <> invalid and m.controls.play <> invalid
@@ -95,8 +96,10 @@ sub refresh()
         m.span.text = m.place.span
     end if
     if m.controls.watched <> invalid
-        m.controls.watched.icon = watchedButton(controlsRowsStatus(m.movies, m.states)).icon
-        m.controls.watched.text = ""
+        b = watchedButton(controlsRowsStep(m.holder, m.movies, m.states))
+        m.controls.watched.kind = b.kind
+        m.controls.watched.icon = b.icon
+        m.controls.watched.text = b.text
     end if
     list = m.controls.movies
     at = list.itemFocused
@@ -115,7 +118,7 @@ sub addRows(root as object, movies as object)
         n.hdPosterUrl = uiArtUrl(item, "poster")
         state = m.states[item.id.ToStr()]
         current = m.place <> invalid and m.place.resuming and m.place.index = i
-        n.addFields({ itemId: item.id, rowWidth: 1128, glyph: "movie", watchStatus: libraryStateStatus(state), current: current })
+        n.addFields({ itemId: item.id, rowWidth: 1128, glyph: "movie", watchStep: libraryStateStep(state), current: current })
         done = libraryResumeFraction({ item: item, state: state, video: false })
         if done <> invalid then n.addFields({ progress: done })
     end for
@@ -171,7 +174,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
         return true
     end if
     if key = "OK" and m.current = "watched"
-        netLoad("markAll", { profileId: m.global.profileId, itemIds: [m.top.params.collection.id], watched: controlsRowsStatus(m.movies, m.states) <> "WATCHED" }, "onMarked")
+        netLoad("markAll", { profileId: m.global.profileId, itemIds: [m.top.params.collection.id], watched: controlsRowsStep(m.holder, m.movies, m.states) < 100 }, "onMarked")
         return true
     end if
     if key = "OK" and m.current = "more"

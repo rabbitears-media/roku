@@ -507,11 +507,12 @@ sub testEditionLabelReadsNameRuntimeAndCopies()
     assertEqual(libraryEditionLabel({ name: "Theatrical", copies: [] }), "Theatrical")
 end sub
 
-sub testACollectionButtonDrawsItsDotUntilWatched()
-    assertEqual(libraryMarkIcon(libraryCollectionStatus({ movieCount: 3, unwatchedCount: 3 })), "lucide-circle-filled.png")
-    assertEqual(libraryMarkIcon(libraryCollectionStatus({ movieCount: 3, unwatchedCount: 1 })), "lucide-contrast-filled-mirrored.png")
-    assertEqual(libraryMarkIcon(libraryCollectionStatus({ movieCount: 3, unwatchedCount: 0 })), "", "watched")
-    assertEqual(libraryMarkIcon(libraryCollectionStatus({ movieCount: 3 })), "", "counts unknown")
+sub testCollectionStepIsTheServersElseFromItsCounts()
+    assertEqual(libraryCollectionStep({ movieCount: 3, unwatchedCount: 3, inProgress: false, watchStep: 15 }), 15, "the server's step over the counts")
+    assertEqual(libraryCollectionStep({ movieCount: 3, unwatchedCount: 3, inProgress: false }), 0, "an older server: unwatched")
+    assertEqual(libraryCollectionStep({ movieCount: 3, unwatchedCount: 1, inProgress: false }), 50, "an older server: partly")
+    assertEqual(libraryCollectionStep({ movieCount: 3, unwatchedCount: 0, inProgress: false }), 100, "an older server: watched")
+    assertEqual(libraryCollectionStep({ movieCount: 3 }), -1, "counts unknown")
 end sub
 
 sub testEditionFileIsItsFirstCopyElseTheItemsFirst()
@@ -874,23 +875,24 @@ sub testStatusOfStatesAndChildren()
     assertEqual(libraryChildrenStatus([], states), "WATCHED")
 end sub
 
-sub testTileStatusIsTheTitlesOrTheShowsProgress()
-    states = { "1": { watched: true, positionMs: 0 }, "6": { watched: false, positionMs: 70 } }
+sub testTileStepIsTheTitlesOrTheShowsProgress()
+    states = { "1": { watched: true, positionMs: 0, watchStep: 100 }, "6": { watched: false, positionMs: 70, watchStep: 5 }, "10": { watched: false, positionMs: 70 } }
     progress = {
-        "3": { showId: 3, episodes: 8, unwatched: 8, inProgress: false }
-        "4": { showId: 4, episodes: 8, unwatched: 0, inProgress: false }
-        "5": { showId: 5, episodes: 8, unwatched: 5, inProgress: false }
+        "3": { showId: 3, episodes: 8, unwatched: 8, inProgress: false, watchStep: 0 }
+        "4": { showId: 4, episodes: 8, unwatched: 0, inProgress: false, watchStep: 100 }
+        "5": { showId: 5, episodes: 8, unwatched: 5, inProgress: false, watchStep: 40 }
         "7": { showId: 7, episodes: 8, unwatched: 8, inProgress: true }
     }
-    assertEqual(libraryStatus({ id: 1, kind: "movie" }, states, progress), "WATCHED")
-    assertEqual(libraryStatus({ id: 2, kind: "movie" }, states, progress), "UNWATCHED", "never played")
-    assertEqual(libraryStatus({ id: 6, kind: "episode" }, states, progress), "PARTIAL")
-    assertEqual(libraryStatus({ id: 3, kind: "show" }, states, progress), "UNWATCHED")
-    assertEqual(libraryStatus({ id: 4, kind: "show" }, states, progress), "WATCHED")
-    assertEqual(libraryStatus({ id: 5, kind: "show" }, states, progress), "PARTIAL")
-    assertEqual(libraryStatus({ id: 7, kind: "show" }, states, progress), "PARTIAL", "an episode in progress, none watched")
-    assertEqual(libraryStatus({ id: 8, kind: "show" }, states, progress), "", "no progress to read")
-    assertEqual(libraryStatus({ id: 9, kind: "playlist" }, states, progress), "", "no watch status")
+    assertEqual(libraryTileStep({ id: 1, kind: "movie" }, states, progress), 100)
+    assertEqual(libraryTileStep({ id: 2, kind: "movie" }, states, progress), 0, "never played")
+    assertEqual(libraryTileStep({ id: 6, kind: "episode" }, states, progress), 5)
+    assertEqual(libraryTileStep({ id: 10, kind: "episode" }, states, progress), 50, "a state from an older server")
+    assertEqual(libraryTileStep({ id: 3, kind: "show" }, states, progress), 0)
+    assertEqual(libraryTileStep({ id: 4, kind: "show" }, states, progress), 100)
+    assertEqual(libraryTileStep({ id: 5, kind: "show" }, states, progress), 40)
+    assertEqual(libraryTileStep({ id: 7, kind: "show" }, states, progress), 50, "progress from an older server, an episode in progress")
+    assertEqual(libraryTileStep({ id: 8, kind: "show" }, states, progress), -1, "no progress to read")
+    assertEqual(libraryTileStep({ id: 9, kind: "playlist" }, states, progress), -1, "no watch step")
 end sub
 
 sub testChannelStatusFromItsCounts()
@@ -899,10 +901,58 @@ sub testChannelStatusFromItsCounts()
     assertEqual(libraryChannelStatus({ videoCount: 10, unwatchedCount: 0 }), "WATCHED")
 end sub
 
-sub testWatchedButtonIsAnAmberDotAlone()
-    assertEqual(watchedButton("UNWATCHED"), { text: "", kind: "a", icon: "lucide-circle-filled.png" })
-    assertEqual(watchedButton("PARTIAL"), { text: "", kind: "a", icon: "lucide-contrast-filled-mirrored.png" })
-    assertEqual(watchedButton("WATCHED"), { text: "", kind: "a", icon: "lucide-circle-52.png" })
+sub testChannelStepIsTheServersElseFromItsCounts()
+    assertEqual(libraryChannelStep({ videoCount: 10, unwatchedCount: 10, watchStep: 0 }), 0)
+    assertEqual(libraryChannelStep({ videoCount: 10, unwatchedCount: 3, watchStep: 70 }), 70)
+    assertEqual(libraryChannelStep({ videoCount: 10, unwatchedCount: 3 }), 50, "an older server")
+    assertEqual(libraryChannelStep({ videoCount: 10, unwatchedCount: 0 }), 100, "an older server")
+end sub
+
+sub testWatchedButtonIsTheStepsIconAloneAmberUntilWatched()
+    assertEqual(watchedButton(0), { text: "", kind: "a", icon: "lucide-circle-filled.png" })
+    assertEqual(watchedButton(45), { text: "", kind: "a", icon: "lucide-circle-wedge-45.png" })
+    assertEqual(watchedButton(95), { text: "", kind: "a", icon: "lucide-circle-wedge-95.png" })
+    assertEqual(watchedButton(100), { text: "", kind: "s", icon: "lucide-circle-52.png" }, "the ring in the plain foreground, as an unstarred star")
+end sub
+
+sub testAStatusStandsForStepsZeroFiftyAndAHundred()
+    assertEqual(libraryStatusStep("UNWATCHED"), 0)
+    assertEqual(libraryStatusStep("PARTIAL"), 50)
+    assertEqual(libraryStatusStep("WATCHED"), 100)
+    assertEqual(libraryStatusStep(""), -1, "no status, no mark")
+end sub
+
+sub testStateStepIsTheServersElseFromTheState()
+    assertEqual(libraryStateStep(invalid), 0, "no state")
+    assertEqual(libraryStateStep({ watched: false, positionMs: 900, watchStep: 35 }), 35, "the server's step over the state")
+    assertEqual(libraryStateStep({ watched: false, positionMs: 0, watchStep: 0 }), 0)
+    assertEqual(libraryStateStep({ watched: false, positionMs: 500 }), 50, "an older server: in progress")
+    assertEqual(libraryStateStep({ watched: true, positionMs: 0 }), 100, "an older server: watched")
+    assertEqual(libraryStateStep({ watched: false, positionMs: 0 }), 0, "an older server: unwatched")
+end sub
+
+sub testChildrenStepIsTheHoldersElseFromTheChildren()
+    states = { "1": { watched: true, positionMs: 0 }, "2": { watched: false, positionMs: 900 } }
+    assertEqual(libraryChildrenStep({ watchStep: 65 }, [3, 4], states), 65, "the server's step, never the children's")
+    assertEqual(libraryChildrenStep({ watchStep: 0 }, [1], states), 0, "a step of 0 is the server's too")
+    assertEqual(libraryChildrenStep(invalid, [1, 4], states), 50, "no holder: one watched, one never played")
+    assertEqual(libraryChildrenStep({ itemCount: 2 }, [1], states), 100, "a holder from an older server")
+    assertEqual(libraryChildrenStep(invalid, [3, 4], states), 0)
+end sub
+
+sub testShowStepIsItsProgressesElseFromItsCounts()
+    assertEqual(libraryShowStep({ episodes: 8, unwatched: 5, inProgress: false, watchStep: 40 }), 40)
+    assertEqual(libraryShowStep({ episodes: 8, unwatched: 5, inProgress: false }), 50, "an older server")
+    assertEqual(libraryShowStep({ episodes: 8, unwatched: 8, inProgress: false }), 0, "an older server")
+    assertEqual(libraryShowStep(invalid), -1, "a show the progress lacks")
+end sub
+
+sub testASeasonsProgressIsFoundInItsShows()
+    progress = { showId: uid(1), seasonProgress: [{ seasonId: uid(2), watchStep: 20 }, { seasonId: uid(3), watchStep: 85 }] }
+    assertEqual(librarySeasonProgress(progress, uid(3)), { seasonId: uid(3), watchStep: 85 })
+    assertEqual(librarySeasonProgress(progress, uid(4)), invalid, "a season it lacks")
+    assertEqual(librarySeasonProgress({ showId: uid(1) }, uid(2)), invalid, "progress without its seasons")
+    assertEqual(librarySeasonProgress(invalid, uid(2)), invalid, "no progress, as from a server older than getShowProgress")
 end sub
 
 sub testAContainerNeverHasAResumeBar()
@@ -1024,4 +1074,15 @@ sub testSubtitlesSkipAForcedTrack()
     tracks = [{ kind: "subtitle", subtitleIsText: true, forced: true, id: uid(1) }, { kind: "subtitle", subtitleIsText: true, forced: true, id: uid(2) }, { kind: "subtitle", subtitleIsText: true, forced: false, id: uid(3) }]
     assertEqual(playerSubtitleDefault("On", tracks, "eng"), uid(3))
     assertEqual(playerSubtitleByLanguage("eng", { language: "jpn" }, [{ id: uid(4), language: "eng", forced: true }], []), "off", "a forced track by the new name does not stand in")
+end sub
+
+sub testAPlaylistEntrysStepIsItsOwnElseItsTitles()
+    states = { "1": { watched: true, positionMs: 0 }, "2": { watched: false, positionMs: 900 } }
+    assertEqual(libraryEntryStep({ kind: "show", itemId: 7, item: { id: 7 }, watchStep: 45 }, states), 45, "a container's, from the server")
+    assertEqual(libraryEntryStep({ kind: "movie", itemId: 1, item: { id: 1 }, watchStep: 0 }, states), 0, "the entry's over its title's state")
+    assertEqual(libraryEntryStep({ kind: "movie", itemId: 1, item: { id: 1 } }, states), 100, "an older server: the movie's state")
+    assertEqual(libraryEntryStep({ kind: "episode", itemId: 2, item: { id: 2 } }, states), 50, "an older server: the episode's state")
+    assertEqual(libraryEntryStep({ kind: "video", itemId: 3, video: { id: 3, watched: false, positionMs: 0 } }, states), 0, "an older server: the video's own")
+    assertEqual(libraryEntryStep({ kind: "show", itemId: 7, item: { id: 7 } }, states), -1, "an older server: no mark for a container")
+    assertEqual(libraryEntryStep({ kind: "song", itemId: 8, song: { id: 8 } }, states), -1, "a song has none")
 end sub

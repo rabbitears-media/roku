@@ -166,6 +166,14 @@ function recentStates(profileId as string) as object
     return byId
 end function
 
+' The profile's ShowProgress of showId with its seasons', invalid from a
+' server older than 0.59.0, which lacks the operation, or when it fails.
+function showProgressOf(profileId as string, showId as string) as dynamic
+    r = send("getShowProgress", { profileId: profileId, showId: showId })
+    if r.ok then return r.data
+    return invalid
+end function
+
 ' Show progress that only decorates a screen, as its badges: none when it fails.
 function decorProgress(profileId as string) as object
     r = progressById(profileId)
@@ -380,6 +388,9 @@ function loadDetails(a as object) as object
         d.states = states.data
         ' A show's occasion shelves hold titles outside it.
         if item.kind = enumKinds().show then d.states.Append(recentStates(a.profileId))
+        showId = item.id
+        if item.kind = enumKinds().season then showId = item.parentId
+        d.progress = showProgressOf(a.profileId, showId)
         d.next = invalid
         n = libraryNextEpisode(all, d.states)
         if n >= 0 then d.next = all[n]
@@ -649,23 +660,30 @@ end function
 
 ' A playlist's or collection's place for the profile: its rows in play order,
 ' none for a music playlist, which keeps no place, the progress through them,
-' invalid for none, its star and the profile's watch states.
+' invalid for none, its star, the profile's watch states, and holder, the
+' playlist or collection as it stands now for its watch step, invalid for a
+' music playlist or when it fails.
 function loadContainer(a as object) as object
     rows = { ok: true, data: [] }
     progress = invalid
+    holder = { ok: false }
     if a.kind = enumKinds().playlist
         if not a.music
             rows = sendAll("listPlaylistPlayOrder", { profileId: a.profileId, playlistId: a.id }, {})
             p = send("getPlaylistProgress", { profileId: a.profileId, playlistId: a.id })
             if p.ok then progress = p.data
+            holder = send("getPlaylist", { profileId: a.profileId, playlistId: a.id })
         end if
     else
         rows = sendAll("listCollectionMovies", { collectionId: a.id }, {})
         p = send("getCollectionProgress", { profileId: a.profileId, collectionId: a.id })
         if p.ok then progress = p.data
+        holder = send("getCollection", { collectionId: a.id })
     end if
     if not rows.ok then return rows
-    return done({ rows: rows.data, progress: progress, favorite: favoriteOf(a.profileId, a.kind, a.id), states: decorStates(a.profileId) })
+    d = { rows: rows.data, progress: progress, favorite: favoriteOf(a.profileId, a.kind, a.id), states: decorStates(a.profileId), holder: invalid }
+    if holder.ok then d.holder = holder.data
+    return done(d)
 end function
 
 ' Channel details: the channel, its videos newest first and resume, the
