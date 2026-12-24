@@ -32,6 +32,9 @@ test("every reply is judged by the server's Health before the request answers, a
   assert.match(body(transport, "healthProves"), /return trustSame\(trustHealth\(base, m\.global\.trust, limitWaitMs\("discovered"\)\), m\.global\.serverId\)/);
   const scene = read("../components/MainScene.brs");
   assert.match(body(scene, "init"), /proofs: \{\}/);
+  const queue = read("../components/tasks/QueueTask.brs");
+  assert.ok(body(queue, "work").includes('m.global.observeField("rediscovered", m.port)'));
+  assert.match(body(queue, "handle"), /else if field = "rediscovered" and data\.found = true\s+schedule\(0\)/, "writes kept while the server was lost go once it is found");
   assert.match(body(scene, "onRediscover"), /if not trustRuns\(event\.getData\(\)\.since, m\.global\.rediscovered\.gen, m\.finding\) then return\s+m\.finding = true/);
   assert.ok(body(scene, "onFound").includes("m.finding = false"));
 });

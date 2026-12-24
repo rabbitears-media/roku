@@ -2,8 +2,8 @@
 ' hands it a write as submit, { id, op, params, query, body, acting }, and
 ' waits for ack, { id, result }, which comes once the write is kept in the
 ' registry. What is kept goes to the server a second after the last write,
-' at launch, once a token is back, and every 30 seconds while the server
-' is out of reach. command { op: "settle", id } sends what waits and then
+' at launch, once a token is back or the server is found again, and every
+' 30 seconds while the server is out of reach. command { op: "settle", id } sends what waits and then
 ' acks, before a sign-out or a lock; { op: "drop" } forgets it. pending is the
 ' entries, which reads show over the server's answers; notice is what the
 ' screen says of a write the server rejected, or of every write once the
@@ -17,6 +17,7 @@ sub work()
     m.top.observeField("submit", m.port)
     m.top.observeField("command", m.port)
     m.global.observeField("token", m.port)
+    m.global.observeField("rediscovered", m.port)
     m.clock = CreateObject("roTimespan")
     m.registry = registryOpen()
     ' What the screen says once the server replays nothing from this build,
@@ -63,6 +64,8 @@ sub handle(msg as object)
         m.state.entries = []
         save()
     else if field = "token" and data <> ""
+        schedule(0)
+    else if field = "rediscovered" and data.found = true
         schedule(0)
     end if
 end sub
