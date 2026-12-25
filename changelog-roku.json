@@ -1,5 +1,12 @@
 [
   {
+    "date": "2026-12-25",
+    "changes": [
+      "While a title's intro or credits play, Skip Intro or Skip Credits skips them: OK presses it while the controls are hidden, and Up from the bar reaches it. Skipping credits that run to the end goes on to what's up next. Your Rabbit Ears server finds intros and credits from 0.60, once its Skip segments setting is on.",
+      "Settings, Playback has Intros and Credits: show the Skip button, skip automatically, or neither. In Watch Together, Skip automatically shows the button instead, and a skip moves everyone."
+    ]
+  },
+  {
     "date": "2026-12-24",
     "changes": [
       "A title's watched mark shows how much is watched: a dot until it is started, then a ring with a slice for what is left, in steps of 5%.",
