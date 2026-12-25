@@ -38,7 +38,7 @@ end function
 ' The spec's info.version this build was made from; make spec sets it, and
 ' tests/spec.test.mjs holds it to openapi.yaml.
 function queueApiVersion() as string
-    return "0.59.0"
+    return "0.60.0"
 end function
 
 ' The apiVersion a batch carries, which a server replays only from its
@@ -47,13 +47,13 @@ end function
 ' tests/replay.test.mjs holds queueReplayFingerprint() to those shapes in
 ' openapi.yaml; a change to one raises this to the spec's info.version.
 function queueReplayVersion() as string
-    return "0.58.0"
+    return "0.60.0"
 end function
 
 ' The hash tests/replay.test.mjs computes over the queued requests' shapes
 ' in openapi.yaml.
 function queueReplayFingerprint() as string
-    return "71873f991c09fd58ff4a67236a6e29fb75a5890f5ca4d1652229850df3050a01"
+    return "733ecdccceed4fe7c0213bc12de2dbd21714023c86b234f08042f518fbd4ab93"
 end function
 
 ' The most the registry keeps of the queue, in bytes of its JSON: a
