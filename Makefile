@@ -45,14 +45,21 @@ screenshots: screenshots-tv ## Refresh the store screenshots on every device ava
 screenshots-tv: ## Refresh screenshots/tv on the Roku at .env.roku.local's IP, signed in to SCREENSHOTS_SERVER
 	scripts/screenshots.sh
 
+# A server release older than the possessive cases keeps the copy there is.
 spec: ## Replace openapi.yaml and tests/possessive.json with server release VERSION's, and queueApiVersion() with it (make spec VERSION=0.20.0)
 	@[ -n "$(VERSION)" ] || { echo "usage: make spec VERSION=<server version>" >&2; exit 64; }
 	curl --fail --silent --show-error --location --output openapi.yaml.new \
-		"https://raw.githubusercontent.com/rabbitears-media/server/v$(VERSION)/server/api/openapi.yaml"
-	curl --fail --silent --show-error --location --output tests/possessive.json.new \
-		"https://raw.githubusercontent.com/rabbitears-media/server/v$(VERSION)/fixtures/possessive.json"
+		"https://raw.githubusercontent.com/rabbitears-media/server/v$(VERSION)/server/api/openapi.yaml" || \
+		{ rm -f openapi.yaml.new; exit 1; }
+	status="$$(curl --silent --show-error --location --output tests/possessive.json.new --write-out '%{http_code}' \
+		"https://raw.githubusercontent.com/rabbitears-media/server/v$(VERSION)/fixtures/possessive.json")"; \
+	case "$$status" in \
+		200) ;; \
+		404) rm tests/possessive.json.new; echo "kept tests/possessive.json: server v$(VERSION) has no fixtures/possessive.json" >&2 ;; \
+		*) rm -f openapi.yaml.new tests/possessive.json.new; echo "error: fixtures/possessive.json answered $$status" >&2; exit 1 ;; \
+	esac
 	mv openapi.yaml.new openapi.yaml
-	mv tests/possessive.json.new tests/possessive.json
+	[ ! -f tests/possessive.json.new ] || mv tests/possessive.json.new tests/possessive.json
 	v="$$(sed -nE '/^info:/,/^[a-z]/s/^  version: *"?([^"[:space:]]+)"?[[:space:]]*$$/\1/p' openapi.yaml)" && [ -n "$$v" ] && \
 		sed -E "/^function queueApiVersion/,/^end function/s/return \"[^\"]*\"/return \"$$v\"/" components/lib/queue.brs > components/lib/queue.brs.new
 	mv components/lib/queue.brs.new components/lib/queue.brs
