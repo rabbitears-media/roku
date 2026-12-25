@@ -47,3 +47,49 @@ test("the bar stands at the stream's start until the node plays, outside station
   assert.match(tick, /if m\.station = invalid and m\.tg = invalid\s+bar = playerBarClock\(m\.startMs, at, duration, m\.top\.params\.item\)/);
   assert.ok(tick.indexOf("playerBarClock") < tick.indexOf("if m.scrub <> invalid then at = m.scrub"));
 });
+
+// Skip Intro and Skip Credits follow tests/segments_test.brs's rules; these
+// hold the player to them.
+const onKey = player.match(/^function onKeyEvent\([\s\S]*?^end function/m)?.[0] ?? "";
+
+test("each position steps through the playback's segments once the stream plays, none for a station", () => {
+  assert.ok(body("onStarted").includes("if m.skips = invalid then m.skips = segmentsPlayback(m.info.segments)"));
+  assert.ok(!body("onTuned").includes("m.skips"));
+  assert.ok(body("onPosition").includes("atSegment()"));
+  const at = body("atSegment");
+  assert.ok(at.includes("if m.skips = invalid or m.gone or m.upNext <> invalid or m.startMs <> invalid or m.scrub <> invalid then return"));
+  assert.ok(at.includes("segmentsStep(m.skips, nowMs(), streamMs(), profileActive(m.global.me, m.global.profileId), m.tg <> invalid)"));
+});
+
+test("a skip is a seek a Watch together follows, and the viewer's own seeks mark where they land", () => {
+  const skip = body("skipSegment");
+  assert.ok(skip.includes("ms = segmentsSkipTo(s, streamMs(), m.tg <> invalid)"));
+  assert.match(skip, /seekTo\(ms \/ 1000\)\s+syncLocal\(not playerPaused\(m\.video\.state, m\.hold\), ms\)/);
+  assert.match(body("viewerSeek"), /segmentsSeeked\(m\.skips, Int\(seconds \* 1000\)\)\s+seekTo\(seconds\)/);
+  assert.ok(body("endScrub").includes("viewerSeek(m.scrub)") && !body("endScrub").includes("seekTo("));
+  assert.match(onKey, /at = m\.video\.position - skipFor\(-1\)\s+if at < 0 then at = 0\s+viewerSeek\(at\)/);
+});
+
+test("OK skips while the Skip control holds focus over the hidden overlay; Play still toggles", () => {
+  const hidden = onKey.match(/else if not m\.overlay\.visible([\s\S]*?)else if m\.current = "seek"/)?.[1] ?? "";
+  assert.match(hidden, /else if key = "OK" and skipVisible\(\)[\s\S]*?skipSegment\(m\.skipShown\)\s+return true\s+else if key = "OK"\s+toggle\(false\)/);
+  assert.match(onKey, /else if key = "play"\s+toggle\(playerPaused\(m\.video\.state, m\.hold\)\)/);
+  assert.match(onKey, /else if m\.current = "skip"\s+skipSegment\(m\.skipShown\)/);
+  assert.match(body("drawSkip"), /if shown and not m\.overlay\.visible and \(had or m\.top\.isInFocusChain\(\)\)\s+m\.skipButton\.setFocus\(true\)/);
+  assert.match(body("onHide"), /m\.top\.setFocus\(true\)\s+drawSkip\(\)/);
+});
+
+// Up from the bar reaches the Skip control, over it, before the chapter strip.
+test("with the overlay up, the Skip control heads the layout and takes focus only by Up", () => {
+  const draw = body("drawSkip");
+  assert.ok(draw.includes('if shown and m.layout <> invalid then m.layout.Unshift(["skip"])'));
+  assert.ok(onKey.includes('key = "up" and m.current = "seek" and m.info.chapters.Count() >= 2 and not skipVisible()'));
+  assert.ok(body("drawOverlay").indexOf("m.controls.skip = m.skipButton") < body("drawOverlay").indexOf("if m.current = invalid or m.controls[m.current] = invalid"));
+});
+
+test("the Skip control gives way to a scrub, the strip, a menu, Up next and the end", () => {
+  assert.ok(body("drawSkip").includes("shown = m.skipShown <> invalid and m.scrub = invalid and m.strip < 0 and m.menu = invalid and m.upNext = invalid"));
+  for (const name of ["drawPreview", "drawStrip", "openMenu", "closeMenu"]) assert.ok(body(name).includes("drawSkip()"), name);
+  assert.match(body("offerUpNext"), /showSkip\(invalid\)\s+drawUpNext\(\)\s+uiFocus\("upPlay"\)/);
+  assert.match(body("onState"), /else if state = "finished"\s+showSkip\(invalid\)/);
+});

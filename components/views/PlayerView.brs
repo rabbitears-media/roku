@@ -17,6 +17,8 @@
 ' or end it for all. A play, or a seek, in a Watch together holds everyone
 ' paused on one frame until every player reports ready; the player says
 ' whether it is, and after a second of waiting shows who is not.
+' While the playhead is in a file's intro or credits, Skip Intro or Skip
+' Credits shows over the bar's right end, or the profile's auto skips it.
 sub init()
     m.quality = { auto: true }
     m.subtitle = "forced"
@@ -47,6 +49,11 @@ sub init()
     m.upNext = invalid
     m.station = invalid
     m.tuning = false
+    ' One playback's segments, which a station has none of; the segment whose
+    ' Skip control shows, and that control.
+    m.skips = invalid
+    m.skipShown = invalid
+    m.skipButton = invalid
     m.knob = invalid
     m.gaps = invalid
     ' The chapter focused on the open strip, or -1 while it is closed.
@@ -245,6 +252,8 @@ sub onStarted(event as object)
         return
     end if
     m.info = r.data
+    ' A restarted session is the same playback.
+    if m.skips = invalid then m.skips = segmentsPlayback(m.info.segments)
     m.info.nextId = playerNextId(m.info.nextId, m.top.params, m.tg <> invalid, m.shuffle, m.queue)
     if m.watch.state <> "run" then m.watch.control = "run"
     m.report.control = "start"
@@ -501,6 +510,7 @@ sub drawOverlay()
     m.hint.width = uiScreenWidth()
     m.hint.horizAlign = "center"
     togetherOverlay()
+    if m.skipButton <> invalid then m.controls.skip = m.skipButton
     if m.current = invalid or m.controls[m.current] = invalid then m.current = m.layout[0][0]
     tick()
     drawPreview()
@@ -528,6 +538,7 @@ end sub
 sub drawStrip()
     uiClear(m.stripGroup)
     open = m.strip >= 0
+    drawSkip()
     m.chapterLine.visible = not open
     if not open then return
     m.rings.seek.visible = false
@@ -637,7 +648,75 @@ end sub
 sub onPosition()
     if playerStarted(m.video.state, m.video.position) then m.startMs = invalid
     if m.overlay.visible then tick()
+    atSegment()
 end sub
+
+' The Skip control while the playhead is in a segment, or auto's skip. The
+' position is the stream's own only once it plays, and a pending scrub's is
+' none yet.
+sub atSegment()
+    if m.skips = invalid or m.gone or m.upNext <> invalid or m.startMs <> invalid or m.scrub <> invalid then return
+    now = segmentsStep(m.skips, nowMs(), streamMs(), profileActive(m.global.me, m.global.profileId), m.tg <> invalid)
+    showSkip(now.show)
+    if now.skip <> invalid then skipSegment(now.skip)
+end sub
+
+' A seek like the viewer's, which a Watch together's members follow;
+' credits at the end seek to the end, which ends playback.
+sub skipSegment(s as object)
+    ms = segmentsSkipTo(s, streamMs(), m.tg <> invalid)
+    seekTo(ms / 1000)
+    syncLocal(not playerPaused(m.video.state, m.hold), ms)
+    showSkip(invalid)
+end sub
+
+' The stream's length in ms, 0 until the node knows it.
+function streamMs() as integer
+    if m.video.duration > 0 then return Int(m.video.duration * 1000)
+    return 0
+end function
+
+' The Skip control for s, Skip Intro or Skip Credits, or none.
+sub showSkip(s as dynamic)
+    if s = invalid and m.skipShown = invalid then return
+    if s <> invalid and m.skipShown <> invalid and s.id = m.skipShown.id then return
+    m.skipShown = s
+    had = m.skipButton <> invalid and m.skipButton.hasFocus()
+    if m.skipButton <> invalid then m.top.removeChild(m.skipButton)
+    m.skipButton = invalid
+    m.controls.Delete("skip")
+    if s <> invalid
+        m.skipButton = uiButton(m.top, "skip", segmentsLabel(s.kind), "p", 0, 740)
+        m.skipButton.translation = [1824 - m.skipButton.GetChild(0).width, 740]
+        m.controls.skip = m.skipButton
+    end if
+    drawSkip(had)
+end sub
+
+' The Skip control stands aside while a scrub, the chapter strip, a menu or
+' Up next has the screen. Over the hidden overlay it holds focus, so OK
+' skips; with the overlay up it heads the layout over the bar and takes focus
+' only by Up. Gone with focus, it leaves focus on the bar. had is whether
+' a control just replaced had focus.
+sub drawSkip(had = false as boolean)
+    if m.skipButton <> invalid and m.skipButton.hasFocus() then had = true
+    shown = m.skipShown <> invalid and m.scrub = invalid and m.strip < 0 and m.menu = invalid and m.upNext = invalid
+    if m.skipButton <> invalid then m.skipButton.visible = shown
+    if m.layout <> invalid and m.layout.Count() > 0 and m.layout[0][0] = "skip" then m.layout.Shift()
+    if shown and m.layout <> invalid then m.layout.Unshift(["skip"])
+    if not shown and m.current = "skip" then m.current = "seek"
+    if shown and not m.overlay.visible and (had or m.top.isInFocusChain())
+        m.skipButton.setFocus(true)
+    else if had and m.overlay.visible
+        uiFocus(m.current)
+    else if had
+        m.top.setFocus(true)
+    end if
+end sub
+
+function skipVisible() as boolean
+    return m.skipButton <> invalid and m.skipButton.visible
+end function
 
 sub show()
     m.overlay.visible = true
@@ -650,6 +729,7 @@ sub onHide()
     if m.menu = invalid and m.scrub = invalid and m.strip < 0 and m.video.state = "playing"
         m.overlay.visible = false
         m.top.setFocus(true)
+        drawSkip()
     end if
 end sub
 
@@ -675,6 +755,7 @@ sub onState()
     else if state = "error"
         clientFailure(m.video.errorMsg + " (" + m.video.errorCode.ToStr() + ")")
     else if state = "finished"
+        showSkip(invalid)
         atEnd = playerAtEnd(m.station <> invalid, m.tg <> invalid)
         if atEnd = "program" then onProgramEnd()
         if atEnd = "leave" then leave("back")
@@ -725,6 +806,7 @@ sub offerUpNext(n as dynamic)
     m.countdown = uiTimer(1, true, "onCountdown")
     m.secondsLeft = 10
     if m.autoplay then m.countdown.control = "start"
+    showSkip(invalid)
     drawUpNext()
     uiFocus("upPlay")
 end sub
@@ -962,6 +1044,7 @@ end sub
 sub drawPreview()
     uiClear(m.preview)
     seeking = m.scrub <> invalid
+    drawSkip()
     m.hint.visible = seeking
     m.mark.visible = seeking
     for each id in ["pill", "subtitles", "next"]
@@ -1103,7 +1186,7 @@ end sub
 
 sub endScrub(commit as boolean, resume = false as boolean)
     if commit
-        seekTo(m.scrub)
+        viewerSeek(m.scrub)
         if resume
             m.hold = false
             resumeAt(Int(m.scrub * 1000))
@@ -1154,12 +1237,14 @@ sub openMenu(kind as string)
     m.menu.observeFieldScoped("cancelled", "closeMenu")
     m.menu.setFocus(true)
     m.hide.control = "stop"
+    drawSkip()
 end sub
 
 sub closeMenu()
     if m.menu = invalid then return
     m.overlay.removeChild(m.menu)
     m.menu = invalid
+    drawSkip()
     show()
 end sub
 
@@ -1186,6 +1271,13 @@ end sub
 sub seekTo(seconds as dynamic)
     m.played = false
     m.video.seek = seconds
+end sub
+
+' A seek of the viewer's: a segment it lands in shows its Skip control, and
+' auto leaves it.
+sub viewerSeek(seconds as dynamic)
+    if m.skips <> invalid then segmentsSeeked(m.skips, Int(seconds * 1000))
+    seekTo(seconds)
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
@@ -1237,7 +1329,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     else if key = "replay"
         at = m.video.position - skipFor(-1)
         if at < 0 then at = 0
-        seekTo(at)
+        viewerSeek(at)
         syncLocal(not playerPaused(m.video.state, m.hold), Int(at * 1000))
     else if key = "rewind" or key = "fastforward"
         scrubPress(key)
@@ -1246,6 +1338,11 @@ function onKeyEvent(key as string, press as boolean) as boolean
         if key = "left" or key = "right"
             scrubPress(key)
             m.current = "seek"
+        else if key = "OK" and skipVisible()
+            ' The Skip control holds focus over the hidden overlay; the
+            ' overlay stays hidden.
+            skipSegment(m.skipShown)
+            return true
         else if key = "OK"
             toggle(false)
         end if
@@ -1265,9 +1362,15 @@ function onKeyEvent(key as string, press as boolean) as boolean
         else if m.current = "next"
             leave("next")
             return true
+        else if m.current = "skip"
+            skipSegment(m.skipShown)
         end if
-    else if key = "up" and m.current = "seek" and m.info.chapters.Count() >= 2
+    else if key = "up" and m.current = "seek" and m.info.chapters.Count() >= 2 and not skipVisible()
         if m.scrub <> invalid then endScrub(false)
+        openStrip()
+    else if key = "up" and m.current = "skip" and m.info.chapters.Count() >= 2
+        ' The strip lies above the Skip control, and opens from the bar.
+        uiFocus("seek")
         openStrip()
     else
         if m.scrub <> invalid then endScrub(false)
