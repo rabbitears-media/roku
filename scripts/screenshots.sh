@@ -314,7 +314,7 @@ for ((i = 0; i < 60; i++)); do
     sleep 1
 done
 wait_for 30 "Who's watching?" Maya Theo Ivy Leo
-shot 05-whos-watching -- "Who's watching?" Maya Theo Ivy Leo "This TV is in Maya’s household."
+shot 05-whos-watching -- "Who's watching?" Maya Theo Ivy Leo "This TV is in Maya’s house."
 
 set_sprite
 # The occasion row's headline rotates; Home shows the one the API gives.

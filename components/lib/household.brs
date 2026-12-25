@@ -20,3 +20,10 @@ function householdMove(choices as object, i as integer) as dynamic
     if i = 0 then return invalid
     return { householdId: choices[i].id }
 end function
+
+' How a sentence names a household: its own name, else its owner's
+' possessive and "household", for a Me without one.
+function householdLabel(household as dynamic, owner as string) as string
+    if household <> invalid then return household.name
+    return possessive(owner) + " household"
+end function

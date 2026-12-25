@@ -20,3 +20,13 @@ sub testPickingTheOwnHouseholdMovesNothingAndAnotherMovesTheRoku()
     assertEqual(householdMove(homes, 1), { householdId: 9 })
     assertEqual(householdMove(homes, 2), { householdId: 2 })
 end sub
+
+sub testAHouseholdIsNamedByItsOwnName()
+    assertEqual(householdLabel({ name: "The Rivera House" }, "Ada"), "The Rivera House")
+    assertEqual(householdLabel({ name: "Ada" }, "Chris"), "Ada", "a name that is not the owner's")
+end sub
+
+sub testAnUnknownHouseholdIsNamedByItsOwnerAlone()
+    assertEqual(householdLabel(invalid, "Ada"), "Ada’s household")
+    assertEqual(householdLabel(invalid, "Chris"), "Chris’ household")
+end sub

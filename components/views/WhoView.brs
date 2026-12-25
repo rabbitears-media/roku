@@ -76,7 +76,7 @@ sub draw()
     for each p in m.global.me.profiles
         if m.global.me.household <> invalid and p.id = m.global.me.household.adultId then owner = p.name
     end for
-    line = uiLabel(m.top, "This TV is in " + possessive(owner) + " household.", 26, false, "dim", 0, 0)
+    line = uiLabel(m.top, "This TV is in " + householdLabel(m.global.me.household, owner) + ".", 26, false, "dim", 0, 0)
     if m.error <> invalid
         e = uiLabel(m.top, m.error, 28, false, "accent", 0, 730)
         e.width = uiScreenWidth()
