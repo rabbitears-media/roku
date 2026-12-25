@@ -12,6 +12,7 @@
     <script type="text/brightscript" uri="pkg:/components/lib/cache.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/focus.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/format.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/household.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/possessive.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/profile.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/ui.brs" />

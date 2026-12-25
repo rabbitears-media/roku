@@ -13,6 +13,7 @@
     <script type="text/brightscript" uri="pkg:/components/lib/discovery.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/focus.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/household.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/possessive.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/server.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/ui.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/view.brs" />
