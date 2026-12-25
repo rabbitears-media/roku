@@ -76,7 +76,7 @@ sub draw()
     for each p in m.global.me.profiles
         if m.global.me.household <> invalid and p.id = m.global.me.household.adultId then owner = p.name
     end for
-    line = uiLabel(m.top, "This TV is in " + owner + "'s household.", 26, false, "dim", 0, 0)
+    line = uiLabel(m.top, "This TV is in " + possessive(owner) + " household.", 26, false, "dim", 0, 0)
     if m.error <> invalid
         e = uiLabel(m.top, m.error, 28, false, "accent", 0, 730)
         e.width = uiScreenWidth()
@@ -99,7 +99,7 @@ sub pad()
     dialog.translation = [680, 150]
     uiShape(dialog, 28, 0, 0, 560, 780, uiColor("card"))
     uiAvatar(dialog, p, 220, 48, 120)
-    heading = uiLabel(dialog, "Enter " + p.name + "'s PIN", 40, true, "text", 0, 196)
+    heading = uiLabel(dialog, "Enter " + possessive(p.name) + " PIN", 40, true, "text", 0, 196)
     heading.width = 560
     heading.horizAlign = "center"
     for i = 0 to 3
