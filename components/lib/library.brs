@@ -788,12 +788,12 @@ function libraryEditionFile(files as object, edition as dynamic, playing = inval
     return files[0]
 end function
 
-' The player's facts of a file: its container and chapters, its audio
-' tracks, which the subtitle rule and the Audio row read, the first video
-' track's codec and HDR format as source, and the full text subtitles a
-' viewer may pick.
+' The player's facts of a file: its container, chapters and segments, its
+' audio tracks, which the subtitle rule and the Audio row read, the first
+' video track's codec and HDR format as source, and the full text subtitles
+' a viewer may pick.
 function libraryFileFacts(file as object) as object
-    f = { container: file.container, chapters: file.chapters, source: {}, subtitles: [], audio: [] }
+    f = { container: file.container, chapters: file.chapters, segments: file.segments, source: {}, subtitles: [], audio: [] }
     for each t in file.tracks
         if t.kind = "audio" then f.audio.Push(t)
         if t.kind = "video" and f.source.codec = invalid then f.source = { codec: t.codec, hdrFormat: t.hdrFormat }
