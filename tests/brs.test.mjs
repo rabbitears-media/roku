@@ -12,8 +12,10 @@ const root = new URL("..", import.meta.url).pathname;
 const lib = [...readdirSync(join(root, "components/lib")).map((f) => join(root, "components/lib", f)), join(root, "source/registry.brs")];
 const out = join(root, "build/tests");
 mkdirSync(out, { recursive: true });
-// pkg:/ is the working directory, which holds the changelog as the package does.
+// pkg:/ is the working directory, which holds the changelog as the package does,
+// and the server's possessive cases.
 copyFileSync(join(root, "changelog-roku.json"), join(out, "changelog-roku.json"));
+copyFileSync(join(root, "tests/possessive.json"), join(out, "possessive.json"));
 
 for (const file of readdirSync(join(root, "tests")).filter((f) => f.endsWith("_test.brs"))) {
   test(file, () => {
