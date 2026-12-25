@@ -49,7 +49,7 @@ end function
 ' Household or This TV. p is { kid, profile, gravatar, autoplay, audioLanguage, subtitleLanguage,
 ' languages { audio, subtitle } of the library, hides, skips { forward, back }
 ' in seconds, segments { intro, credits } as segmentsOptions lists them,
-' remember { remember, skipPin }, homeRows, version, household, profiles }:
+' skipSegments, Me.skipSegments, remember { remember, skipPin }, homeRows, version, household, profiles }:
 ' the profile's settings, this device's, the app's, and Me.household with
 ' Me.profiles.
 function profileSections(p as object) as object
@@ -81,7 +81,7 @@ end function
 
 ' A section's settings as OptionMenu rows, each with the key it saves by:
 ' Browsing's Hide kids' content, an adult's alone, over Home's rows, Playback's skip amounts
-' and what Intros and Credits do,
+' and, while the server finds segments, what Intros and Credits do,
 ' This TV's Remember profile with Skip PIN under it while it is on, and
 ' Household's name and members, which save nothing; What's new and
 ' Troubleshooting have none, each opening a view of its own. errors, why a row last failed to save by its
@@ -96,11 +96,13 @@ function profilePreferences(section as string, p as object, errors = {} as objec
             { key: "autoplay", label: "Autoplay", detail: "Plays what's up next 10 seconds after a title ends.", box: p.autoplay, checked: false, disabled: false }
             { key: "skipForwardSeconds", label: "Skip forward", detail: "How far a click right on the remote jumps.", verdict: p.skips.forward.ToStr() + " seconds", tone: "sub", more: true, checked: false, disabled: false }
             { key: "skipBackSeconds", label: "Skip back", detail: "How far a click left or Instant Replay jumps.", verdict: p.skips.back.ToStr() + " seconds", tone: "sub", more: true, checked: false, disabled: false }
-            { key: "introSkip", label: "Intros", detail: "What the player does in a title's intro.", verdict: profileChecked(p.segments.intro), tone: "sub", more: true, checked: false, disabled: false }
-            { key: "creditsSkip", label: "Credits", detail: "Skipping credits at the end plays what's up next.", verdict: profileChecked(p.segments.credits), tone: "sub", more: true, checked: false, disabled: false }
-            { key: "audioLanguage", label: "Audio language", detail: "Plays this language's audio when a title has it.", verdict: profileLanguageName(p.audioLanguage), tone: "sub", more: true, checked: false, disabled: false }
-            { key: "subtitleLanguage", label: "Subtitle language", detail: "Shows this language's subtitles when the audio is in another.", verdict: profileLanguageName(p.subtitleLanguage), tone: "sub", more: true, checked: false, disabled: false }
         ]
+        if p.skipSegments
+            rows.Push({ key: "introSkip", label: "Intros", detail: "What the player does in a title's intro.", verdict: profileChecked(p.segments.intro), tone: "sub", more: true, checked: false, disabled: false })
+            rows.Push({ key: "creditsSkip", label: "Credits", detail: "Skipping credits at the end plays what's up next.", verdict: profileChecked(p.segments.credits), tone: "sub", more: true, checked: false, disabled: false })
+        end if
+        rows.Push({ key: "audioLanguage", label: "Audio language", detail: "Plays this language's audio when a title has it.", verdict: profileLanguageName(p.audioLanguage), tone: "sub", more: true, checked: false, disabled: false })
+        rows.Push({ key: "subtitleLanguage", label: "Subtitle language", detail: "Shows this language's subtitles when the audio is in another.", verdict: profileLanguageName(p.subtitleLanguage), tone: "sub", more: true, checked: false, disabled: false })
     else if section = "Household"
         return profileHousehold(p.household, p.profiles)
     else if section = "Account"
