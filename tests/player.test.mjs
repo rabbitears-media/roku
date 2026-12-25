@@ -53,19 +53,22 @@ test("the bar stands at the stream's start until the node plays, outside station
 const onKey = player.match(/^function onKeyEvent\([\s\S]*?^end function/m)?.[0] ?? "";
 
 test("each position steps through the playback's segments once the stream plays, none for a station", () => {
-  assert.ok(body("onStarted").includes("if m.skips = invalid then m.skips = segmentsPlayback(m.info.segments)"));
+  assert.match(body("onStarted"), /if m\.skips = invalid\s+m\.skips = segmentsPlayback\(m\.info\.segments\)\s+m\.skipProfile = profileActive\(m\.global\.me, m\.global\.profileId\)/);
   assert.ok(!body("onTuned").includes("m.skips"));
   assert.ok(body("onPosition").includes("atSegment()"));
   const at = body("atSegment");
-  assert.ok(at.includes("if m.skips = invalid or m.gone or m.upNext <> invalid or m.startMs <> invalid or m.scrub <> invalid then return"));
-  assert.ok(at.includes("segmentsStep(m.skips, nowMs(), streamMs(), profileActive(m.global.me, m.global.profileId), m.tg <> invalid)"));
+  assert.ok(at.includes("if m.skips = invalid or m.gone or m.stream = invalid or m.upNext <> invalid or m.startMs <> invalid or m.scrub <> invalid then return"));
+  // A seek clears m.played until the node plays from where it landed.
+  assert.ok(at.includes('if not m.played and m.video.state <> "paused" then return'));
+  assert.ok(body("seekTo").includes("m.played = false"));
+  assert.ok(at.includes("segmentsStep(m.skips, nowMs(), streamMs(), m.skipProfile, m.tg <> invalid)"));
 });
 
 test("a skip is a seek a Watch together follows, and the viewer's own seeks mark where they land", () => {
   const skip = body("skipSegment");
   assert.ok(skip.includes("ms = segmentsSkipTo(s, streamMs(), m.tg <> invalid)"));
   assert.match(skip, /seekTo\(ms \/ 1000\)\s+syncLocal\(not playerPaused\(m\.video\.state, m\.hold\), ms\)/);
-  assert.match(body("viewerSeek"), /segmentsSeeked\(m\.skips, Int\(seconds \* 1000\)\)\s+seekTo\(seconds\)/);
+  assert.match(body("viewerSeek"), /segmentsSeeked\(m\.skips, ms\)\s+showSkip\(segmentsStep\(m\.skips, ms, streamMs\(\), m\.skipProfile, m\.tg <> invalid\)\.show\)\s+end if\s+seekTo\(seconds\)/);
   assert.ok(body("endScrub").includes("viewerSeek(m.scrub)") && !body("endScrub").includes("seekTo("));
   assert.match(onKey, /at = m\.video\.position - skipFor\(-1\)\s+if at < 0 then at = 0\s+viewerSeek\(at\)/);
 });
