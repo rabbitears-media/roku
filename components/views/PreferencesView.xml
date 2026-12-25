@@ -12,6 +12,7 @@
     <script type="text/brightscript" uri="pkg:/components/lib/format.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/library.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/player.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/segments.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/profile.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/ui.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/net.brs" />

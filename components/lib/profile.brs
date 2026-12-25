@@ -48,9 +48,10 @@ end function
 ' Credits, Troubleshooting and What's new with the installed version. A kid's has no
 ' Household or This TV. p is { kid, profile, gravatar, autoplay, audioLanguage, subtitleLanguage,
 ' languages { audio, subtitle } of the library, hides, skips { forward, back }
-' in seconds, remember { remember, skipPin }, homeRows, version, household,
-' profiles }: the profile's settings, this device's, the app's, and
-' Me.household with Me.profiles.
+' in seconds, segments { intro, credits } as segmentsOptions lists them,
+' remember { remember, skipPin }, homeRows, version, household, profiles }:
+' the profile's settings, this device's, the app's, and Me.household with
+' Me.profiles.
 function profileSections(p as object) as object
     rows = [profileSection("Browsing", "lucide-layout-grid.png", "0x7FB0E8FF"), profileSection("Playback", "lucide-circle-play.png", "0x7FB0E8FF")]
     rows.Peek().rule = true
@@ -79,7 +80,8 @@ function profileSectionView(section as string) as string
 end function
 
 ' A section's settings as OptionMenu rows, each with the key it saves by:
-' Browsing's Hide kids' content, an adult's alone, over Home's rows, Playback's skip amounts,
+' Browsing's Hide kids' content, an adult's alone, over Home's rows, Playback's skip amounts
+' and what Intros and Credits do,
 ' This TV's Remember profile with Skip PIN under it while it is on, and
 ' Household's name and members, which save nothing; What's new and
 ' Troubleshooting have none, each opening a view of its own. errors, why a row last failed to save by its
@@ -94,6 +96,8 @@ function profilePreferences(section as string, p as object, errors = {} as objec
             { key: "autoplay", label: "Autoplay", detail: "Plays what's up next 10 seconds after a title ends.", box: p.autoplay, checked: false, disabled: false }
             { key: "skipForwardSeconds", label: "Skip forward", detail: "How far a click right on the remote jumps.", verdict: p.skips.forward.ToStr() + " seconds", tone: "sub", more: true, checked: false, disabled: false }
             { key: "skipBackSeconds", label: "Skip back", detail: "How far a click left or Instant Replay jumps.", verdict: p.skips.back.ToStr() + " seconds", tone: "sub", more: true, checked: false, disabled: false }
+            { key: "introSkip", label: "Intros", detail: "What the player does in a title's intro.", verdict: profileChecked(p.segments.intro), tone: "sub", more: true, checked: false, disabled: false }
+            { key: "creditsSkip", label: "Credits", detail: "Skipping credits at the end plays what's up next.", verdict: profileChecked(p.segments.credits), tone: "sub", more: true, checked: false, disabled: false }
             { key: "audioLanguage", label: "Audio language", detail: "Plays this language's audio when a title has it.", verdict: profileLanguageName(p.audioLanguage), tone: "sub", more: true, checked: false, disabled: false }
             { key: "subtitleLanguage", label: "Subtitle language", detail: "Shows this language's subtitles when the audio is in another.", verdict: profileLanguageName(p.subtitleLanguage), tone: "sub", more: true, checked: false, disabled: false }
         ]
@@ -183,13 +187,16 @@ function profileLanguageOptions(current as dynamic, codes as dynamic) as object
     return rows
 end function
 
-' The list a settings row opens: a skip amount's four, a language's, the
-' color's eight discs, or a Home row's actions; a box opens none.
+' The list a settings row opens: a skip amount's four, a language's, what
+' Intros or Credits do, the color's eight discs, or a Home row's actions; a
+' box opens none.
 function profileChoices(row as object, p as object) as object
     if row.key = "audioLanguage" then return profileLanguageOptions(p.audioLanguage, profileLanguages(p, "audio"))
     if row.key = "subtitleLanguage" then return profileLanguageOptions(p.subtitleLanguage, profileLanguages(p, "subtitle"))
     if row.key = "skipForwardSeconds" then return profileSkipOptions(p.skips.forward)
     if row.key = "skipBackSeconds" then return profileSkipOptions(p.skips.back)
+    if row.key = "introSkip" then return p.segments.intro
+    if row.key = "creditsSkip" then return p.segments.credits
     if row.key = "homeRows" then return profileHomeActions(p.homeRows, row.home)
     if row.key = "color" then return profileColorOptions(p.profile.color)
     return []
@@ -208,6 +215,8 @@ function profileChoiceSave(row as object, i as integer, p as object) as object
         body.AddReplace(row.key, profileChoices(row, p)[i].code)
     else if row.key = "color"
         body.AddReplace("color", profileColors()[i])
+    else if row.key = "introSkip" or row.key = "creditsSkip"
+        body.AddReplace(row.key, profileChoices(row, p)[i].mode)
     else
         body.AddReplace(row.key, profileSkipOptions(0)[i].seconds)
     end if
@@ -244,6 +253,14 @@ function profileColorOptions(current as dynamic) as object
         rows.Push({ swatch: discs[i], checked: current <> invalid and UCase(current) = profileColors()[i], disabled: false })
     end for
     return rows
+end function
+
+' The label of a list's checked row, "" with none checked.
+function profileChecked(options as object) as string
+    for each o in options
+        if o.checked then return o.label
+    end for
+    return ""
 end function
 
 ' A skip amount's menu: the four the server takes, seconds checked.
