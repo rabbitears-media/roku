@@ -49,9 +49,11 @@ sub init()
     m.upNext = invalid
     m.station = invalid
     m.tuning = false
-    ' One playback's segments, which a station has none of; the segment whose
-    ' Skip control shows, and that control.
+    ' One playback's segments, which a station has none of, by the modes of
+    ' the profile it started as; the segment whose Skip control shows, and
+    ' that control.
     m.skips = invalid
+    m.skipProfile = invalid
     m.skipShown = invalid
     m.skipButton = invalid
     m.knob = invalid
@@ -253,7 +255,10 @@ sub onStarted(event as object)
     end if
     m.info = r.data
     ' A restarted session is the same playback.
-    if m.skips = invalid then m.skips = segmentsPlayback(m.info.segments)
+    if m.skips = invalid
+        m.skips = segmentsPlayback(m.info.segments)
+        m.skipProfile = profileActive(m.global.me, m.global.profileId)
+    end if
     m.info.nextId = playerNextId(m.info.nextId, m.top.params, m.tg <> invalid, m.shuffle, m.queue)
     if m.watch.state <> "run" then m.watch.control = "run"
     m.report.control = "start"
@@ -652,11 +657,12 @@ sub onPosition()
 end sub
 
 ' The Skip control while the playhead is in a segment, or auto's skip. The
-' position is the stream's own only once it plays, and a pending scrub's is
-' none yet.
+' position is the stream's own only once it plays, a pending scrub's is none
+' yet, and until a seek plays the node may still report where it was.
 sub atSegment()
-    if m.skips = invalid or m.gone or m.upNext <> invalid or m.startMs <> invalid or m.scrub <> invalid then return
-    now = segmentsStep(m.skips, nowMs(), streamMs(), profileActive(m.global.me, m.global.profileId), m.tg <> invalid)
+    if m.skips = invalid or m.gone or m.stream = invalid or m.upNext <> invalid or m.startMs <> invalid or m.scrub <> invalid then return
+    if not m.played and m.video.state <> "paused" then return
+    now = segmentsStep(m.skips, nowMs(), streamMs(), m.skipProfile, m.tg <> invalid)
     showSkip(now.show)
     if now.skip <> invalid then skipSegment(now.skip)
 end sub
@@ -1274,9 +1280,14 @@ sub seekTo(seconds as dynamic)
 end sub
 
 ' A seek of the viewer's: a segment it lands in shows its Skip control, and
-' auto leaves it.
+' auto leaves it. The control follows at once, not when the node reports the
+' new position; the seek marked any segment there, so this never skips.
 sub viewerSeek(seconds as dynamic)
-    if m.skips <> invalid then segmentsSeeked(m.skips, Int(seconds * 1000))
+    if m.skips <> invalid
+        ms = Int(seconds * 1000)
+        segmentsSeeked(m.skips, ms)
+        showSkip(segmentsStep(m.skips, ms, streamMs(), m.skipProfile, m.tg <> invalid).show)
+    end if
     seekTo(seconds)
 end sub
 
