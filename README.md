@@ -26,7 +26,9 @@ Ears server or is invited to one.
 - The app talks only to a Rabbit Ears server, through that server's REST
   API. `openapi.yaml` is the server's spec at the release the app is built
   against, and a test fails when the app calls an operation the spec lacks.
-  `make spec VERSION=<server version>` replaces it with another release's.
+  `make spec VERSION=<server version>` replaces it with another release's,
+  along with `tests/possessive.json`, the server's cases for the possessive
+  of a name, which `possessive()` and every other client follow.
 - `make run` sideloads the package to a Roku in developer mode.
 - `make screenshots` refreshes the store screenshots in `screenshots/tv/`
   on that Roku, signed in to a demo server through a build that keeps its
