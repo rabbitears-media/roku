@@ -49,7 +49,7 @@ end sub
 
 ' What Preferences shows from: the profile's settings and this device's.
 function prefs(hides as boolean, forward as integer, back as integer, remember as boolean, skipPin as boolean) as object
-    return { hides: hides, skips: { forward: forward, back: back }, remember: { remember: remember, skipPin: skipPin }, homeRows: homeRows(), version: "1.0.250", household: { id: uid(9), name: "Jo's household" }, profiles: [{ id: uid(1), kind: "adult", name: "Jo", pending: false }], kid: false, gravatar: true, profile: { id: uid(1), kind: "adult", name: "Jo", color: "#3C4170" }, autoplay: true, audioLanguage: "", subtitleLanguage: "", languages: { audio: ["eng", "spa"], subtitle: ["eng", "fre"] }, segments: { intro: segmentsOptions("intro", invalid), credits: segmentsOptions("credits", invalid) } }
+    return { hides: hides, skips: { forward: forward, back: back }, remember: { remember: remember, skipPin: skipPin }, homeRows: homeRows(), version: "1.0.250", household: { id: uid(9), name: "Jo's household" }, profiles: [{ id: uid(1), kind: "adult", name: "Jo", pending: false }], kid: false, gravatar: true, profile: { id: uid(1), kind: "adult", name: "Jo", color: "#3C4170" }, autoplay: true, audioLanguage: "", subtitleLanguage: "", languages: { audio: ["eng", "spa"], subtitle: ["eng", "fre"] }, segments: { intro: segmentsOptions("intro", invalid), credits: segmentsOptions("credits", invalid) }, skipSegments: true }
 end function
 
 sub testSettingsAreThreeAlphabeticalGroupsRuledApartEachRowWithItsGlyph()
@@ -164,6 +164,16 @@ sub testIntrosAndCreditsSayTheProfilesModeAndOpenItsThree()
     intro = profileChoices(rows[3], p)
     assertEqual([labels(intro), intro[0].checked, intro[1].checked, intro[2].checked], [["Show Skip Intro", "Skip automatically", "Off"], false, true, false])
     assertEqual(labels(profileChoices(rows[4], p)), ["Show Skip Credits", "Skip automatically", "Off"])
+end sub
+
+sub testIntrosAndCreditsShowOnlyWhileTheServerFindsSegments()
+    p = prefs(false, 10, 10, false, false)
+    p.skipSegments = false
+    assertEqual(labels(profilePreferences("Playback", p)), ["Autoplay", "Skip forward", "Skip back", "Audio language", "Subtitle language"], "the server's setting is off")
+    p.kid = true
+    assertEqual(labels(profilePreferences("Playback", p)), ["Autoplay", "Skip forward", "Skip back", "Audio language", "Subtitle language"], "a kid's too")
+    p.skipSegments = true
+    assertEqual(labels(profilePreferences("Playback", p)), ["Autoplay", "Skip forward", "Skip back", "Intros", "Credits", "Audio language", "Subtitle language"], "a kid's profile has both settings while it is on")
 end sub
 
 sub testAChosenModeSavesItForItsKind()
