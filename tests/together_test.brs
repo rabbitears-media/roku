@@ -179,23 +179,26 @@ end sub
 
 sub testFollowWaitsForTheInstantThenSeeksPastHalfASecond()
     playing = together("joined", [helga(), joan()], true, 60000)
-    assertEqual(togetherFollow(playing, 0, 0, true, 60000), { "play": true, "pause": false, "seekMs": -1, "waitMs": 0, "hold": false })
-    assertEqual(togetherFollow(playing, 0, 0, false, 60400), { "play": false, "pause": false, "seekMs": -1, "waitMs": 0, "hold": false }, "0.4 s off stays")
-    assertEqual(togetherFollow(playing, 1000, 0, false, 60200), { "play": false, "pause": false, "seekMs": 61000, "waitMs": 0, "hold": false }, "0.8 s behind seeks")
+    assertEqual(togetherFollow(playing, 0, 0, true, 60000), { "play": true, "pause": false, "seekMs": -1, "waitMs": 0, "hold": false, "aimMs": -1, "tries": 0 })
+    assertEqual(togetherFollow(playing, 0, 0, false, 60400), { "play": false, "pause": false, "seekMs": -1, "waitMs": 0, "hold": false, "aimMs": -1, "tries": 0 }, "0.4 s off stays")
+    assertEqual(togetherFollow(playing, 1000, 0, false, 60200), { "play": false, "pause": false, "seekMs": 65000, "waitMs": 0, "hold": true, "aimMs": 61000, "tries": 1 }, "0.8 s behind seeks ahead, to wait there")
+    assertEqual(togetherFollow(playing, 1000, 0, false, 61800), { "play": false, "pause": true, "seekMs": -1, "waitMs": 800, "hold": false, "aimMs": -1, "tries": 0 }, "0.8 s ahead waits to be caught up")
+    assertEqual(togetherFollow(playing, 1000, 0, true, 61800).pause, false, "already waiting")
+    assertEqual(togetherFollow(playing, 1000, 0, false, 90000).seekMs, 65000, "too far ahead to wait")
     paused = together("joined", [helga(), joan()], false, 60000)
-    assertEqual(togetherFollow(paused, 5000, 0, false, 60300), { "play": false, "pause": true, "seekMs": -1, "waitMs": 0, "hold": false })
+    assertEqual(togetherFollow(paused, 5000, 0, false, 60300), { "play": false, "pause": true, "seekMs": -1, "waitMs": 0, "hold": false, "aimMs": -1, "tries": 0 })
     ahead = together("joined", [helga(), joan()], true, 30000)
     ahead.effectiveAtMs = 2500
-    assertEqual(togetherFollow(ahead, 0, 100, true, 0), { "play": false, "pause": false, "seekMs": -1, "waitMs": 1400, "hold": false }, "nothing until its instant")
-    assertEqual(togetherFollow(together("waiting", [joan()], true, 0), 0, 0, true, 90000), { "play": true, "pause": false, "seekMs": 0, "waitMs": 0, "hold": false }, "alone, it follows too")
-    assertEqual(togetherFollow(together("waiting", [joan()], false, 600000), 0, 0, false, 600000), { "play": false, "pause": true, "seekMs": -1, "waitMs": 0, "hold": false }, "the lobby holds where it opened")
-    assertEqual(togetherFollow(together("ended", [helga(), joan()], true, 0), 0, 0, true, 90000), { "play": false, "pause": false, "seekMs": -1, "waitMs": 0, "hold": false }, "nothing to follow once ended")
+    assertEqual(togetherFollow(ahead, 0, 100, true, 0), { "play": false, "pause": false, "seekMs": -1, "waitMs": 1400, "hold": false, "aimMs": -1, "tries": 0 }, "nothing until its instant")
+    assertEqual(togetherFollow(together("waiting", [joan()], true, 0), 0, 0, true, 90000), { "play": false, "pause": false, "seekMs": 4000, "waitMs": 0, "hold": true, "aimMs": 0, "tries": 1 }, "alone, it follows too")
+    assertEqual(togetherFollow(together("waiting", [joan()], false, 600000), 0, 0, false, 600000), { "play": false, "pause": true, "seekMs": -1, "waitMs": 0, "hold": false, "aimMs": -1, "tries": 0 }, "the lobby holds where it opened")
+    assertEqual(togetherFollow(together("ended", [helga(), joan()], true, 0), 0, 0, true, 90000), { "play": false, "pause": false, "seekMs": -1, "waitMs": 0, "hold": false, "aimMs": -1, "tries": 0 }, "nothing to follow once ended")
 end sub
 
 sub testAPausedStateSeeksThenHoldsUntilTheSeekPlays()
     paused = together("joined", [helga(), joan()], false, 60000)
-    assertEqual(togetherFollow(paused, 5000, 0, false, 65000), { "play": false, "pause": false, "seekMs": 60000, "waitMs": 0, "hold": true }, "playing here")
-    assertEqual(togetherFollow(paused, 5000, 0, true, 50000), { "play": false, "pause": false, "seekMs": 60000, "waitMs": 0, "hold": true }, "paused here")
+    assertEqual(togetherFollow(paused, 5000, 0, false, 65000), { "play": false, "pause": false, "seekMs": 60000, "waitMs": 0, "hold": true, "aimMs": 60000, "tries": 0 }, "playing here")
+    assertEqual(togetherFollow(paused, 5000, 0, true, 50000), { "play": false, "pause": false, "seekMs": 60000, "waitMs": 0, "hold": true, "aimMs": 60000, "tries": 0 }, "paused here")
 end sub
 
 sub testATranscodeAllowsThreeSecondsOfDriftEitherWay()
@@ -210,9 +213,9 @@ sub testATranscodeAllowsThreeSecondsOfDriftEitherWay()
     allow = togetherAllowance(transcode)
     assertEqual(togetherFollow(w, 0, 0, false, 58000, allow).seekMs, -1, "2 s behind stays")
     assertEqual(togetherFollow(w, 0, 0, false, 62000, allow).seekMs, -1, "2 s ahead stays")
-    assertEqual(togetherFollow(w, 0, 0, false, 56000, allow).seekMs, 60000, "4 s behind seeks")
-    assertEqual(togetherFollow(w, 0, 0, false, 64000, allow).seekMs, 60000, "4 s ahead seeks")
-    assertEqual(togetherFollow(w, 0, 0, false, 58000, togetherAllowance({ entry: { verdict: "direct_play" } })).seekMs, 60000, "direct play past 0.5 s seeks")
+    assertEqual(togetherFollow(w, 0, 0, false, 56000, allow).seekMs, 64000, "4 s behind seeks")
+    assertEqual(togetherFollow(w, 0, 0, false, 64000, allow).waitMs, 4000, "4 s ahead waits")
+    assertEqual(togetherFollow(w, 0, 0, false, 58000, togetherAllowance({ entry: { verdict: "direct_play" } })).seekMs, 64000, "direct play past 0.5 s seeks")
     assertTrue(not togetherLocal(w, 0, 0, false, 57500, allow), "a transcode 2.5 s behind is not a seek")
     assertTrue(togetherLocal(w, 0, 0, false, 56000, allow), "4 s behind is a seek")
     assertTrue(togetherLocal(w, 0, 0, false, 57500), "direct play keeps 2 s")
@@ -305,8 +308,8 @@ end sub
 sub testAChangeAheadOfAnyLengthWaitsForItsInstant()
     w = together("joined", [helga(), joan()], true, 30000)
     w.effectiveAtMs = 1300
-    assertEqual(togetherFollow(w, 0, 20, true, 0), { "play": false, "pause": false, "seekMs": -1, "waitMs": 280, "hold": false }, "a lead of 0.3 s")
-    assertEqual(togetherFollow(w, 290, 20, true, 0), { "play": true, "pause": false, "seekMs": 30010, "waitMs": 0, "hold": false }, "at its instant it plays and lands on the shared position")
+    assertEqual(togetherFollow(w, 0, 20, true, 0), { "play": false, "pause": false, "seekMs": -1, "waitMs": 280, "hold": false, "aimMs": -1, "tries": 0 }, "a lead of 0.3 s")
+    assertEqual(togetherFollow(w, 290, 20, true, 0), { "play": false, "pause": false, "seekMs": 34010, "waitMs": 0, "hold": true, "aimMs": 30010, "tries": 1 }, "at its instant it seeks ahead of the shared position")
 end sub
 
 function held(devices as object, positionMs = 60000 as integer) as object
@@ -545,8 +548,90 @@ sub testPlayOrPauseInAHoldCancelsItOnTheHoldsFrame()
     assertEqual(togetherCancel(invalid), invalid)
 end sub
 
+' A player whose every seek lands on a keyframe 2.3 s before its target and
+' takes 0.8 s, as a Roku playing a file as stored does, driven as the
+' player drives togetherFollow: once a second while it plays, when a seek
+' lands and when a wait runs out. Returns the seeks made and how far off the
+' shared position it ends, over a minute.
+function landingEarly(w as object, atMs as integer, paused as boolean) as object
+    p = { at: atMs, paused: paused, seeks: 0, sought: -1, tries: 0, landsAt: -1, landsOn: 0, wakeAt: -1, settled: -4000, off: 0 }
+    for t = 0 to 60000 step 100
+        follow = false
+        if p.landsAt >= 0
+            if t >= p.landsAt
+                p.at = p.landsOn
+                p.paused = true
+                p.landsAt = -1
+                follow = true
+            end if
+        else
+            if not p.paused and t > 0 then p.at = p.at + 100
+            if p.wakeAt >= 0 and t >= p.wakeAt
+                p.wakeAt = -1
+                follow = true
+            end if
+            ' A poll's answer, every 2 s, and the tick of a settled playing player.
+            if t mod 2000 = 0 or (not p.paused and t mod 1000 = 0 and t - p.settled > 3000) then follow = true
+        end if
+        if follow
+            f = togetherFollow(w, t, 0, p.paused, p.at, 500, p.sought, p.tries)
+            p.tries = f.tries
+            if f.pause then p.paused = true
+            if f.waitMs > 0
+                p.wakeAt = t + f.waitMs
+            else
+                if f.play then p.paused = false
+                if f.seekMs >= 0
+                    p.seeks = p.seeks + 1
+                    p.sought = -1
+                    if not w.playing then p.sought = f.aimMs
+                    p.landsAt = t + 800
+                    p.landsOn = f.seekMs - 2300
+                    p.settled = t
+                end if
+            end if
+        end if
+    end for
+    p.off = p.at - togetherExpected(w, 60000, 0)
+    return p
+end function
+
+sub testAPausedPlayerThatLandsEarlyIsNotSoughtAgain()
+    p = landingEarly(together("joined", [helga(), joan()], false, 141398), 141398 + 30000, true)
+    assertEqual(p.seeks, 1, "one seek to the shared position")
+    assertEqual(p.at, 139098, "and it stays where that landed")
+    assertEqual(togetherFollow(together("joined", [helga(), joan()], false, 141404), 0, 0, true, p.at, 500, p.sought).seekMs, 141404, "another position is sought")
+end sub
+
+sub testAHeldPlayerThatLandsEarlyIsReady()
+    w = held([holdRow("Helga", "ready")], 141404)
+    p = landingEarly(w, 141404 + 30000, true)
+    assertEqual(p.seeks, 1)
+    assertEqual(togetherStatus(true, "paused", false, p.at, 141404, p.sought), "ready", "on the frame its seek to the hold landed on")
+    assertEqual(togetherStatus(true, "paused", true, p.at, 141404, p.sought), "buffering", "not while the seek still lands")
+    assertEqual(togetherStatus(true, "paused", false, p.at, 141404), "buffering", "nor on a frame it never sought")
+    assertEqual(togetherStatus(true, "paused", false, 141404 - 60000, 141404, p.sought), "buffering", "nor further off than a seek lands")
+    assertEqual(togetherReadiness(w, "", true, "paused", false, p.at, p.sought).body.status, "ready")
+end sub
+
+sub testAPlayingPlayerThatLandsEarlyConverges()
+    ' It starts where its seek to the hold landed, 2.3 s behind.
+    p = landingEarly(together("joined", [helga(), joan()], true, 141404), 139104, true)
+    assertTrue(p.seeks <= 2, "a seek or two, not one every few seconds: " + p.seeks.ToStr())
+    assertTrue(Abs(p.off) <= 500, "and it ends on the shared position: " + p.off.ToStr())
+    assertTrue(not p.paused, "playing")
+end sub
+
+sub testAPlayerThatNeverLandsInTimeStopsSeeking()
+    w = together("joined", [helga(), joan()], true, 60000)
+    assertEqual(togetherFollow(w, 0, 0, false, 50000, 500, -1, 1).seekMs, 68000, "a second try leads further")
+    assertEqual(togetherFollow(w, 0, 0, false, 50000, 500, -1, 2).seekMs, 76000)
+    assertEqual(togetherFollow(w, 0, 0, true, 50000, 500, -1, 3), { "play": true, "pause": false, "seekMs": -1, "waitMs": 0, "hold": false, "aimMs": -1, "tries": 3 }, "after three it plays where it is")
+    assertEqual(togetherFollow(w, 0, 0, false, 60100, 500, -1, 3).tries, 0, "in sync again, it may seek anew")
+end sub
+
 sub testAJumpReportsWhereItLandedAndHowFarOff()
-    assertEqual(togetherJump(60000, 62500), { "kind": "sync_jump", "positionMs": 60000, "driftMs": 2500 })
+    assertEqual(togetherJump(64000, 57700, 60000), { "kind": "sync_jump", "positionMs": 64000, "driftMs": -2300 })
 end sub
 
 sub testTheWaitingCardTicksOnAStartAndGoesAtOnceOnACancel()

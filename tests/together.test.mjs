@@ -94,7 +94,13 @@ test("the player reports its status in a hold through the lib, on each change", 
 test("Play or Pause in a hold cancels it, and a jump is reported", () => {
   assert.ok(calls(body(player, "toggle"), "togetherCancel(m.tg)"));
   const follow = body(player, "syncFollow");
-  assert.ok(calls(follow, "togetherJump(f.seekMs, nowMs())"));
+  assert.ok(calls(follow, "togetherJump(f.seekMs, nowMs(), f.aimMs)"));
+  // A seek that landed early is not made again: the rule is told the position sought and the tries made.
+  assert.ok(calls(follow, "togetherAllowance(m.stream, m.tg.hold <> invalid), m.tgSought, m.tgTries)"));
+  assert.match(follow, /if m\.tgLanding and m\.tgSettle\.TotalMilliseconds\(\) < 10000 then return/);
+  assert.match(follow, /if not m\.tg\.playing then m\.tgSought = f\.aimMs/);
+  assert.match(body(player, "onState"), /syncLanded\(\)\s+syncReport\(\)/);
+  assert.ok(calls(body(player, "syncReport"), "nowMs(), m.tgSought)"));
   for (const name of ["syncFollow", "syncLocal"]) assert.ok(calls(body(player, name), "togetherAllowance(m.stream, m.tg.hold <> invalid)"), name);
 });
 

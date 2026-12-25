@@ -680,6 +680,7 @@ sub onState()
         if atEnd = "leave" then leave("back")
         if atEnd = "upNext" then askUpNext()
     end if
+    syncLanded()
     syncReport()
 end sub
 

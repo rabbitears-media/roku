@@ -16,6 +16,12 @@ sub syncStart(w as object)
     m.tgSamples = 0
     ' The hold id and status last reported, so each change is sent once.
     m.tgReported = ""
+    ' The shared position of the last seek into a paused state, where the
+    ' player stays; the seeks a playing player has made to catch up; and
+    ' whether a seek is yet to land.
+    m.tgSought = -1
+    m.tgTries = 0
+    m.tgLanding = false
     m.syncWait = false
     m.tgDue = uiTimer(1, false, "onSyncDue")
     m.sync = uiTimer(1, true, "onSyncTick")
@@ -96,12 +102,16 @@ sub onSyncDue()
     if m.tg <> invalid then syncFollow()
 end sub
 
-' Brings the player to the shared state: a change still ahead waits for
-' its instant; a held stream runs on Play.
+' Brings the player to the shared state: a change still ahead, or a player
+' ahead of it, waits; a held stream runs on Play. Nothing moves while a
+' seek lands, which 10 seconds is taken to be enough for.
 sub syncFollow()
     state = m.video.state
     if m.scrub <> invalid then return
-    f = togetherFollow(m.tg, m.tgSince.TotalMilliseconds(), m.tgOneWay, playerPaused(state, m.hold), nowMs(), togetherAllowance(m.stream, m.tg.hold <> invalid))
+    if m.tgLanding and m.tgSettle.TotalMilliseconds() < 10000 then return
+    m.tgLanding = false
+    f = togetherFollow(m.tg, m.tgSince.TotalMilliseconds(), m.tgOneWay, playerPaused(state, m.hold), nowMs(), togetherAllowance(m.stream, m.tg.hold <> invalid), m.tgSought, m.tgTries)
+    if f.pause then m.video.control = "pause"
     if f.waitMs > 0
         m.tgDue.control = "stop"
         m.tgDue.duration = f.waitMs / 1000
@@ -113,13 +123,26 @@ sub syncFollow()
         if not m.hold or state = "paused" then m.video.control = "resume"
         m.hold = false
     end if
-    if f.pause then m.video.control = "pause"
     if f.hold then m.hold = true
-    if f.seekMs >= 0 and (state = "playing" or state = "paused")
-        netCall("reportPlaybackEvent", { sessionId: m.stream.sessionId }, {}, togetherJump(f.seekMs, nowMs()), "onJumped")
+    if f.seekMs < 0
+        m.tgTries = f.tries
+    else if state = "playing" or state = "paused"
+        netCall("reportPlaybackEvent", { sessionId: m.stream.sessionId }, {}, togetherJump(f.seekMs, nowMs(), f.aimMs), "onJumped")
+        m.tgTries = f.tries
+        m.tgSought = -1
+        if not m.tg.playing then m.tgSought = f.aimMs
+        m.tgLanding = true
         seekTo(f.seekMs / 1000)
         m.tgSettle.Mark()
     end if
+end sub
+
+' The Video node paused and is no longer held to: on a seek that landed,
+' or a stream that started held, the player follows from there.
+sub syncLanded()
+    if m.tg = invalid or m.stream = invalid or m.hold or m.video.state <> "paused" then return
+    m.tgLanding = false
+    syncFollow()
 end sub
 
 sub onJumped()
@@ -129,7 +152,7 @@ end sub
 ' and on every change.
 sub syncReport()
     if m.gone or m.tg = invalid or m.tg.hold = invalid then return
-    r = togetherReadiness(m.tg, m.tgReported, m.stream <> invalid, m.video.state, m.hold, nowMs())
+    r = togetherReadiness(m.tg, m.tgReported, m.stream <> invalid, m.video.state, m.hold, nowMs(), m.tgSought)
     if r = invalid then return
     m.tgReported = r.key
     syncAsk("reportWatchTogetherReadiness", r.body)
@@ -181,6 +204,7 @@ sub syncTake(w as object)
         syncEnd(heard.notice)
         return
     end if
+    if w.version <> m.tg.version then m.tgTries = 0
     m.tg = w
     m.tgSince.Mark()
     syncHold()

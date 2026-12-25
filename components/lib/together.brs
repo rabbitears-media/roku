@@ -279,27 +279,61 @@ function togetherAllowance(stream as dynamic, held = false as boolean) as intege
     return 500
 end function
 
+' How far from a seek's target a player may land and count as on it: a
+' file played as stored lands on the keyframe before the target. Also the
+' furthest ahead a playing player waits to be caught up.
+function togetherReachMs() as integer
+    return 20000
+end function
+
 ' What a member's player does to follow the shared state: wait waitMs for
 ' a change still ahead, else play or pause to match it and seek to seekMs
-' (else -1) when more than allowMs off. A seek plays even a paused
-' Video node, so a seek into a paused state is a hold, a pause once the
-' seek plays, in place of the pause.
-function togetherFollow(w as object, sinceMs as integer, oneWayMs as dynamic, paused as boolean, atMs as integer, allowMs = 500 as integer) as object
+' (else -1) when more than allowMs off. A seek plays even a paused Video
+' node, so every seek is a hold, a pause once the seek plays.
+'
+' A seek may land early, so none is repeated. Paused, a player that sought
+' soughtMs stays where that landed. Playing, a player ahead pauses for
+' waitMs to be caught up, and one behind seeks ahead of the shared
+' position, aimMs, to wait where it lands: further ahead on each of three
+' tries, tries counting them, after which it plays where it is.
+function togetherFollow(w as object, sinceMs as integer, oneWayMs as dynamic, paused as boolean, atMs as integer, allowMs = 500 as integer, soughtMs = -1 as dynamic, tries = 0 as integer) as object
     ' Quoted keys and AddReplace keep their case; unquoted or dot-assigned ones lowercase.
-    r = { "play": false, "pause": false, "seekMs": -1, "waitMs": 0, "hold": false }
+    r = { "play": false, "pause": false, "seekMs": -1, "waitMs": 0, "hold": false, "aimMs": -1, "tries": tries }
     if w.status = enumTogether().ended then return r
     due = togetherDue(w, sinceMs, oneWayMs)
     if due > 0
         r.AddReplace("waitMs", due)
         return r
     end if
-    r.play = w.playing and paused
-    r.pause = not w.playing and not paused
     expected = togetherExpected(w, sinceMs, oneWayMs)
-    if Abs(atMs - expected) <= allowMs then return r
-    r.AddReplace("seekMs", expected)
-    r.hold = not w.playing
-    r.pause = false
+    off = atMs - expected
+    if not w.playing
+        r.pause = not paused
+        if Abs(off) <= allowMs or (soughtMs = expected and Abs(off) <= togetherReachMs()) then return r
+        r.pause = false
+        r.hold = true
+        r.AddReplace("seekMs", expected)
+        r.AddReplace("aimMs", expected)
+        return r
+    end if
+    if Abs(off) <= allowMs
+        r.play = paused
+        r.tries = 0
+        return r
+    end if
+    if off > 0 and off <= togetherReachMs()
+        r.pause = not paused
+        r.AddReplace("waitMs", off)
+        return r
+    end if
+    if tries >= 3
+        r.play = paused
+        return r
+    end if
+    r.hold = true
+    r.AddReplace("seekMs", expected + (4000 << tries))
+    r.AddReplace("aimMs", expected)
+    r.tries = tries + 1
     return r
 end function
 
@@ -321,9 +355,10 @@ function togetherCancel(w as dynamic) as dynamic
     return { "playing": false, "positionMs": w.hold.positionMs }
 end function
 
-' The sync_jump event a seek to seekMs from atMs reports.
-function togetherJump(seekMs as dynamic, atMs as integer) as object
-    return { "kind": "sync_jump", "positionMs": seekMs, "driftMs": atMs - seekMs }
+' The sync_jump event a seek to seekMs reports, from atMs with the shared
+' position at aimMs.
+function togetherJump(seekMs as dynamic, atMs as integer, aimMs as dynamic) as object
+    return { "kind": "sync_jump", "positionMs": seekMs, "driftMs": atMs - aimMs }
 end function
 
 ' Helga paused, while another member's pause holds.
@@ -355,19 +390,21 @@ end function
 
 ' What this TV tells the server of itself in a hold: starting while its
 ' stream is not yet asked for, ready once the Video node is paused, no longer
-' held to pause, on the hold's frame, else buffering.
-function togetherStatus(open as boolean, state as string, held as boolean, atMs as integer, holdMs as integer) as string
+' held to pause, on the hold's frame or where its seek to that frame,
+' soughtMs, landed, else buffering.
+function togetherStatus(open as boolean, state as string, held as boolean, atMs as integer, holdMs as integer, soughtMs = -1 as dynamic) as string
     if not open then return enumReadiness().starting
-    if state = "paused" and not held and Abs(atMs - holdMs) <= 500 then return enumReadiness().ready
+    off = Abs(atMs - holdMs)
+    if state = "paused" and not held and (off <= 500 or (soughtMs = holdMs and off <= togetherReachMs())) then return enumReadiness().ready
     return enumReadiness().buffering
 end function
 
 ' The readiness this TV reports in w's hold, { key, body }, as
 ' togetherStatus says it; invalid with no hold, or when reported, the key
 ' last sent, already says it, so each status is sent once.
-function togetherReadiness(w as dynamic, reported as string, open as boolean, state as string, held as boolean, atMs as integer) as dynamic
+function togetherReadiness(w as dynamic, reported as string, open as boolean, state as string, held as boolean, atMs as integer, soughtMs = -1 as dynamic) as dynamic
     if w = invalid or w.hold = invalid then return invalid
-    status = togetherStatus(open, state, held, atMs, w.hold.positionMs)
+    status = togetherStatus(open, state, held, atMs, w.hold.positionMs, soughtMs)
     if w.hold.id + status = reported then return invalid
     return { key: w.hold.id + status, body: { "holdId": w.hold.id, "status": status } }
 end function
