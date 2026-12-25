@@ -1035,7 +1035,8 @@ sub testAFilesFactsAreItsAudioItsFirstVideoAndItsPickableSubtitles()
     assertEqual(f.audio, [tracks[1], tracks[3]])
     assertEqual(f.source, { codec: "hevc", hdrFormat: "hdr10" })
     assertEqual(f.subtitles, [tracks[4]], "full text tracks only")
-    assertEqual(libraryFileFacts({ tracks: [] }), { container: invalid, chapters: invalid, source: {}, subtitles: [], audio: [] })
+    assertEqual(libraryFileFacts({ tracks: [], segments: [{ id: uid(1), kind: "intro", startMs: 0, endMs: 60000 }] }).segments, [{ id: uid(1), kind: "intro", startMs: 0, endMs: 60000 }], "its intro and credits")
+    assertEqual(libraryFileFacts({ tracks: [] }), { container: invalid, chapters: invalid, segments: invalid, source: {}, subtitles: [], audio: [] })
 end sub
 
 sub testEachTileKindOpensItsViewUnderTheParamItReads()
