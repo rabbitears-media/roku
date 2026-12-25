@@ -74,6 +74,16 @@ plus anything a device must show.
   A show's season tiles and a season's Watched button match the server's
   steps, and against a server older than 0.59.0 the marks fall back to the
   dot, a half slice and the ring.
+- With the server's Skip segments on, an episode's intro shows Skip Intro
+  above the bar's right end, and its credits Skip Credits, with the controls
+  hidden too. Over hidden controls it is ringed and OK skips without showing
+  them; with the controls up focus stays where it was, Up from the bar reaches
+  it, and Play/Pause, Left, Right and Instant Replay behave as before. It
+  hides while scrubbing, on the chapter strip, in a menu and under Up next.
+  Skipping credits that run to the end brings the Up next card. With Intros
+  or Credits set to Skip automatically in Settings, Playback, play skips the
+  segment once by itself; a scrub into it shows the button instead, as does
+  Watch Together, where a skip moves both TVs.
 
 
 ------------------------------------------------------------------------
