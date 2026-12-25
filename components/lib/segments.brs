@@ -69,3 +69,14 @@ function segmentsStep(p as object, ms as dynamic, durationMs as dynamic, profile
     end if
     return { show: s }
 end function
+
+' The Intros or Credits setting's list for kind: its Skip control, Skip
+' automatically and Off, each with the mode it saves, the profile's checked.
+function segmentsOptions(kind as string, profile as dynamic) as object
+    mode = segmentsMode(profile, kind)
+    rows = []
+    for each o in [["button", "Show " + segmentsLabel(kind)], ["auto", "Skip automatically"], ["off", "Off"]]
+        rows.Push({ label: o[1], mode: o[0], checked: o[0] = mode, disabled: false })
+    end for
+    return rows
+end function

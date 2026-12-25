@@ -49,7 +49,7 @@ end sub
 
 ' What Preferences shows from: the profile's settings and this device's.
 function prefs(hides as boolean, forward as integer, back as integer, remember as boolean, skipPin as boolean) as object
-    return { hides: hides, skips: { forward: forward, back: back }, remember: { remember: remember, skipPin: skipPin }, homeRows: homeRows(), version: "1.0.250", household: { id: uid(9), name: "Jo's household" }, profiles: [{ id: uid(1), kind: "adult", name: "Jo", pending: false }], kid: false, gravatar: true, profile: { id: uid(1), kind: "adult", name: "Jo", color: "#3C4170" }, autoplay: true, audioLanguage: "", subtitleLanguage: "", languages: { audio: ["eng", "spa"], subtitle: ["eng", "fre"] } }
+    return { hides: hides, skips: { forward: forward, back: back }, remember: { remember: remember, skipPin: skipPin }, homeRows: homeRows(), version: "1.0.250", household: { id: uid(9), name: "Jo's household" }, profiles: [{ id: uid(1), kind: "adult", name: "Jo", pending: false }], kid: false, gravatar: true, profile: { id: uid(1), kind: "adult", name: "Jo", color: "#3C4170" }, autoplay: true, audioLanguage: "", subtitleLanguage: "", languages: { audio: ["eng", "spa"], subtitle: ["eng", "fre"] }, segments: { intro: segmentsOptions("intro", invalid), credits: segmentsOptions("credits", invalid) } }
 end function
 
 sub testSettingsAreThreeAlphabeticalGroupsRuledApartEachRowWithItsGlyph()
@@ -101,8 +101,8 @@ end sub
 
 sub testPlaybackIsAutoplayAndTheTwoSkipAmountsEachSayingItsOwn()
     rows = profilePreferences("Playback", prefs(false, 60, 20, false, false))
-    assertEqual(labels(rows), ["Autoplay", "Skip forward", "Skip back", "Audio language", "Subtitle language"])
-    assertEqual([rows[0].key, rows[1].key, rows[2].key, rows[3].key, rows[4].key], ["autoplay", "skipForwardSeconds", "skipBackSeconds", "audioLanguage", "subtitleLanguage"])
+    assertEqual(labels(rows), ["Autoplay", "Skip forward", "Skip back", "Intros", "Credits", "Audio language", "Subtitle language"])
+    assertEqual([rows[0].key, rows[1].key, rows[2].key, rows[3].key, rows[4].key, rows[5].key, rows[6].key], ["autoplay", "skipForwardSeconds", "skipBackSeconds", "introSkip", "creditsSkip", "audioLanguage", "subtitleLanguage"])
     assertEqual([rows[1].verdict, rows[2].verdict], ["60 seconds", "20 seconds"])
     assertEqual([rows[1].more, rows[2].more, rows[1].checked], [true, true, false])
     assertEqual(rows[0].detail, "Plays what's up next 10 seconds after a title ends.")
@@ -115,11 +115,11 @@ end sub
 sub testEachLanguageRowSaysItsLanguageElseNone()
     p = prefs(false, 10, 10, false, false)
     rows = profilePreferences("Playback", p)
-    assertEqual([rows[3].verdict, rows[4].verdict, rows[3].more, rows[4].more], ["None", "None", true, true], "blank")
+    assertEqual([rows[5].verdict, rows[6].verdict, rows[5].more, rows[6].more], ["None", "None", true, true], "blank")
     p.audioLanguage = "spa"
     p.subtitleLanguage = "fre"
     rows = profilePreferences("Playback", p)
-    assertEqual([rows[3].verdict, rows[4].verdict], ["Spanish", "French"])
+    assertEqual([rows[5].verdict, rows[6].verdict], ["Spanish", "French"])
 end sub
 
 sub testALanguageRowOpensNoneThenTheLibrarysLanguagesWithItsOwnChecked()
@@ -127,30 +127,52 @@ sub testALanguageRowOpensNoneThenTheLibrarysLanguagesWithItsOwnChecked()
     p.audioLanguage = "SPA"
     p.subtitleLanguage = ""
     rows = profilePreferences("Playback", p)
-    audio = profileChoices(rows[3], p)
+    audio = profileChoices(rows[5], p)
     assertEqual([labels(audio), audio[0].checked, audio[1].checked, audio[2].checked], [["None", "English", "Spanish"], false, false, true], "case is ignored")
-    subtitle = profileChoices(rows[4], p)
+    subtitle = profileChoices(rows[6], p)
     assertEqual([labels(subtitle), subtitle[0].checked], [["None", "English", "French"], true], "blank checks None")
 end sub
 
 sub testALanguageTheLibraryLacksStaysListedAndChecked()
     p = prefs(false, 10, 10, false, false)
     p.subtitleLanguage = "jpn"
-    choices = profileChoices(profilePreferences("Playback", p)[4], p)
+    choices = profileChoices(profilePreferences("Playback", p)[6], p)
     assertEqual([labels(choices), choices[3].checked, choices[3].code], [["None", "English", "French", "Japanese"], true, "jpn"])
     p.languages = invalid
-    assertEqual(labels(profileChoices(profilePreferences("Playback", p)[3], p)), ["None"], "languages not loaded yet")
+    assertEqual(labels(profileChoices(profilePreferences("Playback", p)[5], p)), ["None"], "languages not loaded yet")
 end sub
 
 sub testAChosenLanguageSavesItsCodeAndNoneBlanksIt()
     p = prefs(false, 10, 10, false, false)
     rows = profilePreferences("Playback", p)
-    assertEqual(profileChoiceSave(rows[3], 2, p).body, { audioLanguage: "spa" })
-    assertEqual(profileChoiceSave(rows[4], 0, p).body, { subtitleLanguage: "" })
-    r = apiRequest("setProfilePreferences", { profileId: 3 }, {}, profileChoiceSave(rows[4], 2, p).body)
+    assertEqual(profileChoiceSave(rows[5], 2, p).body, { audioLanguage: "spa" })
+    assertEqual(profileChoiceSave(rows[6], 0, p).body, { subtitleLanguage: "" })
+    r = apiRequest("setProfilePreferences", { profileId: 3 }, {}, profileChoiceSave(rows[6], 2, p).body)
     assertEqual(r.body, "{" + Chr(34) + "subtitleLanguage" + Chr(34) + ":" + Chr(34) + "fre" + Chr(34) + "}", "spelled as the spec spells it")
-    r = apiRequest("setProfilePreferences", { profileId: 3 }, {}, profileChoiceSave(rows[3], 0, p).body)
+    r = apiRequest("setProfilePreferences", { profileId: 3 }, {}, profileChoiceSave(rows[5], 0, p).body)
     assertEqual(r.body, "{" + Chr(34) + "audioLanguage" + Chr(34) + ":" + Chr(34) + Chr(34) + "}", "blank is an empty string")
+end sub
+
+sub testIntrosAndCreditsSayTheProfilesModeAndOpenItsThree()
+    p = prefs(false, 10, 10, false, false)
+    p.segments = { intro: segmentsOptions("intro", { introSkip: "auto" }), credits: segmentsOptions("credits", {}) }
+    rows = profilePreferences("Playback", p)
+    assertEqual([rows[3].verdict, rows[4].verdict], ["Skip automatically", "Show Skip Credits"], "a profile that never chose shows the button")
+    assertEqual([rows[3].more, rows[4].more, rows[3].tone], [true, true, "sub"])
+    assertEqual(rows[3].detail, "What the player does in a title's intro.")
+    assertEqual(rows[4].detail, "Skipping credits at the end plays what's up next.")
+    intro = profileChoices(rows[3], p)
+    assertEqual([labels(intro), intro[0].checked, intro[1].checked, intro[2].checked], [["Show Skip Intro", "Skip automatically", "Off"], false, true, false])
+    assertEqual(labels(profileChoices(rows[4], p)), ["Show Skip Credits", "Skip automatically", "Off"])
+end sub
+
+sub testAChosenModeSavesItForItsKind()
+    p = prefs(false, 10, 10, false, false)
+    rows = profilePreferences("Playback", p)
+    assertEqual(profileChoiceSave(rows[3], 2, p).body, { introSkip: "off" })
+    assertEqual(profileChoiceSave(rows[4], 1, p).body, { creditsSkip: "auto" })
+    r = apiRequest("setProfilePreferences", { profileId: 3 }, {}, profileChoiceSave(rows[3], 1, p).body)
+    assertEqual(r.body, "{" + Chr(34) + "introSkip" + Chr(34) + ":" + Chr(34) + "auto" + Chr(34) + "}", "spelled as the spec spells it")
 end sub
 
 sub testAProfilesLanguageIsBlankUnlessItHasOne()
@@ -346,7 +368,7 @@ sub testAKidsSettingsAreTheSameWithoutHousehold()
     assertEqual(labels(rows), ["Browsing", "Playback", "Account", "Credits", "Troubleshooting", "What's new"], "no Household or This TV")
     assertEqual(rows.Peek().verdict, "1.0.250")
     assertEqual(labels(profilePreferences("Browsing", p)), ["Recently added", "Next up", "On now", "Occasions", "New from your channels"], "Home's rows alone")
-    assertEqual(labels(profilePreferences("Playback", p)), ["Autoplay", "Skip forward", "Skip back", "Audio language", "Subtitle language"])
+    assertEqual(labels(profilePreferences("Playback", p)), ["Autoplay", "Skip forward", "Skip back", "Intros", "Credits", "Audio language", "Subtitle language"])
     assertEqual([profileSectionView(rows[3].label), profileSectionView(rows[4].label), profileSectionView(rows[5].label)], ["CreditsView", "TroubleshootingView", "WhatsNewView"])
 end sub
 

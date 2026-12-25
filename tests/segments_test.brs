@@ -93,3 +93,10 @@ sub testTheSkipControlNamesItsSegment()
     assertEqual(segmentsLabel("intro"), "Skip Intro")
     assertEqual(segmentsLabel("credits"), "Skip Credits")
 end sub
+
+sub testTheSettingOffersTheSkipControlAutoAndOffWithTheProfilesChecked()
+    o = segmentsOptions("credits", { introSkip: "off", creditsSkip: "auto" })
+    assertEqual(o, [{ label: "Show Skip Credits", mode: "button", checked: false, disabled: false }, { label: "Skip automatically", mode: "auto", checked: true, disabled: false }, { label: "Off", mode: "off", checked: false, disabled: false }])
+    o = segmentsOptions("intro", invalid)
+    assertEqual([o[0].label, o[0].checked, o[1].checked, o[2].checked], ["Show Skip Intro", true, false, false], "the button until the profile chooses")
+end sub
