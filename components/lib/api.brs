@@ -267,6 +267,7 @@ function apiNames() as object
         "managedBy", "ownTmdbKey", "pairingCode", "requestedAt", "requestsAutoApprove", "requestsEnabled", "sentAt", "serverUrl"
         "tvdbId", "unknownOperations", "useGravatar", "webhookId"
         "multipleOf", "seasonId", "seasonProgress", "watchStep"
+        "creditsSkip", "introSkip", "skipSegments"
     ]
     for each name in names
         m.apiNames[LCase(name)] = name
