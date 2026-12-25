@@ -6,7 +6,8 @@
       "A details page's Watched button keeps the text color once the title is watched, as the Favorite star does when off.",
       "Favorites, watch progress and settings sync again with a Rabbit Ears server on 0.58, instead of asking to update the server.",
       "When something other than your server answers at its public address, such as a tunnel that is down, Rabbit Ears finds the server on your network instead, and says it can't reach the server only when it is nowhere to be found.",
-      "In Watch Together, a title that plays as stored no longer jumps every few seconds or flickers while paused: it stays where its seek lands while paused, counts as ready there, and once playing catches up with one seek ahead and a short wait."
+      "In Watch Together, a title that plays as stored no longer jumps every few seconds or flickers while paused: it stays where its seek lands while paused, counts as ready there, and once playing catches up with one seek ahead and a short wait.",
+      "Who's watching gives a name ending in s an apostrophe alone, as in Chris’ household and Enter Chris’ PIN."
     ]
   },
   {
