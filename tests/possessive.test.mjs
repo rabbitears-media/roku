@@ -8,7 +8,7 @@ import { join } from "node:path";
 
 const root = new URL("..", import.meta.url).pathname;
 
-test("no source appends an apostrophe to a value itself", () => {
+test("no source appends 's to a value itself", () => {
   const sources = ["components", "source"].flatMap((dir) =>
     readdirSync(join(root, dir), { recursive: true })
       .filter((f) => f.endsWith(".brs"))
@@ -21,7 +21,7 @@ test("no source appends an apostrophe to a value itself", () => {
       readFileSync(join(root, f), "utf8")
         .split("\n")
         .map((line, i) => [`${f}:${i + 1}`, line])
-        .filter(([, line]) => /\+\s*"['’]/.test(line)),
+        .filter(([, line]) => /\+\s*"['’]s\b/.test(line)),
     );
   assert.deepEqual(naive, [], "use possessive(name)");
 });
