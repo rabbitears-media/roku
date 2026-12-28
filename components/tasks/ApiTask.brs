@@ -55,6 +55,8 @@ function answer(r as object) as object
         result = loadPublics(a)
     else if r.load = "trust"
         result = loadTrust(a)
+    else if r.load = "checked"
+        result = loadChecked(a)
     else if r.load = "list"
         offset = 0
         if a.offset <> invalid then offset = a.offset
@@ -117,6 +119,15 @@ function loadTrust(a as object) as object
     r = loadProbe({ base: a.base, trust: enumTrustModes().pin })
     if trustSame(r, a.key.serverId) then return done({})
     return trustUnconfirmed(r.status)
+end function
+
+' a.op's reply, unless the server answered it with what a.reads, as
+' lib/mismatch.brs names it, can't use: then what its Health says of that.
+function loadChecked(a as object) as object
+    r = send(a.op, a.params, a.query, a.body)
+    if not mismatchAsks(a.reads, r) then return r
+    h = loadProbe({ base: m.global.server, trust: m.global.trust })
+    return mismatchFrom(r, h, serverShown(m.global.server))
 end function
 
 ' { publics }: serverPublics of a.addresses, asking only health, as by

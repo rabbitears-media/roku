@@ -116,7 +116,7 @@ end sub
 sub onPoll()
     if m.link = invalid or m.pollingId <> invalid then return
     m.pollingId = m.link.id
-    netCall("pollDeviceLink", { linkId: m.link.id }, { token: m.link.pollToken }, invalid, "onPolled")
+    netLoad("checked", { op: "pollDeviceLink", params: { linkId: m.link.id }, query: { token: m.link.pollToken }, reads: "link" }, "onPolled")
 end sub
 
 sub onPolled(event as object)
@@ -134,6 +134,8 @@ sub onPolled(event as object)
         if kept = "refused" then draw(trustRefusedNotice())
     else if outcome = enumLinkOutcomes().denied
         draw("This code was turned down.")
+    else if outcome = enumLinkOutcomes().mismatch
+        draw(r.message)
     else
         draw("This code expired.")
     end if

@@ -471,7 +471,7 @@ sub signIn()
         check("signin")
         return
     end if
-    netCall("signIn", {}, {}, { email: m.values.email, password: m.values.password, deviceName: deviceName(), platform: "roku" }, "onSignedIn")
+    netLoad("checked", { op: "signIn", params: {}, query: {}, body: { email: m.values.email, password: m.values.password, deviceName: deviceName(), platform: "roku" }, reads: "signIn" }, "onSignedIn")
 end sub
 
 sub onSignedIn(event as object)
@@ -525,7 +525,7 @@ end sub
 sub onMoved(event as object)
     r = event.getData()
     if r.ok
-        netCall("getMe", {}, {}, invalid, "onMe")
+        netLoad("checked", { op: "getMe", params: {}, query: {}, reads: "me" }, "onMe")
     else
         homeFailed(r)
     end if

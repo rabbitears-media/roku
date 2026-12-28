@@ -12,6 +12,7 @@
     <script type="text/brightscript" uri="pkg:/components/lib/format.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/localcheck.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/library.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/mismatch.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/queue.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/report.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/server.brs" />

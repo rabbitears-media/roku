@@ -21,6 +21,7 @@ sub testOnlyReadingLoadsMayBeCancelled()
     assertTrue(not apiLoadReads("update"), "update writes")
     assertTrue(not apiLoadReads("play"), "play starts a session")
     assertTrue(not apiLoadReads("bif"), "bif writes its file")
+    assertTrue(not apiLoadReads("checked"), "checked may sign in")
 end sub
 
 sub testOnlyPlaybackLoadsStartASession()

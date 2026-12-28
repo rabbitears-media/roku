@@ -92,13 +92,14 @@ sub init()
     m.splash = m.top.CreateChild("LaunchSplash")
     m.splash.observeFieldScoped("lifted", "onLifted")
     m.splash.setFocus(true)
-    m.unreached = false
+    ' The launch's failed reply, kept for cantReach until the splash lifts.
+    m.unreached = invalid
     if s.token = ""
         root("SignInView", {})
     else
         m.splash.stages = ["account", "home"]
         m.splash.begin = "account"
-        netCall("getMe", {}, {}, invalid, "onMe")
+        meAsk()
     end if
 end sub
 
@@ -109,7 +110,7 @@ sub onLifted()
         beacons(v.subtype())
     end for
     if m.stack.Count() > 0 then m.stack.Peek().setFocus(true)
-    if m.unreached then cantReach()
+    if m.unreached <> invalid then cantReach(m.unreached)
 end sub
 
 sub onHomeLoaded()
@@ -170,6 +171,10 @@ sub onFound(event as object)
     m.global.rediscovered = { gen: m.global.rediscovered.gen + 1, found: base <> "" }
 end sub
 
+sub meAsk()
+    netLoad("checked", { op: "getMe", params: {}, query: {}, reads: "me" }, "onMe")
+end sub
+
 sub onMe(event as object)
     r = event.getData()
     if r.ok
@@ -191,18 +196,25 @@ sub onMe(event as object)
         forgotten()
     else if m.splash <> invalid
         ' Asked once the splash has lifted, over the scene's ground.
-        m.unreached = true
+        m.unreached = r
         m.splash.handOff = true
     else
-        cantReach()
+        cantReach(r)
     end if
 end sub
 
-sub cantReach()
-    m.unreached = false
+' r, the launch's failed reply, names the server's mismatch when it
+' answered with what this build can't use; else the server is out of
+' reach. Either way the sign-in is kept.
+sub cantReach(r as object)
+    m.unreached = invalid
     d = CreateObject("roSGNode", "StandardMessageDialog")
     d.title = "Can't reach your server"
     d.message = [serverShown(m.global.server)]
+    if r.code = enumAppErrors().mismatch
+        d.title = r.title
+        d.message = [r.detail]
+    end if
     d.buttons = ["Try again", "Sign out"]
     d.observeFieldScoped("buttonSelected", "onRetry")
     m.top.dialog = d
@@ -221,7 +233,7 @@ end sub
 sub onRetry(event as object)
     m.top.dialog.close = true
     if event.getData() = 0
-        netCall("getMe", {}, {}, invalid, "onMe")
+        meAsk()
     else
         ' The server can't be told, so this device forgets its token alone.
         sessionClear()
