@@ -37,6 +37,11 @@ test("release-notes.sh lists the changes changelog-roku.json gained since the la
   git("commit", "--quiet", "--allow-empty", "-m", "3");
   git("tag", "v1.0.3");
   assert.equal(notes("v1.0.3").stdout, "No user-facing changes.\n\nSince v1.0.2.\n");
+
+  changelog([{ date: "2026-01-03", changes: ["d"] }, { date: "2026-01-02", changes: ["e", "B", "C"] }, { date: "2026-01-01", changes: ["A"] }]);
+  git("commit", "--quiet", "-am", "4");
+  git("tag", "v1.0.4");
+  assert.equal(notes("v1.0.4").stdout, "- d\n- e\n\nSince v1.0.3.\n", "a reworded change is not listed again");
 });
 
 test("release-notes.sh lists every change at the first tag", () => {
