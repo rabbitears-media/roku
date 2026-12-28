@@ -151,11 +151,13 @@ function queueNotice(op as string) as string
 end function
 
 ' What the screen says when the server replays nothing from this build, by
-' which side is older: mine is the apiVersion its batches carry, server
-' the server's own, the newest it replays, or "" when it did not say.
+' which side is older, naming both versions when the server said its own:
+' mine is the apiVersion its batches carry, server the server's own, the
+' newest it replays, or "" when it did not say.
 function queueUnsupportedNotice(mine as string, server as string) as string
-    if server <> "" and queueNewer(mine, server) then return "Update the Rabbit Ears server to keep this device in sync."
-    return "Update Rabbit Ears to keep this device in sync."
+    if server = "" then return "Update this app to keep this device in sync."
+    if queueNewer(mine, server) then return "Update the Rabbit Ears server to keep this device in sync. The server runs Rabbit Ears " + server + "; this app needs " + mine + " or later."
+    return "Update this app to keep this device in sync. The server runs Rabbit Ears " + server + "; this app was built for " + queueApiVersion() + "."
 end function
 
 ' Whether version a is above b, by major, minor and patch as numbers.

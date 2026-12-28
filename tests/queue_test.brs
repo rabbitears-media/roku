@@ -79,18 +79,19 @@ sub testAnUnsupportedVersionKeepsEverything()
 end sub
 
 sub testAnUnsupportedVersionSaysWhichSideToUpdate()
-    server = "Update the Rabbit Ears server to keep this device in sync."
-    app = "Update Rabbit Ears to keep this device in sync."
-    assertEqual(queueUnsupportedNotice("0.53.0", "0.52.4"), server, "a server older than the build")
-    assertEqual(queueUnsupportedNotice("0.53.0", "0.9.0"), server, "by number, not by text")
-    assertEqual(queueUnsupportedNotice("1.0.0", "0.99.9"), server)
-    assertEqual(queueUnsupportedNotice("0.53.0", "0.53.0"), app, "the server no longer replays this build")
-    assertEqual(queueUnsupportedNotice("0.53.0", "0.60.0"), app)
+    server = "Update the Rabbit Ears server to keep this device in sync. The server runs Rabbit Ears "
+    app = "Update this app to keep this device in sync."
+    built = "; this app was built for " + queueApiVersion() + "."
+    assertEqual(queueUnsupportedNotice("0.53.0", "0.52.4"), server + "0.52.4; this app needs 0.53.0 or later.", "a server older than the build")
+    assertEqual(queueUnsupportedNotice("0.53.0", "0.9.0"), server + "0.9.0; this app needs 0.53.0 or later.", "by number, not by text")
+    assertEqual(queueUnsupportedNotice("1.0.0", "0.99.9"), server + "0.99.9; this app needs 1.0.0 or later.")
+    assertEqual(queueUnsupportedNotice("0.53.0", "0.53.0"), app + " The server runs Rabbit Ears 0.53.0" + built, "the server no longer replays this build")
+    assertEqual(queueUnsupportedNotice("0.53.0", "0.70.0"), app + " The server runs Rabbit Ears 0.70.0" + built)
     assertEqual(queueUnsupportedNotice("0.53.0", ""), app, "a server that did not say")
 end sub
 
 sub testAServerOlderThanTheReplayVersionIsToldToUpdate()
-    assertEqual(queueUnsupportedNotice(queueReplayVersion(), "0.0.1"), "Update the Rabbit Ears server to keep this device in sync.")
+    assertEqual(queueUnsupportedNotice(queueReplayVersion(), "0.0.1"), "Update the Rabbit Ears server to keep this device in sync. The server runs Rabbit Ears 0.0.1; this app needs " + queueReplayVersion() + " or later.")
 end sub
 
 sub testABatchRefusedWholeGoesAgainOneByOne()
