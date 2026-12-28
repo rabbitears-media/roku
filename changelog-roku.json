@@ -2,36 +2,36 @@
   {
     "date": "2026-12-28",
     "changes": [
-      "When this app and your server are releases that can't work together, opening the app or signing in says which one to update and names both versions, instead of saying it can't reach the server.",
-      "When your server and this app can't sync, the notice names both versions, and says to update this app when the server is the newer one."
+      "When this app and your server can't work together, it says which one to update.",
+      "When your server and this app can't sync, the notice names both versions."
     ]
   },
   {
     "date": "2026-12-25",
     "changes": [
-      "While a title's intro or credits play, Skip Intro or Skip Credits skips them: OK presses it while the controls are hidden, and Up from the bar reaches it. Skipping credits that run to the end goes on to what's up next. Your Rabbit Ears server finds intros and credits from 0.60, once its Skip segments setting is on.",
-      "Settings, Playback has Intros and Credits, while your server's Skip segments setting is on: show the Skip button, skip automatically, or neither. In Watch Together, Skip automatically shows the button instead, and a skip moves everyone."
+      "Skip Intro and Skip Credits skip a title's intro or credits as they play.",
+      "Settings, Playback can show the Skip button, skip automatically, or neither."
     ]
   },
   {
     "date": "2026-12-24",
     "changes": [
-      "A title's watched mark shows how much is watched: a dot until it is started, then a ring with a slice for what is left, in steps of 5%.",
-      "A details page's Watched button keeps the text color once the title is watched, as the Favorite star does when off.",
-      "Favorites, watch progress and settings sync again with a Rabbit Ears server on 0.58, instead of asking to update the server.",
-      "When something other than your server answers at its public address, such as a tunnel that is down, Rabbit Ears finds the server on your network instead, and says it can't reach the server only when it is nowhere to be found.",
-      "In Watch Together, a title that plays as stored no longer jumps every few seconds or flickers while paused: it stays where its seek lands while paused, counts as ready there, and once playing catches up with one seek ahead and a short wait.",
-      "Who's watching gives a name ending in s an apostrophe alone, as in Enter Chris’ PIN.",
-      "Who's watching names the household by its own name, as in This TV is in The Rivera House."
+      "A title's watched mark is a ring that shows how much is left to watch.",
+      "A details page's Watched button keeps its text color once the title is watched.",
+      "Favorites, watch progress and settings sync again with a server on 0.58.",
+      "Rabbit Ears finds your server on your network when its public address is down.",
+      "In Watch Together, a title that plays as stored no longer jumps or flickers.",
+      "Who's watching gives a name ending in s an apostrophe alone, as in Chris’ PIN.",
+      "Who's watching names the household by its own name, as in The Rivera House."
     ]
   },
   {
     "date": "2026-12-23",
     "changes": [
       "Preferences is now Settings, with its sections grouped and given icons.",
-      "Settings has Account, with your picture and name, Use Gravatar when your server offers it, and Monogram color.",
+      "Settings has Account, with your picture and name, Gravatar and Monogram color.",
       "Kids can pick their own color.",
-      "Settings has Credits, listing the services and open-source software Rabbit Ears uses."
+      "Settings has Credits, listing the services and software Rabbit Ears uses."
     ]
   },
   {
@@ -43,19 +43,18 @@
   {
     "date": "2026-12-21",
     "changes": [
-      "The remote's Play key on a tile or row does what its menu's Play or Resume does, and tunes a station tile in.",
-      "Play/Pause in a station shows the controls, with pause dimmed, since a station cannot pause.",
-      "Artist and music playlist menus have Play, and Play on a video playlist's row plays the playlist from there.",
-      "Favorite on a song in an album or artist page, and Start over and Dismiss in a More menu, no longer crash the app.",
-      "OK on a Next up tile, a collection's movie or a playlist's row opens its page instead of playing; a song still plays.",
-      "Play on any playlist row plays the playlist from there, and Play plays a channel's videos, an artist's albums and related titles.",
-      "Kids' Preferences have Browsing, What's new and Troubleshooting, without Hide kids' content or the clear actions.",
-      "Play on a collection's movie plays the collection from there, and a song or title played from Search plays alone.",
+      "Favorite on a song, and Start over and Dismiss in a More menu, no longer crash.",
+      "The remote's Play key on a tile or row does what its menu's Play or Resume does.",
+      "Play on a show or season starts the episode after the one you watched last.",
+      "OK on a Next up tile, a collection's movie or a playlist's row opens its page.",
+      "Play on a playlist row plays the playlist from there.",
+      "Play on a collection's movie plays the collection from there.",
+      "A channel's Play reads Resume and resumes its video in progress.",
+      "Artist and music playlist menus have Play.",
       "Play on a channel tile or search result plays what the channel's own Play does.",
-      "A channel's Play reads Resume and resumes its video in progress; a show or season tile plays the episode its page would.",
-      "A movie tile resumes in the edition it was left in, and Play on a song row plays on through its album or list.",
-      "An artist's Play goes through its albums oldest to newest, and anything played from Search ends with no Up next.",
-      "Play on a show or season starts the episode after the one you watched last, even if you've seen that one before."
+      "A movie tile resumes in the edition it was left in.",
+      "Anything played from Search ends with no Up next.",
+      "Kids' Preferences have Browsing, What's new and Troubleshooting."
     ]
   },
   {
@@ -69,7 +68,7 @@
     "changes": [
       "The Filter menu no longer offers In progress.",
       "Troubleshooting shows Clear cached data and Reset in red, below a line.",
-      "Now playing has Previous and Next buttons; left and right no longer change track.",
+      "Now playing has Previous and Next buttons; left and right don't change track.",
       "A season's poster, details and buttons are centered, with Play on its own line.",
       "The mini player shows on every screen while a song plays, at the top left."
     ]
@@ -79,7 +78,7 @@
     "changes": [
       "Movie and YouTube grids update watched marks and progress made on other devices.",
       "Changes made on another device show at once, without reloading every screen.",
-      "Home's watch rows catch up with changes made on other devices while it stays on screen.",
+      "Home's watch rows catch up with changes from other devices while on screen.",
       "Long browsing sessions use less memory.",
       "Says when the server or the app needs an update for changes to sync.",
       "Live updates resume after a server error.",
@@ -92,9 +91,9 @@
     "changes": [
       "Home shows a YouTube station on now instead of stopping the app.",
       "Playlists, Home and the player leave alone what a newer server adds.",
-      "Menus read Watch Together, Mark as watched and Mark as unwatched, and players Next up.",
+      "Menus read Watch Together, Mark as watched or unwatched, and players Next up.",
       "Search opens a song's options menu, as Music does.",
-      "An audio track with no language shows only its sound type, such as Stereo or 5.1.",
+      "An audio track with no language shows only its sound type, such as 5.1.",
       "Works with Rabbit Ears server 0.53.0."
     ]
   },
@@ -107,7 +106,7 @@
       "Shuffle, repeat and stop are icons only.",
       "An episode without a title shows its number once.",
       "Home's tabs read clearly over artwork.",
-      "Details shows one resolution for a wide picture, and Unknown for an unknown audio language.",
+      "Details shows one resolution for a wide picture, and Unknown for no language.",
       "Music Stations opens instead of stopping the app.",
       "The Watch Together lobby shows each person's picture, drawn as everywhere else.",
       "The Watch Together banner names each person in it once, with their pictures."
@@ -116,19 +115,18 @@
   {
     "date": "2026-12-12",
     "changes": [
-      "Details pages, tile menus and More menus share one layout, ending with For.",
-      "Playlists and collections remember where you left off.",
-      "Home's Continue watching plays on inside the playlist or collection.",
-      "YouTube has Playlists and Stations.",
-      "Playlists and collections have a Favorite star and Watched.",
       "Every tile has an options menu.",
-      "Songs have a star and an options menu.",
-      "Preferences has a Troubleshooting page.",
-      "For sets the audience of an episode, season, show or channel.",
-      "Preferences has Audio language and Subtitle language.",
+      "Playlists and collections remember where you left off.",
       "Titles play in your audio language, with subtitles in your subtitle language.",
+      "Preferences has Audio language and Subtitle language.",
+      "YouTube has Playlists and Stations.",
+      "Home's Continue watching plays on inside the playlist or collection.",
+      "Playlists and collections have a Favorite star and Watched.",
+      "Songs have a star and an options menu.",
       "YouTube channels have a Favorite star.",
-      "Marking an episode watched moves Play to the right episode at once."
+      "Marking an episode watched moves Play to the right episode at once.",
+      "For sets the audience of an episode, season, show or channel.",
+      "Preferences has a Troubleshooting page."
     ]
   },
   {
@@ -145,7 +143,7 @@
     "date": "2026-12-10",
     "changes": [
       "Artwork from a server on your network is kept between launches.",
-      "Detail pages show their Watched, Favorite and More buttons again, and the Audio menu is back.",
+      "Detail pages show Watched, Favorite and More again, and the Audio menu is back.",
       "Kids have Preferences, with Playback and Autoplay."
     ]
   },
@@ -173,7 +171,7 @@
     "changes": [
       "Watch Together is a lobby anyone can join at any time.",
       "A banner on every screen shows a Watch Together you can join.",
-      "Backing out of the player asks whether to keep watching, leave, or end it for all.",
+      "Leaving the player asks whether to keep watching, leave, or end it for all.",
       "The player's controls fade again after the other viewer resumes."
     ]
   },

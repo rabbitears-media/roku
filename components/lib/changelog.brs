@@ -1,5 +1,6 @@
 ' What's new: changelog-roku.json at the package root, an array, newest
-' first, of { date: "YYYY-MM-DD", changes: [one sentence for users] }.
+' first, of { date: "YYYY-MM-DD", changes: [one sentence for users] }:
+' at most 12 a day, the most important first, each at most 80 characters.
 
 ' The entries in text, or invalid when text is not that shape.
 function changelogParse(text as string) as dynamic
