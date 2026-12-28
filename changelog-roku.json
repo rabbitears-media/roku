@@ -1,5 +1,11 @@
 [
   {
+    "date": "2026-12-28",
+    "changes": [
+      "When this app and your server are releases that can't work together, opening the app or signing in says which one to update and names both versions, instead of saying it can't reach the server."
+    ]
+  },
+  {
     "date": "2026-12-25",
     "changes": [
       "While a title's intro or credits play, Skip Intro or Skip Credits skips them: OK presses it while the controls are hidden, and Up from the bar reaches it. Skipping credits that run to the end goes on to what's up next. Your Rabbit Ears server finds intros and credits from 0.60, once its Skip segments setting is on.",
