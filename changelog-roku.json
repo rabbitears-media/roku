@@ -2,7 +2,8 @@
   {
     "date": "2026-12-28",
     "changes": [
-      "When this app and your server are releases that can't work together, opening the app or signing in says which one to update and names both versions, instead of saying it can't reach the server."
+      "When this app and your server are releases that can't work together, opening the app or signing in says which one to update and names both versions, instead of saying it can't reach the server.",
+      "When your server and this app can't sync, the notice names both versions, and says to update this app when the server is the newer one."
     ]
   },
   {
