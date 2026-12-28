@@ -1,12 +1,14 @@
 ' "signIn" for the one answer that carries the device token, whichever link
 ' it was for, since the server hands it over once. Otherwise an answer for a
 ' link other than shownId, the one on screen, is "stale"; "wait" while it is
-' pending, or when the server was not reached or failed; "denied"; and
+' pending, or when the server was not reached or failed; "denied";
+' "mismatch" when it answered with what this build can't use; and
 ' "expired" for anything else, such as the 404 of a link that expired or
 ' was handed over.
 function linkOutcome(shownId as dynamic, polledId as dynamic, r as object) as string
     if r.ok and r.data.signIn <> invalid then return enumLinkOutcomes().signIn
     if shownId = invalid or shownId <> polledId then return enumLinkOutcomes().stale
+    if r.code = enumAppErrors().mismatch then return enumLinkOutcomes().mismatch
     if r.code = enumAppErrors().network or r.status >= 500 then return enumLinkOutcomes().wait
     if r.ok and r.data.status = "pending" then return enumLinkOutcomes().wait
     if r.ok and r.data.status = "denied" then return enumLinkOutcomes().denied

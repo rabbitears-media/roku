@@ -61,7 +61,7 @@ test("each spec enum function holds only its schema's values", () => {
 
 test("the app's own error codes are never the server's", () => {
   const codes = Object.values(app.appErrors);
-  assert.deepEqual(codes.sort(), ["http", "network", "trust", "unsupported"]);
+  assert.deepEqual(codes.sort(), ["http", "mismatch", "network", "trust", "unsupported"]);
   const server = specEnum("Error");
   assert.ok(server.includes("bad_request"), "found no Error codes");
   assert.deepEqual(codes.filter((c) => server.includes(c)), []);

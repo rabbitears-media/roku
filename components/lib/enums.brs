@@ -44,16 +44,17 @@ end function
 
 ' The Error codes the app tells apart.
 function enumErrors() as object
-    return { unauthorized: "unauthorized", pinRequired: "pin_required", pinLocked: "pin_locked", deviceLocked: "device_locked", offAir: "off_air" }
+    return { unauthorized: "unauthorized", pinRequired: "pin_required", pinLocked: "pin_locked", deviceLocked: "device_locked", offAir: "off_air", internal: "internal" }
 end function
 
 ' The codes of the failures the app makes itself, which share apiResult's
 ' code with the server's Error codes; the server's never take these
 ' values: network, no answer; http, an answer with no Error in it;
 ' trust, a key check that failed; unsupported, a load or kind this build
-' does not know.
+' does not know; mismatch, a server that answered with what this build
+' can't use, as lib/mismatch.brs says.
 function enumAppErrors() as object
-    return { network: "network", http: "http", trust: "trust", unsupported: "unsupported" }
+    return { network: "network", http: "http", trust: "trust", unsupported: "unsupported", mismatch: "mismatch" }
 end function
 
 ' The modes a base is reached in, which lib/trust.brs describes: stock,
@@ -71,5 +72,5 @@ end function
 
 ' linkOutcome's answers.
 function enumLinkOutcomes() as object
-    return { signIn: "signIn", stale: "stale", wait: "wait", denied: "denied", expired: "expired" }
+    return { signIn: "signIn", stale: "stale", wait: "wait", denied: "denied", expired: "expired", mismatch: "mismatch" }
 end function

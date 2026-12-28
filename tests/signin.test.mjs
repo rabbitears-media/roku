@@ -35,10 +35,10 @@ test("sign-in sends a credential only to a base its check chose", () => {
   before(body(view, "choose"), /m\.base = base\b/, /sessionUse\(base,/);
   for (const name of ["signIn", "link"]) {
     const sub = body(view, name);
-    before(sub, /if m\.base = ""/, /netCall\(|m\.top\.navigate/);
+    before(sub, /if m\.base = ""/, /net(?:Call|Load)\(|m\.top\.navigate/);
     assert.match(sub, /check\("\w+"\)/, `${name} checks an unchosen address`);
   }
-  assert.equal([...view.matchAll(/netCall\("signIn"|to: "LinkView"/g)].length, 2, "and nothing else sends one");
+  assert.equal([...view.matchAll(/op: "signIn"|to: "LinkView"/g)].length, 2, "and nothing else sends one");
 });
 
 test("sign-in opens on the server chooser, then the code; the password form is the alternative", () => {
