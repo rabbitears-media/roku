@@ -145,6 +145,14 @@ sub testALinkWhoseSignInDoesNotReadDoesNotMatch()
     assertEqual(linkOutcome(5, 5, out), enumLinkOutcomes().mismatch)
 end sub
 
+sub testAMeWhoseAccountHasNoNameDoesNotRead()
+    me = mismatchMe()
+    me.account.Delete("name")
+    assertTrue(mismatchAsks("me", apiResult(200, FormatJson(me))), "Who's watching reads it")
+    me.account.name = 7
+    assertTrue(mismatchAsks("me", apiResult(200, FormatJson(me))), "not text")
+end sub
+
 sub testAMeWithoutSkipSegmentsLaunchesWithIntrosAndCreditsHidden()
     me = mismatchMe0591()
     assertTrue(not mismatchAsks("me", apiResult(200, FormatJson(me))))
