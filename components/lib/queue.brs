@@ -38,7 +38,7 @@ end function
 ' The spec's info.version this build was made from; make spec sets it, and
 ' tests/spec.test.mjs holds it to openapi.yaml.
 function queueApiVersion() as string
-    return "0.60.0"
+    return "0.61.1"
 end function
 
 ' The apiVersion a batch carries, which a server replays only from its
