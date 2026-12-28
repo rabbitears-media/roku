@@ -32,7 +32,7 @@ end function
 function mismatchMeUsable(me as dynamic) as boolean
     if Type(me) <> "roAssociativeArray" or not mismatchText(me.activeProfileId) then return false
     if Type(me.device) <> "roAssociativeArray" or not mismatchText(me.device.id) then return false
-    if Type(me.account) <> "roAssociativeArray" or not mismatchText(me.account.id) then return false
+    if Type(me.account) <> "roAssociativeArray" or not mismatchText(me.account.id) or not mismatchText(me.account.name) then return false
     if Type(me.profiles) <> "roArray" then return false
     for each p in me.profiles
         if Type(p) <> "roAssociativeArray" or not mismatchText(p.id) then return false
