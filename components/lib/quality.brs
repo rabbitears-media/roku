@@ -1,7 +1,10 @@
 ' The quality menu and the pill under the seek bar.
 
+' A verdict a later server added reads as Unknown.
 function qualityVerdict(verdict as string) as string
-    return { direct_play: "Direct play", remux: "Remux", audio_transcode: "Audio transcode", video_transcode: "Transcode" }[verdict]
+    name = { direct_play: "Direct play", remux: "Remux", audio_transcode: "Audio transcode", video_transcode: "Transcode" }[verdict]
+    if name = invalid then return "Unknown"
+    return name
 end function
 
 function qualityDirectPlay(verdict as dynamic) as boolean
