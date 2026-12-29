@@ -6,13 +6,21 @@
 ' Whether r, a reply to a call that reads, warrants asking Health: a success
 ' that lacks what the app reads, or, for a Me, the server's own refusal
 ' other than unauthorized below 500. A sign-in's or link's own refusals say
-' why in their own words. No answer, a 5xx, and an error page not in the
+' why in their own words, but for client_too_old, a server whose floor for
+' this client is above it. No answer, a 5xx, and an error page not in the
 ' server's own format, as a proxy's, are no mismatch.
 function mismatchAsks(reads as string, r as object) as boolean
+    if r.code = mismatchTooOld() then return true
     if r.status >= 200 and r.status < 300 then return not mismatchUsable(reads, r)
     if reads <> "me" or r.status <= 0 or r.status >= 500 then return false
     if Type(r.data) <> "roAssociativeArray" or r.data.code = invalid then return false
     return r.code <> enumErrors().unauthorized and r.code <> enumErrors().internal
+end function
+
+' The Error code of a server refusing this client below its floor, which
+' the spec this build was made from predates.
+function mismatchTooOld() as string
+    return "client_too_old"
 end function
 
 function mismatchUsable(reads as string, r as object) as boolean
@@ -49,8 +57,14 @@ end function
 ' Health: a mismatch reply { ok, status, code, message, title, detail } when
 ' Health answered; else r, a success that can't be used as unreadable.
 ' The server is too old below queueReplayVersion(), the oldest release whose
-' requests this build relies on. host is the server as shown.
+' requests this build relies on; this app is, whatever Health says, when the
+' server refused it as client_too_old. host is the server as shown.
 function mismatchFrom(r as object, h as object, host as string) as object
+    if r.code = mismatchTooOld()
+        title = "This app needs an update"
+        detail = host + " no longer supports this version. Update Rabbit Ears to continue."
+        return { ok: false, status: r.status, data: invalid, code: enumAppErrors().mismatch, message: title + ". " + detail, title: title, detail: detail }
+    end if
     if h.status < 200 or h.status >= 300
         if r.ok then return apiUnreadable(r.status)
         return r

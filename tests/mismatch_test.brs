@@ -172,3 +172,21 @@ sub testANewerServersUnknownValuesAndFieldsStillLaunch()
     assertTrue(not mismatchAsks("me", r))
     assertEqual(rememberLaunch({ remember: false, skipPin: false }, r.data).go, "who")
 end sub
+
+' A server whose floor for this client is above the version it was built
+' for refuses it with 426 client_too_old, whatever Health says.
+sub testAServerThatNoLongerSupportsThisAppNeedsAnAppUpdate()
+    r = mismatchOwn(426, "client_too_old")
+    for each reads in ["me", "signIn", "link"]
+        assertTrue(mismatchAsks(reads, r), reads)
+    end for
+    for each h in [mismatchHealth("0.70.0"), apiResult(0, ""), apiResult(502, "<html>")]
+        out = mismatchFrom(r, h, "nas.local")
+        assertEqual(out.code, enumAppErrors().mismatch, "Health " + h.status.ToStr())
+        assertEqual(out.title, "This app needs an update")
+        assertEqual(out.detail, "nas.local no longer supports this version. Update Rabbit Ears to continue.")
+        assertEqual(out.message, "This app needs an update. nas.local no longer supports this version. Update Rabbit Ears to continue.")
+        assertTrue(not apiSignedOut(out), "keeps the sign-in")
+    end for
+    assertEqual(linkOutcome("l", "l", mismatchFrom(r, apiResult(0, ""), "nas.local")), enumLinkOutcomes().mismatch)
+end sub
