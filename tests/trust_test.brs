@@ -226,10 +226,10 @@ end function
 ' Nothing reached on first use, before the certificate is known, gets the token.
 sub testEveryRequestCarriesTheClientAndTheTokenOnlyOnceTrusted()
     h = trustHeaders(fakeApp(), fakeDevice(), "t0k", "pin")
-    assertEqual([h["X-Client-Version"], h["X-Device-Model"], h["Authorization"]], ["1.4.312", "Roku Ultra", "Bearer t0k"])
+    assertEqual([h["X-Client-Version"], h["X-Device-Model"], h["X-Client-Name"], h["X-Client-Api-Version"], h["Authorization"]], ["1.4.312", "Roku Ultra", "roku", queueApiVersion(), "Bearer t0k"])
     assertEqual(trustHeaders(fakeApp(), fakeDevice(), "t0k", "")["Authorization"], "Bearer t0k", "a public server")
     assertEqual(trustHeaders(fakeApp(), fakeDevice(), "t0k", "first")["Authorization"], invalid, "first use")
-    assertEqual(trustHeaders(fakeApp(), fakeDevice(), "", "pin").Count(), 2, "signed out")
+    assertEqual(trustHeaders(fakeApp(), fakeDevice(), "", "pin").Count(), 4, "signed out")
 end sub
 
 sub testOnlyASignedInServerWithAKeptCertificateIsLookedFor()

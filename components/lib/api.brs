@@ -176,10 +176,18 @@ function apiRequest(name as string, params = {} as object, query = {} as object,
     return { method: op[0], path: "/api/v2" + path, body: text }
 end function
 
+' The spec's info.version this build was made from, the server version it
+' was built for; make spec sets it, and tests/spec.test.mjs holds it to
+' openapi.yaml.
+function queueApiVersion() as string
+    return "0.61.1"
+end function
+
 ' The headers every request carries: the app version, which error reports
-' name, and the device model.
+' name, the device model, and this client's name with the server version it
+' was built for, which a server compares to its floor for the client.
 function apiClientHeaders(app as object, device as object) as object
-    return { "X-Client-Version": app.GetVersion(), "X-Device-Model": device.GetModelDisplayName() }
+    return { "X-Client-Version": app.GetVersion(), "X-Device-Model": device.GetModelDisplayName(), "X-Client-Name": "roku", "X-Client-Api-Version": queueApiVersion() }
 end function
 
 ' The address of path, from server data, on base, the server's or its home

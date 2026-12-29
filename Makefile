@@ -61,8 +61,8 @@ spec: ## Replace openapi.yaml and tests/possessive.json with server release VERS
 	mv openapi.yaml.new openapi.yaml
 	[ ! -f tests/possessive.json.new ] || mv tests/possessive.json.new tests/possessive.json
 	v="$$(sed -nE '/^info:/,/^[a-z]/s/^  version: *"?([^"[:space:]]+)"?[[:space:]]*$$/\1/p' openapi.yaml)" && [ -n "$$v" ] && \
-		sed -E "/^function queueApiVersion/,/^end function/s/return \"[^\"]*\"/return \"$$v\"/" components/lib/queue.brs > components/lib/queue.brs.new
-	mv components/lib/queue.brs.new components/lib/queue.brs
+		sed -E "/^function queueApiVersion/,/^end function/s/return \"[^\"]*\"/return \"$$v\"/" components/lib/api.brs > components/lib/api.brs.new
+	mv components/lib/api.brs.new components/lib/api.brs
 
 deploy: ## Tag origin/main v<version> once CI is green there, and push the tag
 	scripts/cut-release.sh --yes

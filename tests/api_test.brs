@@ -73,7 +73,7 @@ sub testALocalAddressIsLocalOverEitherScheme()
     assertTrue(not apiLocal("https://media.example.com"), "a public name")
 end sub
 
-sub testClientHeadersNameTheAppVersionAndTheModel()
+sub testClientHeadersNameTheAppVersionTheModelAndTheClient()
     app = {
         GetVersion: function() as string
             return "1.4.312"
@@ -85,7 +85,7 @@ sub testClientHeadersNameTheAppVersionAndTheModel()
         end function
     }
     h = apiClientHeaders(app, device)
-    assertEqual([h.Keys().Count(), h["X-Client-Version"], h["X-Device-Model"]], [2, "1.4.312", "Roku Ultra"])
+    assertEqual([h.Keys().Count(), h["X-Client-Version"], h["X-Device-Model"], h["X-Client-Name"], h["X-Client-Api-Version"]], [4, "1.4.312", "Roku Ultra", "roku", queueApiVersion()])
 end sub
 
 sub testRequestSubstitutesPathParams()

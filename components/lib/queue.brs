@@ -35,12 +35,6 @@ function queueSettles(op as string) as boolean
     return op = "signOut" or op = "lockDevice"
 end function
 
-' The spec's info.version this build was made from; make spec sets it, and
-' tests/spec.test.mjs holds it to openapi.yaml.
-function queueApiVersion() as string
-    return "0.61.1"
-end function
-
 ' The apiVersion a batch carries, which a server replays only from its
 ' syncAPIMin to its own version: the oldest server release whose queued
 ' requests have the shapes, and the behavior, this build relies on.
