@@ -18,7 +18,10 @@ function before(text, a, b) {
 }
 
 test("the scene keeps each error it reports, and a reset forgets them", () => {
-  assert.match(body(read("../components/MainScene.brs"), "onClientError"), /m\.global\.recentErrors = troubleKeep\(m\.global\.recentErrors,/);
+  const scene = read("../components/MainScene.brs");
+  assert.match(body(scene, "onClientError"), /m\.global\.recentErrors = troubleKeep\(m\.global\.recentErrors,/);
+  before(body(scene, "onClientError"), /if not reportFresh\(m\.reported, e\) then return/, /netCall\("reportClientErrors"/);
+  assert.match(body(scene, "init"), /m\.reported = \{\}/);
   assert.match(body(session, "sessionReset"), /m\.global\.recentErrors = \[\]/);
 });
 

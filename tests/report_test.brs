@@ -65,3 +65,13 @@ sub testATroubleshootingReportCarriesItsLevelAndAnErrorCarriesNone()
     plain = reportBody("1.2.3", os, { context: "c", message: "m", detail: "d" }, "2026-12-12T15:04:05Z")
     assertEqual(plain.entries[0].DoesExist("level"), false, "an error sends no level")
 end sub
+
+sub testAnErrorThatRecursIsReportedOnce()
+    sent = {}
+    e = { context: "getHome", message: "The server's answer could not be read.", detail: "getHome 200 http" }
+    assertTrue(reportFresh(sent, e), "first")
+    assertTrue(not reportFresh(sent, { context: "getHome", message: e.message, detail: e.detail }), "again")
+    assertTrue(reportFresh(sent, { context: "getItem", message: e.message, detail: e.detail }), "another context")
+    assertTrue(reportFresh(sent, { context: "getHome", message: e.message, detail: "error 236" }), "another detail")
+    assertTrue(reportFresh(sent, { context: "getHome", message: invalid, detail: "" }), "no message")
+end sub

@@ -43,6 +43,7 @@ sub init()
     ' An ApiTask sets clientError to an error to report.
     m.global.addField("clientError", "assocarray", true)
     m.global.observeFieldScoped("clientError", "onClientError")
+    m.reported = {}
     ' The last 10 errors reported, which Troubleshooting lists.
     m.global.addField("recentErrors", "array", false)
     m.live = { cursor: "", waitMs: 1000 }
@@ -443,12 +444,13 @@ sub onPreferences(event as object)
     if moved then m.global.hideVersion = m.global.hideVersion + 1
 end sub
 
-' Only a signed-in device reports.
+' Only a signed-in device reports, and each error once a run.
 sub onClientError(event as object)
     if m.global.token = "" then return
     e = event.getData()
     at = CreateObject("roDateTime").ToISOString()
     m.global.recentErrors = troubleKeep(m.global.recentErrors, e, at)
+    if not reportFresh(m.reported, e) then return
     body = reportBody(CreateObject("roAppInfo").GetVersion(), CreateObject("roDeviceInfo").GetOSVersion(), e, at)
     netCall("reportClientErrors", {}, {}, body, "onErrorsSent")
 end sub

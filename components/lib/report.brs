@@ -1,5 +1,6 @@
 ' Errors worth an admin's attention, reported to the server's Logs by
-' reportClientErrors, each sent once as it happens. Nothing is kept.
+' reportClientErrors, each sent once as it happens. Nothing is kept past
+' the app's run.
 
 ' Whether the failed reply r of op is one to report: an answer the app
 ' could not read, or a 4xx it did not expect. Out of reach, a timeout and a
@@ -18,6 +19,16 @@ function reportWorth(op as string, r as object) as boolean
     ' A session the server reaped after a long pause.
     if { reportplaybackposition: true, reportplaybackthroughput: true, reportplaybackevent: true, getplaybacksession: true, endplayback: true }.DoesExist(name) and r.status = 404 then return false
     return not (name = "startstationplayback" and r.code = enumErrors().offAir)
+end function
+
+' Whether e, { context, message, detail }, is new to sent, the errors this
+' run has reported, which it joins; one that recurs, as a field that can't be
+' read on every load, is reported once.
+function reportFresh(sent as object, e as object) as boolean
+    key = FormatJson([e.context, e.message, e.detail])
+    if sent.DoesExist(key) then return false
+    sent[key] = true
+    return true
 end function
 
 ' reportClientErrors' body for e, { context, message, detail }, at the RFC
