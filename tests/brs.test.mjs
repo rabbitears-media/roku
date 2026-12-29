@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const root = new URL("..", import.meta.url).pathname;
@@ -13,9 +13,10 @@ const lib = [...readdirSync(join(root, "components/lib")).map((f) => join(root, 
 const out = join(root, "build/tests");
 mkdirSync(out, { recursive: true });
 // pkg:/ is the working directory, which holds the changelog as the package does,
-// and the server's possessive cases.
+// the server's possessive cases and its recorded answers.
 copyFileSync(join(root, "changelog-roku.json"), join(out, "changelog-roku.json"));
 copyFileSync(join(root, "tests/possessive.json"), join(out, "possessive.json"));
+cpSync(join(root, "tests/fixtures"), join(out, "fixtures"), { recursive: true });
 
 for (const file of readdirSync(join(root, "tests")).filter((f) => f.endsWith("_test.brs"))) {
   test(file, () => {
