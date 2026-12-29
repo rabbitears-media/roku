@@ -179,3 +179,22 @@ end function
 function serverUnreachable(server as string) as string
     return "Can't reach " + server + "."
 end function
+
+' Every feature this build gates on, by its name in Health.features, which
+' lists the endpoints, parameters and behaviors added after the oldest
+' server this build supports, with the server release that introduced it.
+' A feature that depends on one turns on only where serverHas finds it.
+' tests/server_test.brs fails on one introduced by queueReplayVersion(),
+' which every server has.
+function serverFeatures() as object
+    return {}
+end function
+
+' Whether health, a Health, lists name; no list means none.
+function serverHas(health as dynamic, name as string) as boolean
+    if Type(health) <> "roAssociativeArray" or Type(health.features) <> "roArray" then return false
+    for each f in health.features
+        if f = name then return true
+    end for
+    return false
+end function

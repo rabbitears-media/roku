@@ -262,3 +262,35 @@ end sub
 sub testAnAddressOutOfReachIsNamed()
     assertEqual(serverUnreachable("192.168.1.20"), "Can't reach 192.168.1.20.")
 end sub
+
+' The names in releases, as serverFeatures() gives them, introduced by
+' queueReplayVersion() or before, which every supported server has.
+function serverDeadGates(releases as object) as object
+    dead = []
+    for each name in releases
+        if not queueNewer(releases[name], queueReplayVersion()) then dead.Push(name)
+    end for
+    return dead
+end function
+
+sub testNoGateIsDeadCode()
+    for each name in serverDeadGates(serverFeatures())
+        print "FAIL " + GetGlobalAA().test + " " + name + ": introduced by " + serverFeatures()[name] + ", at or below queueReplayVersion() " + queueReplayVersion() + ", which every supported server has; the gate is dead code, remove it"
+    end for
+end sub
+
+sub testAGateAtOrBelowTheFloorIsDead()
+    releases = { "at-floor": queueReplayVersion(), "below-floor": "0.1.0", "above-floor": "999.0.0" }
+    dead = serverDeadGates(releases)
+    dead.Sort()
+    assertEqual(dead, ["at-floor", "below-floor"])
+end sub
+
+sub testAFeatureIsOnOnlyWhereHealthListsIt()
+    h = { status: "ok", version: "0.62.0", features: ["diagnostic-report", "from-a-later-server"] }
+    assertTrue(serverHas(h, "diagnostic-report"))
+    assertTrue(not serverHas(h, "another"), "not listed")
+    assertTrue(not serverHas({ status: "ok", version: "0.60.0" }, "diagnostic-report"), "no list is none")
+    assertTrue(not serverHas({ features: "diagnostic-report" }, "diagnostic-report"), "a list that does not read is none")
+    assertTrue(not serverHas(invalid, "diagnostic-report"), "no Health")
+end sub
