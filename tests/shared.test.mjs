@@ -101,7 +101,12 @@ test("every sort menu has Reverse order, stored next to the sort", () => {
     assert.match(source, /\+ "\.reversed"/, file);
     assert.match(body(source, "barSort"), /listingSortSave\(/, file);
   }
-  assert.match(body(read("components/common/listing.brs"), "listingSortSave"), /r\.Write\(key, sort\)\s+registryWriteFlag\(r, key \+ "\.reversed", reversed\)/);
+  assert.match(body(read("components/common/listing.brs"), "listingSortSave"), /listingKeep\(\[\[key, sort\], \[key \+ "\.reversed", uiPick\(reversed, "1", ""\)\]\]\)/);
+  // The render thread neither writes nor flushes a sort or a view; the queue's task does.
+  assert.match(body(read("components/common/listing.brs"), "listingKeep"), /m\.global\.queue\.command = \{ op: "keep", writes: writes \}/);
+  assert.match(body(read("components/views/MediaView.brs"), "choose"), /listingKeep\(\[\[registryViewKey\(m\.top\.params\.kind\), m\.view\]\]\)/);
+  for (const file of ["components/common/listing.brs", "components/views/MediaView.brs", "components/views/GridView.brs"]) assert.doesNotMatch(read(file), /\.Flush\(\)/, file);
+  assert.match(body(read("components/tasks/QueueTask.brs"), "handle"), /data\.op = "keep"\n\s+for each w in data\.writes\n\s+if w\[1\] = "" then m\.registry\.Delete\(w\[0\]\) else m\.registry\.Write\(w\[0\], w\[1\]\)\n\s+end for\n\s+m\.registry\.Flush\(\)/);
   assert.match(read("components/views/GridView.brs"), /librarySort\([^\n]*m\.reversed\)/);
   assert.match(read("components/views/MediaView.brs"), /libraryMediaSorts\(m\.view\)/);
   const load = body(tasks, "loadMedia");

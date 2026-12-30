@@ -292,9 +292,7 @@ sub choose(chip as string)
     if kept = invalid then kept = { on: {}, pick: invalid }
     m.on = kept.on
     m.pick = kept.pick
-    r = registryOpen()
-    r.Write(registryViewKey(m.top.params.kind), m.view)
-    r.Flush()
+    listingKeep([[registryViewKey(m.top.params.kind), m.view]])
     m.items = []
     m.total = invalid
     m.all = invalid

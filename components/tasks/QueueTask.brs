@@ -4,7 +4,9 @@
 ' registry. What is kept goes to the server a second after the last write,
 ' at launch, once a token is back or the server is found again, and every
 ' 30 seconds while the server is out of reach. command { op: "settle", id } sends what waits and then
-' acks, before a sign-out or a lock; { op: "drop" } forgets it. pending is the
+' acks, before a sign-out or a lock; { op: "drop" } forgets it; { op: "keep",
+' writes } writes each [key, value] to the registry, "" deleting its key,
+' and flushes, off the render thread. pending is the
 ' entries, which reads show over the server's answers; notice is what the
 ' screen says of a write the server rejected, or of every write once the
 ' server replays nothing from this build.
@@ -63,6 +65,11 @@ sub handle(msg as object)
     else if field = "command" and data.op = "drop"
         m.state.entries = []
         save()
+    else if field = "command" and data.op = "keep"
+        for each w in data.writes
+            if w[1] = "" then m.registry.Delete(w[0]) else m.registry.Write(w[0], w[1])
+        end for
+        m.registry.Flush()
     else if field = "token" and data <> ""
         schedule(0)
     else if field = "rediscovered" and data.found = true

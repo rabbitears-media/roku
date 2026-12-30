@@ -51,12 +51,15 @@ sub listingGrid(columns as integer, h as integer)
     m.controls.grid = m.grid
 end sub
 
-' Keeps a list's sort under key, its Reverse order beside it.
+' Keeps a list's sort under key, its Reverse order beside it as a flag.
 sub listingSortSave(key as string, sort as string, reversed as boolean)
-    r = registryOpen()
-    r.Write(key, sort)
-    registryWriteFlag(r, key + ".reversed", reversed)
-    r.Flush()
+    listingKeep([[key, sort], [key + ".reversed", uiPick(reversed, "1", "")]])
+end sub
+
+' Writes each [key, value] to the registry on the queue's task, as a Flush
+' blocks the thread it runs on; "" deletes its key.
+sub listingKeep(writes as object)
+    m.global.queue.command = { op: "keep", writes: writes }
 end sub
 
 ' m.items is the view's own list, so the batch joins it too.
