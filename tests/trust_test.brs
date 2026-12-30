@@ -61,13 +61,21 @@ function deliveryFixture(first as object, proved as boolean, found as boolean) a
     g.replies = { "https://media.example.com": first, "https://192.168.1.20:8477": deliveryReply(200, "application/json", "{}") }
     g.proved = proved
     g.found = found
+    g.cert = pem()
+    g.keptReads = 0
     return deliveryContext(1000)
 end function
 
 ' One request's context at second now, on the server and proofs so far.
 function deliveryContext(now as integer) as object
     g = GetGlobalAA()
-    return { base: g.server, since: 0, now: now, cert: pem(), token: "t0k", proofs: g.proofs, asked: false, attempt: fakeAttempt, health: fakeHealth, rediscover: fakeRediscover }
+    return { base: g.server, since: 0, now: now, token: "t0k", asked: false, attempt: fakeAttempt, kept: fakeKept, health: fakeHealth, rediscover: fakeRediscover }
+end function
+
+function fakeKept() as object
+    g = GetGlobalAA()
+    g.keptReads = g.keptReads + 1
+    return { cert: g.cert, proofs: g.proofs }
 end function
 
 function deliveryReply(code as integer, kind = "" as string, text = "" as string) as object
@@ -179,7 +187,7 @@ end sub
 sub testBeforeTheServersKeyIsKeptEveryReplyStands()
     for each cert in ["", pem()]
         ctx = deliveryFixture(deliveryReply(530, "text/plain"), false, true)
-        ctx.cert = cert
+        GetGlobalAA().cert = cert
         if cert <> "" then ctx.token = ""
         assertEqual(trustDeliver(getItems(), ctx).code, 530)
         assertEqual(GetGlobalAA().calls, ["GET https://media.example.com"])
@@ -189,6 +197,17 @@ end sub
 sub testAUsableAnswerIsNeverChecked()
     r = trustDeliver(getItems(), deliveryFixture(deliveryReply(200, "application/json", "[]"), false, true))
     assertEqual([r.text, GetGlobalAA().calls], ["[]", ["GET https://media.example.com"]])
+end sub
+
+' The certificate, a whole PEM, and the proofs are shared by the scene, so
+' reading them waits on it.
+sub testWhatIsKeptIsReadOnlyForAReplyTheAppCannotUse()
+    for each first in [deliveryReply(200, "application/json", "[]"), deliveryReply(404, "application/json", "{}")]
+        trustDeliver(getItems(), deliveryFixture(first, true, true))
+        assertEqual(GetGlobalAA().keptReads, 0, first.code.ToStr())
+    end for
+    trustDeliver(getItems(), deliveryFixture(deliveryReply(530, "text/plain"), true, true))
+    assertEqual(GetGlobalAA().keptReads, 1, "once for a reply that is not the server's")
 end sub
 
 sub testACandidateMustNameTheStoredServer()

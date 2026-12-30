@@ -10,10 +10,10 @@ const body = (source, name) => new RegExp(`^(?:sub|function) ${name}\\(.*?^end (
 const brs = (dir) => readdirSync(new URL(dir, import.meta.url)).filter((f) => f.endsWith(".brs")).map((f) => [dir + f, read(dir + f)]);
 
 test("every token-carrying transfer is set up and headed for the server's mode", () => {
-  for (const [file, name] of [["../components/tasks/transport.brs", "transfer"], ["../components/tasks/ArtTask.brs", "artFetch"]]) {
+  for (const [file, name, from] of [["../components/tasks/transport.brs", "transfer", "g"], ["../components/tasks/ArtTask.brs", "artFetch", "m.global"]]) {
     const sub = body(read(file), name);
-    assert.ok(sub.includes("trustSetup(xfer, m.global.trust)"), file);
-    assert.ok(sub.includes("m.global.token, m.global.trust)"), file);
+    assert.ok(sub.includes(`trustSetup(xfer, ${from}.trust)`), file);
+    assert.ok(sub.includes(`${from}.token, ${from}.trust)`), file);
     assert.ok(!sub.includes("ca-bundle"), file);
     assert.ok(!sub.includes("Authorization"), file);
   }
@@ -24,12 +24,17 @@ test("every reply is judged by the server's Health before the request answers, a
   const deliver = body(transport, "deliver");
   const judged = deliver.indexOf("reply = trustDeliver(req, ctx)");
   assert.ok(judged > 0, "trustDeliver judges the reply");
-  for (const wire of ["base: m.global.server", "since: m.global.rediscovered.gen", "cert: m.global.serverCert", "token: m.global.token", "proofs: m.global.proofs", "attempt: attempt", "health: healthProves", "rediscover: rediscover"]) {
+  for (const wire of ["base: g.server", "since: g.since", "token: g.token", "kept: keptTrust", "attempt: attempt", "health: healthProves", "rediscover: rediscover"]) {
     assert.ok(deliver.indexOf(wire) >= 0 && deliver.indexOf(wire) < judged, wire);
   }
+  // Read once a task run; the certificate and proofs only when a reply is checked.
+  const globals = body(transport, "taskGlobals");
+  for (const wire of ["server: g.server", "trust: g.trust", "token: g.token", "serverId: g.serverId", "since: g.rediscovered.gen"]) assert.ok(globals.includes(wire), wire);
+  assert.match(body(transport, "keptTrust"), /return \{ cert: m\.global\.serverCert, proofs: m\.global\.proofs \}/);
+  assert.match(body(transport, "rediscover"), /if found\.found then m\.globals = invalid\s+return found\.found/, "a found server's new address is read before the request is sent again");
   assert.ok(deliver.indexOf("if ctx.asked then m.global.proofs = ctx.proofs") > judged, "a new verdict is shared with every later request");
   assert.ok(judged < deliver.indexOf("m.global.locked = true") && judged < deliver.indexOf("m.global.signedOut = true"), "only a reply trustDeliver takes locks or signs out");
-  assert.match(body(transport, "healthProves"), /return trustSame\(trustHealth\(base, m\.global\.trust, limitWaitMs\("discovered"\)\), m\.global\.serverId\)/);
+  assert.match(body(transport, "healthProves"), /return trustSame\(trustHealth\(base, g\.trust, limitWaitMs\("discovered"\)\), g\.serverId\)/);
   const scene = read("../components/MainScene.brs");
   assert.match(body(scene, "init"), /proofs: \{\}/);
   const queue = read("../components/tasks/QueueTask.brs");

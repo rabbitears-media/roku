@@ -34,10 +34,10 @@ function body(file, name) {
 }
 
 test("no server address is joined to a path except through apiJoin", () => {
-  const joins = lines(".brs").filter(([, l]) => /(m\.global\.server|homeStreamBase\([^)]*\)|homeMediaBase\([^)]*\))\s*\+/.test(l));
+  const joins = lines(".brs").filter(([, l]) => /(m\.global\.server|\bg\.server|homeStreamBase\([^)]*\)|homeMediaBase\([^)]*\))\s*\+/.test(l));
   assert.deepEqual(joins, []);
   assert.match(body("components/common/ui.brs", "uiServerArt"), /apiJoin\(m\.global\.server, path\)/);
-  assert.match(body("components/tasks/transport.brs", "transfer"), /SetUrl\(apiJoin\(m\.global\.server, path\)\)/);
+  assert.match(body("components/tasks/transport.brs", "transfer"), /SetUrl\(apiJoin\(g\.server, path\)\)/);
 });
 
 test("only uiServerImage gives a Poster or the art loader a remote address", () => {

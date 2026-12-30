@@ -57,21 +57,38 @@ function homeProof(key as object, text as string) as string
     return LCase(hmac.Process(message).ToHexString())
 end function
 
+' The scene's globals this task's requests read, read once a run, as each
+' read from a task waits on the render thread; since is the searches run
+' as the run began. A search that finds the server has them read anew, as
+' it may move the server's address and mode.
+function taskGlobals() as object
+    if m.globals = invalid
+        g = m.global
+        m.globals = { server: g.server, trust: g.trust, token: g.token, serverId: g.serverId, profileId: g.profileId, queue: g.queue, since: g.rediscovered.gen }
+    end if
+    return m.globals
+end function
+
 ' The profile and server reads are kept under, "" while none is active.
+' Asked again before each answer is kept, so its profile is read live.
 function cacheSlot() as string
-    if m.global.locked or m.global.token = "" or m.global.profileId = "" then return ""
-    return m.global.profileId.ToStr() + " " + trustIdentity(m.global.server, m.global.serverId)
+    if m.global.locked or m.global.token = "" then return ""
+    profileId = m.global.profileId
+    if profileId = "" then return ""
+    g = taskGlobals()
+    return profileId + " " + trustIdentity(g.server, g.serverId)
 end function
 
 function transfer(path as string) as object
+    g = taskGlobals()
     xfer = CreateObject("roUrlTransfer")
     xfer.SetMessagePort(CreateObject("roMessagePort"))
-    xfer.SetUrl(apiJoin(m.global.server, path))
-    trustSetup(xfer, m.global.trust)
+    xfer.SetUrl(apiJoin(g.server, path))
+    trustSetup(xfer, g.trust)
     xfer.RetainBodyOnError(true)
     ' Asks for gzip, which the server sends for JSON, and inflates it.
     xfer.EnableEncodings(true)
-    headers = trustHeaders(CreateObject("roAppInfo"), CreateObject("roDeviceInfo"), m.global.token, m.global.trust)
+    headers = trustHeaders(CreateObject("roAppInfo"), CreateObject("roDeviceInfo"), g.token, g.trust)
     for each name in headers
         xfer.AddHeader(name, headers[name])
     end for
@@ -100,8 +117,9 @@ end function
 ' ask first. A queued write answers once the queue keeps it, and a
 ' sign-out or a lock waits for the queue to be sent.
 function send(op as string, params = {} as object, query = {} as object, body = invalid as dynamic) as object
-    if m.global.queue <> invalid and queueOps().DoesExist(op) then return queueSubmit({ op: op, params: params, query: query, body: body }, limitWaitMs("queueWrite"))
-    if m.global.queue <> invalid and queueSettles(op) then queueSubmit({ op: "settle" }, limitWaitMs("queueSettle"))
+    g = taskGlobals()
+    if g.queue <> invalid and queueOps().DoesExist(op) then return queueSubmit({ op: op, params: params, query: query, body: body }, limitWaitMs("queueWrite"))
+    if g.queue <> invalid and queueSettles(op) then queueSubmit({ op: "settle" }, limitWaitMs("queueSettle"))
     req = apiRequest(op, params, query, body)
     req.waitMs = apiWaitMs(op, query)
     if req.method = "GET"
@@ -114,7 +132,12 @@ function send(op as string, params = {} as object, query = {} as object, body = 
         end if
     end if
     r = apiResult(reply.code, reply.text, reply.retryAfter)
-    if req.method = "GET" and m.global.queue <> invalid then r = queueOverlay(op, params, query, r, m.global.queue.pending, m.global.profileId)
+    if req.method = "GET" and g.queue <> invalid
+        ' Read once until this task queues a write; a write another task
+        ' queues meanwhile shows in the reload that write starts.
+        if g.pending = invalid then g.pending = g.queue.pending
+        r = queueOverlay(op, params, query, r, g.pending, g.profileId)
+    end if
     if reportWorth(op, r) then reportError(r.message, op + " " + r.status.ToStr() + " " + r.code)
     return r
 end function
@@ -122,7 +145,9 @@ end function
 ' Hands the QueueTask a write, or a settle command, and waits up to waitMs
 ' for its answer.
 function queueSubmit(submit as object, waitMs as integer) as object
-    q = m.global.queue
+    g = taskGlobals()
+    g.pending = invalid
+    q = g.queue
     port = CreateObject("roMessagePort")
     q.observeFieldScoped("ack", port)
     submit.id = CreateObject("roDeviceInfo").GetRandomUUID()
@@ -130,7 +155,7 @@ function queueSubmit(submit as object, waitMs as integer) as object
     if submit.op = "settle"
         q.command = submit
     else
-        submit.acting = m.global.profileId
+        submit.acting = g.profileId
         if submit.acting = "" and m.global.me.account <> invalid then submit.acting = m.global.me.account.id
         q.submit = submit
     end if
@@ -150,15 +175,22 @@ end function
 ' server again when what answered is not the server. Only the server's
 ' replies lock or sign out.
 function deliver(req as object) as object
-    ctx = { base: m.global.server, since: m.global.rediscovered.gen, now: CreateObject("roDateTime").AsSeconds(), cert: m.global.serverCert, token: m.global.token, proofs: m.global.proofs, asked: false, attempt: attempt, health: healthProves, rediscover: rediscover }
+    g = taskGlobals()
+    ctx = { base: g.server, since: g.since, now: CreateObject("roDateTime").AsSeconds(), token: g.token, kept: keptTrust, asked: false, attempt: attempt, health: healthProves, rediscover: rediscover }
     reply = trustDeliver(req, ctx)
     if ctx.asked then m.global.proofs = ctx.proofs
     if reply.code = limitCode("noCertFile") then reportError("The server's certificate file is missing.", trustFile())
     ' The scene answers by showing Who's watching, from whichever view asked.
     if reply.code = 403 and apiLocked(apiResult(reply.code, reply.text)) then m.global.locked = true
     ' And by signing in again once the server forgets a device that had a token.
-    if reply.code = 401 and m.global.token <> "" and apiSignedOut(apiResult(reply.code, reply.text)) then m.global.signedOut = true
+    if reply.code = 401 and g.token <> "" and apiSignedOut(apiResult(reply.code, reply.text)) then m.global.signedOut = true
     return reply
+end function
+
+' The certificate kept, a whole PEM, and each address's last Health
+' verdict, which only a reply the app cannot use reads.
+function keptTrust() as object
+    return { cert: m.global.serverCert, proofs: m.global.proofs }
 end function
 
 ' Asks the scene to find the server by its id unless a search ran since
@@ -178,12 +210,14 @@ function rediscover(since as integer) as boolean
         if msg <> invalid then found = msg.getData()
     end if
     m.global.unobserveFieldScoped("rediscovered")
+    if found.found then m.globals = invalid
     return found.found
 end function
 
 ' Whether Health at base answers the server's id, asked without the token.
 function healthProves(base as string) as boolean
-    return trustSame(trustHealth(base, m.global.trust, limitWaitMs("discovered")), m.global.serverId)
+    g = taskGlobals()
+    return trustSame(trustHealth(base, g.trust, limitWaitMs("discovered")), g.serverId)
 end function
 
 function attempt(req as object) as object

@@ -105,15 +105,19 @@ end function
 ' req again where it was found, and one that finds nothing fails req as
 ' unanswered. A write that got any answer is never sent again, as whatever
 ' answered may have passed it on to the server. ctx: base, the address
-' asked; since, the searches run when req began; now, in seconds; cert and
-' token; proofs, the verdicts trustProved keeps, and asked, set once it
-' changes them; attempt(req), the reply at the address in use;
+' asked; since, the searches run when req began; now, in seconds; token;
+' kept(), read only for a reply neither usable nor a refusal, as { cert,
+' proofs }: the certificate kept and the verdicts trustProved keeps; asked,
+' set once it changes them; attempt(req), the reply at the address in use;
 ' health(base), whether Health there answers the server's id;
 ' rediscover(since), whether a search found the server.
 function trustDeliver(req as object, ctx as object) as object
     sendTo = ctx.attempt
     reply = sendTo(req)
-    if trustUsable(reply.code, reply.type) or trustRefusal(reply.code, reply.type) or not trustRediscovers(ctx.cert, ctx.token) then return reply
+    if trustUsable(reply.code, reply.type) or trustRefusal(reply.code, reply.type) then return reply
+    readKept = ctx.kept
+    ctx.Append(readKept())
+    if not trustRediscovers(ctx.cert, ctx.token) then return reply
     replied = reply.code > 0
     if trustProved(ctx, replied) then return reply
     lookFor = ctx.rediscover
