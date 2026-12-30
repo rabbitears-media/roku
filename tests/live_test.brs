@@ -70,33 +70,32 @@ sub testABatchReloadsEveryViewOnlyOnAResync()
 end sub
 
 sub testAWatchChangeNamesTheItemsAndContainersThatMoved()
-    assertEqual(liveWatched([], 4), invalid, "a resync reloads whole")
-    assertEqual(liveWatched([{ kind: "station", stationId: 2 }], 4), invalid)
-    assertEqual(liveWatched([{ kind: "watch_state", itemId: uid(20) }, { kind: "watch_state", itemId: uid(21) }], 4).ids, { "019ac3e0-5b2a-7c3d-8e4f-000000000020": true, "019ac3e0-5b2a-7c3d-8e4f-000000000021": true })
-    assertEqual(liveWatched([{ kind: "progress", playlistId: uid(5) }, { kind: "progress", collectionId: uid(6) }], 4).ids, { "019ac3e0-5b2a-7c3d-8e4f-000000000005": true, "019ac3e0-5b2a-7c3d-8e4f-000000000006": true })
-    assertEqual(liveWatched([{ kind: "playback", change: "ended", sessionId: uid(8), deviceId: uid(9), itemId: uid(20) }], uid(4)).ids, { "019ac3e0-5b2a-7c3d-8e4f-000000000020": true }, "another device stopped")
-    assertEqual(liveWatched([{ kind: "playback", change: "moved", sessionId: uid(8), deviceId: uid(9), itemId: uid(20) }], uid(4)).ids.Count(), 1, "another device moved it")
-    assertEqual(liveWatched([{ kind: "playback", change: "started", sessionId: uid(8), deviceId: uid(9), itemId: uid(20) }], uid(4)), invalid, "a start moves no watch state")
-    assertEqual(liveWatched([{ kind: "playback", change: "ended", sessionId: uid(7), deviceId: uid(4), itemId: uid(20) }], uid(4)), invalid, "the app reloads after its own playback")
-    assertEqual(liveWatched([{ kind: "playback", change: "ended", sessionId: uid(8), deviceId: uid(9) }], uid(4)), invalid, "a stop naming no item has nothing to match")
+    assertEqual(liveWatched([]), invalid, "a resync reloads whole")
+    assertEqual(liveWatched([{ kind: "station", stationId: 2 }]), invalid)
+    assertEqual(liveWatched([{ kind: "watch_state", itemId: uid(20) }, { kind: "watch_state", itemId: uid(21) }]).ids, { "019ac3e0-5b2a-7c3d-8e4f-000000000020": true, "019ac3e0-5b2a-7c3d-8e4f-000000000021": true })
+    assertEqual(liveWatched([{ kind: "progress", playlistId: uid(5) }, { kind: "progress", collectionId: uid(6) }]).ids, { "019ac3e0-5b2a-7c3d-8e4f-000000000005": true, "019ac3e0-5b2a-7c3d-8e4f-000000000006": true })
+    assertEqual(liveWatched([{ kind: "playback", change: "ended", sessionId: uid(8), deviceId: uid(9), itemId: uid(20) }]).ids, { "019ac3e0-5b2a-7c3d-8e4f-000000000020": true }, "another device stopped")
+    assertEqual(liveWatched([{ kind: "playback", change: "moved", sessionId: uid(8), deviceId: uid(9), itemId: uid(20) }]).ids.Count(), 1, "another device moved it")
+    assertEqual(liveWatched([{ kind: "playback", change: "started", sessionId: uid(8), deviceId: uid(9), itemId: uid(20) }]), invalid, "a start moves no watch state")
+    assertEqual(liveWatched([{ kind: "playback", change: "ended", sessionId: uid(7), deviceId: uid(4), itemId: uid(20) }]).ids, { "019ac3e0-5b2a-7c3d-8e4f-000000000020": true }, "this device's own playback reaches the views behind the player")
+    assertEqual(liveWatched([{ kind: "playback", change: "ended", sessionId: uid(8), deviceId: uid(9) }]), invalid, "a stop naming no item has nothing to match")
 end sub
 
-sub testABatchHoldsOnlyWatchChangesWhenItHasNothingElse()
-    assertTrue(liveOnlyWatched([{ kind: "watch_state", itemId: 20 }, { kind: "playback", change: "ended", itemId: 20 }]))
-    assertTrue(not liveOnlyWatched([{ kind: "watch_state", itemId: 20 }, { kind: "station", stationId: 2 }]))
-    assertTrue(not liveOnlyWatched([]), "a resync is more")
-    assertTrue(not liveOnlyWatched([{ kind: "household" }]))
-end sub
-
-sub testWatchChangesHeldTogetherJoin()
-    a = { ids: { a: true } }
-    b = { ids: { b: true } }
-    assertEqual(liveJoined(invalid, b), b)
-    assertEqual(liveJoined(a, b).ids, { a: true, b: true })
+sub testBatchesHeldUnderThePlayerKeepEveryWatchChangeAndOneOfEachOtherKind()
+    a = [{ kind: "watch_state", itemId: "20" }, { kind: "station", stationId: "2" }]
+    b = [{ kind: "playback", change: "ended", itemId: "21" }, { kind: "station", stationId: "3" }, { kind: "household" }]
+    held = liveHeld(liveHeld(invalid, a), b)
+    assertEqual(liveWatched(held).ids, { "20": true, "21": true }, "each watch change is told at the close")
+    assertTrue(liveNames(held, "station") and liveNames(held, "household"), "each other kind once")
+    assertTrue(not liveNames(held, "library"), "nothing of a kind no batch named")
+    assertTrue(not liveMoves(held), "held changes are no resync")
+    assertEqual(held.Count(), 4)
+    assertEqual(liveHeld(liveHeld(invalid, a), []), [], "a resync held stays one")
+    assertEqual(liveHeld(liveHeld(invalid, []), b), [], "whatever follows it")
 end sub
 
 sub testAScreenIsTouchedOnlyByAnItemItShows()
-    change = liveWatched([{ kind: "watch_state", itemId: uid(20) }], 4)
+    change = liveWatched([{ kind: "watch_state", itemId: uid(20) }])
     shown = liveIds([{ id: uid(1), item: { id: uid(20), parentId: uid(2) } }, [{ id: uid(3), itemId: uid(4) }]])
     assertTrue(liveTouches(change, shown))
     assertTrue(not liveTouches(change, liveIds([{ id: uid(1) }, [{ id: uid(3), itemId: uid(4), showId: uid(9) }]])), "an item it does not show")

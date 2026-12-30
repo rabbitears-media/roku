@@ -49,7 +49,6 @@ sub init()
     ' The last 10 errors reported, which Troubleshooting lists.
     m.global.addField("recentErrors", "array", false)
     m.live = { cursor: "", waitMs: 1000 }
-    m.stale = false
     m.held = invalid
     m.liveTimer = uiTimer(1, false, "follow")
     m.sayTimer = uiTimer(4, false, "onSaid")
@@ -309,21 +308,19 @@ end sub
 
 ' Views reload as their counter rises, and those a watch change touches as
 ' watch names it. Under the player they wait for it to close, so that a
-' library is not read again while a title plays.
+' library is not read again while a title plays; it is told then what was
+' heard, as liveHeld keeps it.
 sub tell(events as object)
     if m.global.locked or m.global.me.device = invalid then return
     m.global.live = { events: events }
-    watched = liveWatched(events, m.global.me.device.id)
     if m.stack.Peek().subtype() = "PlayerView"
-        if not liveOnlyWatched(events) then m.stale = true
-        m.held = liveJoined(m.held, watched)
+        m.held = liveHeld(m.held, events)
         return
     end if
-    if watched <> invalid
-        ' The views it reaches read from the server, not what is kept.
-        m.global.cacheExpired = CreateObject("roDateTime").AsSeconds()
-        m.global.watch = watched
-    end if
+    watched = liveWatched(events)
+    ' The views it reaches read from the server, not what is kept.
+    if watched <> invalid or events.Count() = 0 then m.global.cacheExpired = CreateObject("roDateTime").AsSeconds()
+    if watched <> invalid then m.global.watch = watched
     if liveMoves(events) then m.global.stateVersion = m.global.stateVersion + 1
     if liveNames(events, "station") then m.global.stationVersion = m.global.stationVersion + 1
     if liveNames(events, "playlist") then m.global.playlistVersion = m.global.playlistVersion + 1
@@ -510,8 +507,9 @@ sub onDeepItem(event as object)
     push(deepLinkView(link, r.data), { item: r.data, itemId: r.data.id })
 end sub
 
+' The views behind the player hear what its end moved as the server's
+' playback event.
 sub onEnded()
-    m.global.stateVersion = m.global.stateVersion + 1
 end sub
 
 sub onLeft()
@@ -532,7 +530,9 @@ sub onNavigate(event as object)
     else if n.to = "WhoView"
         pick({})
     else if n.to = "next"
-        pop()
+        ' The player takes its own place: the views behind stay covered,
+        ' and hear what it moved once the last one closes.
+        drop(m.stack.Pop())
         push("player", n)
     else
         root(n.to, n)
@@ -588,16 +588,10 @@ sub pop()
     m.global.shownVersion = m.global.shownVersion + 1
     top.setFocus(true)
     bannerDraw()
-    if m.held <> invalid then m.global.cacheExpired = CreateObject("roDateTime").AsSeconds()
-    if m.stale
-        m.stale = false
-        m.held = invalid
-        tell([])
-    else if m.held <> invalid
-        watched = m.held
-        m.held = invalid
-        m.global.watch = watched
-    end if
+    if m.held = invalid then return
+    held = m.held
+    m.held = invalid
+    tell(held)
 end sub
 
 ' A view taken off the screen may still hear an answer or an observer;
@@ -624,6 +618,7 @@ sub root(name as string, params as object)
     end for
     m.stack = []
     m.offers = []
+    m.held = invalid
     push(name, params)
     if name = "TabsView"
         follow()

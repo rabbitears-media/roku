@@ -92,7 +92,6 @@ sub makeGrid(wide as boolean)
     listingGrid(columns, m.artHeight + extra)
 end sub
 
-' A reload after playback refreshes what the stations have on, too.
 sub load()
     m.asked = libraryKidsOnly(m.on, profileHidesKids(m.global.me.profiles, m.global.profileId))
     m.askedGenre = ""
@@ -102,13 +101,10 @@ sub load()
         m.askedGenre = m.pick.id
     end if
     netDraw("grid", args, "onGrid")
-    if m.view = "stations" then loadStations()
 end sub
 
-' A reload after playback refreshes what the stations have on, too.
 sub reloadStates()
     netDraw("gridStates", { kind: m.top.params.kind, profileId: m.global.profileId }, "onGridStates")
-    if m.view = "stations" then loadStations()
 end sub
 
 ' A watch change names no title this list shows.

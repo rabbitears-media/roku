@@ -40,21 +40,30 @@ function liveWatchKind(kind as string) as boolean
     return kind = "watch_state" or kind = "progress" or kind = "playback"
 end function
 
-' Whether a batch holds only watch changes and playback events.
-function liveOnlyWatched(events as object) as boolean
-    if events.Count() = 0 then return false
-    for each e in events
-        if not liveWatchKind(e.kind) then return false
+' What the scene holds for the views behind the player, the batches
+' heard while it played as one: invalid for none, empty for a resync,
+' which stays one, else every watch change and one event of each other
+' kind, for the counters and asks a kind raises.
+function liveHeld(held as dynamic, events as object) as object
+    if events.Count() = 0 or (held <> invalid and held.Count() = 0) then return []
+    out = []
+    kinds = {}
+    if held <> invalid then out = held
+    for each e in out
+        kinds[e.kind] = true
     end for
-    return true
+    for each e in events
+        if liveWatchKind(e.kind) or not kinds.DoesExist(e.kind) then out.Push(e)
+        kinds[e.kind] = true
+    end for
+    return out
 end function
 
 ' What a batch moves of the profile's watch state, as { ids } keyed by the
 ' id of each title, playlist or collection; invalid for none. The server
-' sends a profile only its own events. A start moves nothing, nor does this
-' device's own playback, since the app reloads after it; a stop or a move
-' naming no title has none to match.
-function liveWatched(events as object, deviceId as dynamic) as dynamic
+' sends a profile only its own events, this device's playback too. A
+' start moves nothing; a stop or a move naming no title has none to match.
+function liveWatched(events as object) as dynamic
     ids = {}
     for each e in events
         id = invalid
@@ -63,22 +72,12 @@ function liveWatched(events as object, deviceId as dynamic) as dynamic
         else if e.kind = "progress"
             id = e.playlistId
             if id = invalid then id = e.collectionId
-        else if e.kind = "playback" and e.change <> "started" and (e.deviceId = invalid or e.deviceId <> deviceId)
+        else if e.kind = "playback" and e.change <> "started"
             id = e.itemId
         end if
         if id <> invalid then ids[id.ToStr()] = true
     end for
     if ids.Count() = 0 then return invalid
-    return { ids: ids }
-end function
-
-' Two watch changes as one; either may be invalid.
-function liveJoined(a as dynamic, b as dynamic) as dynamic
-    if a = invalid then return b
-    if b = invalid then return a
-    ids = {}
-    ids.Append(a.ids)
-    ids.Append(b.ids)
     return { ids: ids }
 end function
 

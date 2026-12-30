@@ -63,13 +63,23 @@ test("a scan, a station or a playlist reaches the views that show it by its own 
 test("a watch change from elsewhere expires what is kept before the views it reaches read again", () => {
   const scene = readFileSync(join(root, "components/MainScene.brs"), "utf8");
   const subs = scene.split(/^end sub$/m).filter((s) => /m\.global\.watch = /.test(s));
-  assert.equal(subs.length, 2, "the batch told at once, and the one held while the player was up");
-  for (const s of subs) {
-    const expired = s.indexOf("m.global.cacheExpired = ");
-    assert.ok(expired >= 0 && expired < s.indexOf("m.global.watch = "), s.match(/^sub \w+/m)[0]);
-  }
+  assert.equal(subs.length, 1, "tell, which also tells what was held while the player was up");
+  const tell = subs[0];
+  const expired = tell.indexOf("m.global.cacheExpired = ");
+  assert.ok(expired >= 0 && expired < tell.indexOf("m.global.watch = "), tell.match(/^sub \w+/m)[0]);
+  assert.match(tell, /if watched <> invalid or events\.Count\(\) = 0 then m\.global\.cacheExpired/, "a resync, held or not, expires too");
   const pop = scene.match(/^sub pop\(\)[\s\S]*?^end sub$/m)[0];
-  assert.ok(pop.indexOf("m.global.cacheExpired = ") < pop.indexOf("if m.stale"), "a held change expires even when everything loads again");
+  assert.match(pop, /tell\(held\)/, "what was held is told as it was heard");
+});
+
+test("the end of playback raises no counter, nor does Next reveal the views behind", () => {
+  const scene = readFileSync(join(root, "components/MainScene.brs"), "utf8");
+  const ended = scene.match(/^sub onEnded\(\)[\s\S]*?^end sub$/m)[0];
+  assert.doesNotMatch(ended, /Version|m\.global/, "the playback event reaches the views behind");
+  assert.match(scene, /netCall\("endPlayback", [^\n]*"onEnded"\)/);
+  const next = scene.match(/else if n\.to = "next"\n([\s\S]*?)\n\s+else\n/)[1];
+  assert.doesNotMatch(next, /\bpop\(\)|shownVersion|visible = true/, "the player replaces itself");
+  assert.match(next, /drop\(m\.stack\.Pop\(\)\)\s+push\("player", n\)/);
 });
 
 test("a list's wait for its next read survives a redraw that clears the view", () => {
