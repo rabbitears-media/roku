@@ -147,3 +147,20 @@ test("a stream update or a rung change redraws the overlay only for a changed pi
   // A pill that changed while hidden is drawn as the overlay shows.
   assert.match(body("show"), /^sub show\(\)\s+redrawPill\(\)/);
 });
+
+// Each Left or Right on the strip, and each scrub step, four a second while a
+// scan key is held, would otherwise make and decode a card's or the preview's
+// nodes again.
+test("a strip move and a scrub step change the nodes they show, making none", () => {
+  const makes = /CreateChild|uiClear|ui(Label|Shape|Image|Ring|Rect)\(/;
+  const scrubBadge = player.match(/^function scrubBadge\([\s\S]*?^end function/m)?.[0] ?? "";
+  for (const [name, text] of [["drawStrip", body("drawStrip")], ["drawPreview", body("drawPreview")], ["scrubBadges", body("scrubBadges")], ["scrubBadge", scrubBadge]]) {
+    assert.ok(text, name);
+    assert.doesNotMatch(text, makes, name);
+  }
+  assert.ok(body("drawStrip").includes("if m.stripCards.Count() = 0 then makeStrip()"));
+  assert.ok(body("drawPreview").includes("if m.previewParts = invalid then makePreview()"));
+  // A redraw of the overlay replaces the groups they were made in.
+  assert.match(body("drawOverlay"), /m\.stripGroup = m\.overlay\.CreateChild\("Group"\)\s+m\.stripCards = \[\]/);
+  assert.match(body("drawOverlay"), /m\.preview = m\.bar\.CreateChild\("Group"\)\s+m\.preview\.visible = false\s+m\.previewParts = invalid/);
+});

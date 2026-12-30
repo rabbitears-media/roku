@@ -452,6 +452,7 @@ sub drawOverlay()
     uiRect(m.overlay, 0, 0, uiScreenWidth(), 260, "0x00000080")
     uiImage(m.overlay, "fade.png", 0, 640, uiScreenWidth(), 440, "0x000000FF")
     m.stripGroup = m.overlay.CreateChild("Group")
+    m.stripCards = []
     title = uiLabel(m.overlay, m.info.title, 44, true, "text", uiMargin(), 72)
     m.pausedTag = m.overlay.CreateChild("Group")
     m.pausedTag.translation = [uiMargin() + Int(title.boundingRect().width) + 24, 80]
@@ -488,6 +489,7 @@ sub drawOverlay()
     end if
     m.preview = m.bar.CreateChild("Group")
     m.preview.visible = false
+    m.previewParts = invalid
     pill = qualityPill(m.stream, rungInUse())
     m.pillShown = FormatJson(pill)
     p = uiPanel(m.overlay, "pill", 28, 0, 952, 0, 64, "glass")
@@ -555,42 +557,52 @@ sub closeStrip()
 end sub
 
 ' Five chapter cards above the bar, each with the BIF frame just after its
-' start, or none before the BIF loads; the one in play says Playing.
+' start, or none before the BIF loads; the one in play says Playing. The
+' cards are made once an overlay; a move changes only their frames, text
+' and which one has the ring.
 sub drawStrip()
-    uiClear(m.stripGroup)
     open = m.strip >= 0
     drawSkip()
     m.chapterLine.visible = not open
+    m.stripGroup.visible = open
     if not open then return
     m.rings.seek.visible = false
-    uiImage(m.stripGroup, "fade.png", 0, 300, uiScreenWidth(), 780, "0x000000FF")
+    if m.stripCards.Count() = 0 then makeStrip()
     chapters = m.info.chapters
     playing = playerChapterAt(chapters, m.video.position * 1000)
     first = playerStripFirst(m.strip, chapters.Count())
-    x = uiMargin()
-    for i = first to first + 4
-        if i >= chapters.Count() then exit for
-        c = chapters[i]
-        card = m.stripGroup.CreateChild("Group")
-        card.translation = [x, 568]
-        uiShape(card, 12, 0, 0, 320, 180, uiColor("raised"))
-        if m.bif <> invalid
-            image = card.CreateChild("Poster")
-            image.uri = bifFrameFile(m.bifSession, bifFrameAt(m.bif.index, (c.startMs + m.bif.index.intervalMs - 1) / 1000))
-            image.width = 320
-            image.height = 180
-            image.loadDisplayMode = "scaleToFit"
+    for k = 0 to 4
+        card = m.stripCards[k]
+        i = first + k
+        card.group.visible = i < chapters.Count()
+        if card.group.visible
+            c = chapters[i]
+            path = ""
+            if m.bif <> invalid then path = bifFrameFile(m.bifSession, bifFrameAt(m.bif.index, (c.startMs + m.bif.index.intervalMs - 1) / 1000))
+            if card.image.uri <> path then card.image.uri = path
+            card.ring.visible = i = m.strip
+            card.name.text = playerChapterName(chapters, i)
+            card.at.text = formatClock(c.startMs / 1000) + uiPick(i = playing, " · Playing", "")
+            card.at.color = uiColor(uiPick(i = playing, "accent", "sub"))
         end if
-        if i = m.strip
-            ring = uiRing(card, 0, 0, 320, 180)
-            ring.visible = true
-        end if
-        name = uiLabel(card, playerChapterName(chapters, i), 26, true, "text", 0, 192)
+    end for
+end sub
+
+sub makeStrip()
+    uiImage(m.stripGroup, "fade.png", 0, 300, uiScreenWidth(), 780, "0x000000FF")
+    for k = 0 to 4
+        g = m.stripGroup.CreateChild("Group")
+        g.translation = [uiMargin() + k * 352, 568]
+        uiShape(g, 12, 0, 0, 320, 180, uiColor("raised"))
+        image = g.CreateChild("Poster")
+        image.width = 320
+        image.height = 180
+        image.loadDisplayMode = "scaleToFit"
+        ring = uiRing(g, 0, 0, 320, 180)
+        name = uiLabel(g, "", 26, true, "text", 0, 192)
         name.width = 320
-        at = formatClock(c.startMs / 1000)
-        if i = playing then at = at + " · Playing"
-        uiLabel(card, at, 24, false, uiPick(i = playing, "accent", "sub"), 0, 230)
-        x = x + 352
+        at = uiLabel(g, "", 24, false, "sub", 0, 230)
+        m.stripCards.Push({ group: g, image: image, ring: ring, name: name, at: at })
     end for
 end sub
 
@@ -1075,8 +1087,8 @@ end sub
 
 ' While a scrub is pending: the frame nearest its position, which the BIF
 ' load cut, under its badges, and the hint line in place of the buttons.
+' It is made once an overlay; a step moves it and changes its frame and text.
 sub drawPreview()
-    uiClear(m.preview)
     seeking = m.scrub <> invalid
     drawSkip()
     m.hint.visible = seeking
@@ -1084,69 +1096,103 @@ sub drawPreview()
     for each id in ["pill", "subtitles", "next"]
         if m.controls[id] <> invalid then m.controls[id].visible = not seeking
     end for
-    if not seeking
-        m.preview.visible = false
-        return
-    end if
+    m.preview.visible = seeking
+    if not seeking then return
+    if m.previewParts = invalid then makePreview()
+    p = m.previewParts
     m.hint.text = uiPick(m.scanStage > 0, "Release to stop", "OK to play from here · Back to return")
     x = m.fill.width - 200
-    m.preview.visible = true
+    p.frame.visible = m.bif <> invalid
     if m.bif = invalid
         scrubBadges(x, -140)
         return
     end if
     scrubBadges(x, -373)
+    p.frame.translation = [x, -311]
     path = bifFrameFile(m.bifSession, bifFrameAt(m.bif.index, m.scrub))
-    uiShape(m.preview, 16, x, -311, 400, 275, uiColor("ground"))
-    image = m.preview.CreateChild("Poster")
-    image.uri = path
-    image.translation = [x, -311]
+    if p.image.uri <> path then p.image.uri = path
+    p.clock.text = formatClock(m.scrub)
+    i = playerChapterAt(m.info.chapters, m.scrub * 1000)
+    p.chapter.text = ""
+    if i >= 0 then p.chapter.text = playerChapterName(m.info.chapters, i)
+end sub
+
+sub makePreview()
+    frame = m.preview.CreateChild("Group")
+    uiShape(frame, 16, 0, 0, 400, 275, uiColor("ground"))
+    image = frame.CreateChild("Poster")
     image.width = 400
     image.height = 225
     image.loadDisplayMode = "scaleToFit"
-    uiLabel(m.preview, formatClock(m.scrub), 26, true, "text", x + 16, -80)
-    i = playerChapterAt(m.info.chapters, m.scrub * 1000)
-    if i >= 0
-        l = uiLabel(m.preview, playerChapterName(m.info.chapters, i), 26, false, "sub", x + 16, -80)
-        l.width = 368
-        l.horizAlign = "right"
-    end if
+    clock = uiLabel(frame, "", 26, true, "text", 16, 231)
+    chapter = uiLabel(frame, "", 26, false, "sub", 16, 231)
+    chapter.width = 368
+    chapter.horizAlign = "right"
+    badges = m.preview.CreateChild("Group")
+    ' At most two show: a scan's speed and how far, or how far and the next press's move.
+    m.previewParts = { frame: frame, image: image, clock: clock, chapter: chapter, badges: badges, slots: [scrubSlot(badges), scrubSlot(badges)] }
 end sub
 
 ' How far the scrub has moved, after the scan's speed while one runs, or
 ' amber before the next quick press's move while presses grow.
 sub scrubBadges(x as integer, y as integer)
-    g = m.preview.CreateChild("Group")
+    slots = m.previewParts.slots
+    n = 0
     w = 0
     growing = m.quick and m.scanStage = 0
-    if m.scanStage > 0 then w = scrubBadge(g, w, playerScanSpeed(m.scanStage), true, m.scanStage)
-    w = scrubBadge(g, w, playerMoved(m.scrub - m.scrubFrom), growing, 0)
+    if m.scanStage > 0
+        w = scrubBadge(slots[n], w, playerScanSpeed(m.scanStage), true, m.scanStage)
+        n = n + 1
+    end if
+    w = scrubBadge(slots[n], w, playerMoved(m.scrub - m.scrubFrom), growing, 0)
+    n = n + 1
     if growing
         coming = playerPressSteps(m.pressSteps, 0, true, 1) * skipFor(m.pressWay)
-        w = scrubBadge(g, w, "next press " + coming.ToStr() + " s", false, 0)
+        w = scrubBadge(slots[n], w, "next press " + coming.ToStr() + " s", false, 0)
+        n = n + 1
     end if
+    if n < 2 then slots[1].visible = false
     ' Kept inside the screen's margins, 96 either side of the 232 the bar starts at.
     if x > m.barWidth + 136 - w then x = m.barWidth + 136 - w
     if x < -136 then x = -136
-    g.translation = [x, y]
+    m.previewParts.badges.translation = [x, y]
 end sub
 
-' A badge from x, with stage's four dots after an amber scan speed; answers
-' where the next one starts.
-function scrubBadge(g as object, x as integer, text as string, amber as boolean, stage as integer) as integer
-    shape = uiShape(g, 16, x, 0, 0, 48, uiColor(uiPick(amber, "accent", "tag")))
-    l = uiLabel(g, text, 26, true, uiPick(amber, "ground", "text"), x + 20, 0)
+' A badge's group: its shape, its label, then a scan's four dots.
+function scrubSlot(g as object) as object
+    b = g.CreateChild("Group")
+    uiShape(b, 16, 0, 0, 0, 48, uiColor("tag"))
+    l = uiLabel(b, "", 26, true, "text", 20, 0)
     l.height = 48
     l.vertAlign = "center"
-    right = x + 20 + Int(l.boundingRect().width)
-    if stage > 0
-        for i = 1 to 4
-            uiImage(g, "disc.png", right + 10, 17, 14, 14, uiPick(i <= stage, uiColor("ground"), Left(uiColor("ground"), 8) + "4D"))
+    for i = 1 to 4
+        uiImage(b, "disc.png", 0, 17, 14, 14)
+    end for
+    return b
+end function
+
+' Badge b at x, with stage's four dots after an amber scan speed; answers
+' where the next one starts.
+function scrubBadge(b as object, x as integer, text as string, amber as boolean, stage as integer) as integer
+    b.visible = true
+    b.translation = [x, 0]
+    l = b.GetChild(1)
+    l.text = text
+    l.color = uiColor(uiPick(amber, "ground", "text"))
+    right = 20 + Int(l.boundingRect().width)
+    for i = 1 to 4
+        dot = b.GetChild(1 + i)
+        dot.visible = stage > 0
+        if stage > 0
+            dot.translation = [right + 10, 17]
+            dot.blendColor = uiPick(i <= stage, uiColor("ground"), Left(uiColor("ground"), 8) + "4D")
             right = right + 24
-        end for
-    end if
-    shape.width = right + 20 - x
-    return right + 20 + 12
+        end if
+    end for
+    shape = b.GetChild(0)
+    shape.blendColor = uiColor(uiPick(amber, "accent", "tag"))
+    shape.width = right + 20
+    return x + right + 20 + 12
 end function
 
 function skipFor(way as integer) as integer
