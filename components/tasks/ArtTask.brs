@@ -9,6 +9,7 @@ end sub
 sub work()
     port = CreateObject("roMessagePort")
     m.top.observeField("want", port)
+    m.top.observeField("forget", port)
     ' A transfer is reused only as set up for the token and mode in use.
     m.global.observeField("token", port)
     m.global.observeField("trust", port)
@@ -36,7 +37,9 @@ sub work()
     serial = 0
     while true
         msg = Wait(0, port)
-        if Type(msg) = "roSGNodeEvent" and msg.getField() <> "want"
+        if Type(msg) = "roSGNodeEvent" and msg.getField() = "forget"
+            artForget(s, artExists)
+        else if Type(msg) = "roSGNodeEvent" and msg.getField() <> "want"
             idle = []
             era = era + 1
         else if Type(msg) = "roSGNodeEvent"
@@ -78,6 +81,10 @@ end sub
 ' nothing.
 function artAlive(poster as object) as boolean
     return poster.getParent() <> invalid
+end function
+
+function artExists(file as string) as boolean
+    return CreateObject("roFileSystem").Exists(file)
 end function
 
 function artFetch(port as object) as object

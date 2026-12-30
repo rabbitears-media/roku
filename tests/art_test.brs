@@ -94,3 +94,19 @@ sub testAFileTheSystemEvictedIsForgottenSoItDownloadsAgain()
     assertEqual(artWant(s, "u1", poster("a")), "", "asks for a download")
     assertEqual(artNext(s, artAliveFake), "u1")
 end sub
+
+function artExistsFake(file as string) as boolean
+    return file = "tmp:/art-2.jpg"
+end function
+
+sub testForgettingDropsOnlyTheFilesGone()
+    s = artNew(1000)
+    artWant(s, "u1", poster("a"))
+    artWant(s, "u2", poster("b"))
+    artDone(s, "u1", "tmp:/art-1.jpg", 100)
+    artDone(s, "u2", "tmp:/art-2.jpg", 30)
+    artForget(s, artExistsFake)
+    assertEqual(s.bytes, 30)
+    assertEqual(artWant(s, "u2", poster("c")), "tmp:/art-2.jpg", "still there")
+    assertEqual(artWant(s, "u1", poster("d")), "", "asked for again")
+end sub

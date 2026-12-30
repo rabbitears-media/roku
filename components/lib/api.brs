@@ -421,7 +421,7 @@ end function
 ' The composite loads that do more than read: each writes, or starts a
 ' playback session, and runs to its end.
 function apiLoadWrites() as object
-    return { markAll: "write", update: "write", bif: "write", dropBif: "write", checked: "write", play: "session", song: "session", station: "session" }
+    return { markAll: "write", update: "write", bif: "write", dropBif: "write", cacheClear: "write", checked: "write", play: "session", song: "session", station: "session" }
 end function
 
 ' Whether the composite load name only reads, so a task running it may be

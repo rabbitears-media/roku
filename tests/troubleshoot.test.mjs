@@ -50,7 +50,21 @@ test("Reset tells the server as troubleSignsOut says, and forgets the device eit
 
 test("Clear cached data keeps the sign-in and reads Me and Home again", () => {
   const clear = body(view, "clearCache");
-  for (const kept of [/cacheClear\("cachefs:\/"\)/, /cacheClear\(artDir\(\)\)/, /sectionsForget\(\)/]) before(clear, kept, /netCall\("getMe"/);
+  before(clear, /sectionsForget\(\)/, /netLoad\("cacheClear", \{\}, "onCleared"\)/);
+  assert.match(body(view, "onCleared"), /netCall\("getMe", \{\}, \{\}, invalid, "onMe"\)/, "Me once the files are gone");
   assert.doesNotMatch(clear, /sessionClear|sessionReset|signOut/);
   before(body(view, "onMe"), /m\.global\.me = r\.data/, /navigate = \{ to: "TabsView" \}/);
+});
+
+test("Troubleshooting neither lists, measures nor deletes the kept files itself", () => {
+  const files = /ListDir\(|\.Stat\(|cacheClear\(|cacheSize\(/;
+  assert.doesNotMatch(view, files);
+  assert.match(body(view, "init"), /m\.library = invalid[\s\S]*?netLoad\("cacheSize", \{\}, "onMeasured"\)/, "Measuring until it answers");
+  const task = read("../components/tasks/ApiTask.brs");
+  assert.match(body(task, "loadCacheClear"), /cacheClear\("cachefs:\/"\)\n\s+cacheClear\(artDir\(\)\)\n\s+m\.global\.art\.forget = true/);
+  // A clear runs to its end, past the view that asked: netDropAll stops only reads.
+  assert.match(read("../components/lib/api.brs"), /cacheClear: "write"/);
+  const art = read("../components/tasks/ArtTask.brs");
+  assert.match(art, /m\.top\.observeField\("forget", port\)/);
+  assert.match(art, /msg\.getField\(\) = "forget"\n\s+artForget\(s, artExists\)/);
 });

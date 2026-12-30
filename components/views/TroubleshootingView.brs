@@ -15,8 +15,10 @@ sub init()
     m.notes = {}
     m.busy = false
     m.snapshot = deviceSnapshot({})
-    measure()
+    m.library = invalid
+    m.art = invalid
     draw()
+    netLoad("cacheSize", {}, "onMeasured")
     netCall("getHealth", {}, {}, invalid, "onHealth")
 end sub
 
@@ -35,23 +37,13 @@ sub onBack()
 end sub
 
 ' The bytes of the answers and artwork kept, for the rows that would drop them.
-sub measure()
-    m.library = troubleSize("cachefs:/")
-    m.art = troubleSize(artDir())
+sub onMeasured(event as object)
+    r = event.getData()
+    if not r.ok then return
+    m.library = r.data.library
+    m.art = r.data.art
+    draw()
 end sub
-
-' The bytes of the cache files, r- by name, in dir.
-function troubleSize(dir as string) as integer
-    fs = CreateObject("roFileSystem")
-    total = 0
-    for each f in ListDir(dir)
-        if Left(f, 2) = "r-"
-            stat = fs.Stat(dir + f)
-            if stat <> invalid and stat.size <> invalid then total = total + stat.size
-        end if
-    end for
-    return total
-end function
 
 ' The server answers or it does not: only a reachable one can be told to
 ' load everything again.
@@ -143,10 +135,13 @@ end sub
 ' Everything kept from the server goes and is read again, signed in as
 ' before: a fresh Me, then Home.
 sub clearCache()
-    cacheClear("cachefs:/")
-    cacheClear(artDir())
     sectionsForget()
-    measure()
+    netLoad("cacheClear", {}, "onCleared")
+end sub
+
+sub onCleared(event as object)
+    m.library = event.getData().data.library
+    m.art = event.getData().data.art
     netCall("getMe", {}, {}, invalid, "onMe")
 end sub
 

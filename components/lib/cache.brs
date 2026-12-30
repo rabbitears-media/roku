@@ -84,6 +84,19 @@ sub cacheClear(dir as string)
     end for
 end sub
 
+' The bytes of the kept files, r- by name, in dir.
+function cacheSize(dir as string) as integer
+    fs = CreateObject("roFileSystem")
+    total = 0
+    for each f in ListDir(dir)
+        if Left(f, 2) = "r-"
+            stat = fs.Stat(dir + f)
+            if stat <> invalid and stat.size <> invalid then total = total + stat.size
+        end if
+    end for
+    return total
+end function
+
 ' The folder artwork is kept in, a subfolder of the server's answers' cachefs:.
 function artDir() as string
     return "cachefs:/art/"

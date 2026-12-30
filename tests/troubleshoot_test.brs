@@ -102,6 +102,13 @@ sub testCachedDataCanBeClearedOnlyWithTheServerReachable()
     assertEqual(troubleActions(d)[1].disabled, true, "not before the server answers")
 end sub
 
+sub testTheBytesKeptReadMeasuringUntilMeasured()
+    rows = troubleActions({ online: true, library: invalid, art: invalid, notes: {} })
+    assertEqual([rows[1].disabled, rows[1].detail], [false, "Measuring"])
+    assertEqual(rows[2].detail, "Everything kept and every preference, then signs out")
+    assertEqual(troubleActions({ online: false, notes: {} })[1].detail, "Needs a connection to your server", "the server's reach first")
+end sub
+
 sub testResetIsCalledOutAsTheFactoryReset()
     rows = troubleActions({ online: true, library: 0, art: 0, notes: { reset: { text: "Failed.", error: true } } })
     assertEqual([rows[2].callout, rows[2].detail], ["Nuke everything; the factory reset button.", "Failed."])

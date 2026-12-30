@@ -95,6 +95,10 @@ function answer(r as object) as object
         result = loadContainer(a)
     else if r.load = "containerPlay"
         result = loadContainerPlay(a)
+    else if r.load = "cacheSize"
+        result = loadCacheSize()
+    else if r.load = "cacheClear"
+        result = loadCacheClear()
     else
         reportError("No load is named " + r.load + ".", "")
         result = apiUnsupported()
@@ -560,6 +564,21 @@ function loadBif(a as object) as object
     end for
     DeleteFile(file)
     return done({ file: file, index: index })
+end function
+
+' { library, art }: the bytes of the answers and artwork kept. The render
+' thread may not touch files, so this task measures and clears them.
+function loadCacheSize() as object
+    return done({ library: cacheSize("cachefs:/"), art: cacheSize(artDir()) })
+end function
+
+' Deletes what is kept, then answers as loadCacheSize; the artwork loader
+' forgets the files that went.
+function loadCacheClear() as object
+    cacheClear("cachefs:/")
+    cacheClear(artDir())
+    m.global.art.forget = true
+    return loadCacheSize()
 end function
 
 ' Deletes a session's BIF and frames from tmp:, which outlives the player.

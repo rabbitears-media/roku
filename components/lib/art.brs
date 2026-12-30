@@ -78,6 +78,16 @@ sub artLost(s as object, url as string)
     s.files.Delete(name)
 end sub
 
+' Forgets every file kept that exists(file) says is gone, as after a clear.
+sub artForget(s as object, exists as function)
+    for each name in s.files.Keys()
+        if not exists(s.files[name].file)
+            s.bytes = s.bytes - s.files[name].bytes
+            s.files.Delete(name)
+        end if
+    end for
+end sub
+
 ' The files to delete, least recently used first, to bring the kept bytes
 ' within budget; the one named keep stays.
 function artTrim(s as object, keep as string) as object
