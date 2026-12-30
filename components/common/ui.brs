@@ -30,11 +30,17 @@ function uiArtColor(id as string) as string
     return colors[apiIdPick(id, colors.Count())]
 end function
 
+' One Font node per size and weight in a component, which its labels share.
 function uiFont(size as integer, bold = false as boolean) as object
+    if m.uiFonts = invalid then m.uiFonts = {}
+    key = size.ToStr() + uiPick(bold, "b", "")
+    f = m.uiFonts[key]
+    if f <> invalid then return f
     f = CreateObject("roSGNode", "Font")
     f.uri = "font:SystemFontFile"
     if bold then f.uri = "font:BoldSystemFontFile"
     f.size = size
+    m.uiFonts[key] = f
     return f
 end function
 
