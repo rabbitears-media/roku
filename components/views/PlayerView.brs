@@ -28,6 +28,8 @@ sub init()
     ' The subtitle track and captions mode last written to the Video node.
     m.trackSet = ""
     m.modeSet = ""
+    ' The quality pill the overlay was drawn with, as FormatJson has it.
+    m.pillShown = ""
     m.stalls = 0
     m.played = false
     m.hold = false
@@ -487,6 +489,7 @@ sub drawOverlay()
     m.preview = m.bar.CreateChild("Group")
     m.preview.visible = false
     pill = qualityPill(m.stream, rungInUse())
+    m.pillShown = FormatJson(pill)
     p = uiPanel(m.overlay, "pill", 28, 0, 952, 0, 64, "glass")
     x = 22
     for each t in pill.tags
@@ -737,7 +740,15 @@ function skipVisible() as boolean
     return m.skipButton <> invalid and m.skipButton.visible
 end function
 
+' The overlay drawn again once its quality pill is out of date: at once
+' while it shows, else as it next shows.
+sub redrawPill()
+    if m.stream = invalid or m.menu <> invalid then return
+    if FormatJson(qualityPill(m.stream, rungInUse())) <> m.pillShown then drawOverlay()
+end sub
+
 sub show()
+    redrawPill()
     m.overlay.visible = true
     if m.menu = invalid then uiFocus(m.current)
     m.hide.control = "stop"
@@ -897,7 +908,7 @@ sub onSegment(event as object)
     if segment = invalid or segment.segType = 1 then return
     moved = m.segment = invalid or m.segment.segBitrateBps <> segment.segBitrateBps
     m.segment = segment
-    if moved and m.stream.auto = true and m.overlay.visible and m.menu = invalid then drawOverlay()
+    if moved and m.overlay.visible then redrawPill()
 end sub
 
 ' Position and throughput every 10 seconds while it plays, and on every
@@ -991,7 +1002,7 @@ sub onUpdate(event as object)
     else
         m.stream = r.data.stream
         captions()
-        if m.menu = invalid then drawOverlay()
+        if m.overlay.visible then redrawPill()
     end if
 end sub
 

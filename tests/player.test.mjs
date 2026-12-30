@@ -134,3 +134,16 @@ test("the subtitle track is written only when it changes", () => {
   assert.match(body("captions"), /if url <> "" and url <> m\.trackSet\s+m\.video\.subtitleTrack = url\s+m\.trackSet = url/);
   assert.match(body("load"), /m\.video\.content = c\s+m\.trackSet = ""[\s\S]*captions\(\)/);
 });
+
+// A telemetry reply comes every 10 seconds; a redraw rebuilds the whole
+// overlay. Only the quality pill shows what a continue or a rung moves.
+test("a stream update or a rung change redraws the overlay only for a changed pill it shows", () => {
+  assert.match(body("drawOverlay"), /pill = qualityPill\(m\.stream, rungInUse\(\)\)\s+m\.pillShown = FormatJson\(pill\)/);
+  assert.match(body("redrawPill"), /if FormatJson\(qualityPill\(m\.stream, rungInUse\(\)\)\) <> m\.pillShown then drawOverlay\(\)/);
+  const update = body("onUpdate").match(/else([\s\S]*?)end if\s+end sub/)?.[1] ?? "";
+  assert.match(update, /m\.stream = r\.data\.stream\s+captions\(\)\s+if m\.overlay\.visible then redrawPill\(\)/);
+  assert.doesNotMatch(update, /drawOverlay\(\)/);
+  assert.match(body("onSegment"), /if moved and m\.overlay\.visible then redrawPill\(\)/);
+  // A pill that changed while hidden is drawn as the overlay shows.
+  assert.match(body("show"), /^sub show\(\)\s+redrawPill\(\)/);
+});
