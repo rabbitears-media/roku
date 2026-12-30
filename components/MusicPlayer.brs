@@ -40,7 +40,9 @@ sub init()
     m.audio.observeFieldScoped("duration", "onPosition")
     m.report = uiTimer(limitSeconds("report"), true, "onReport")
     m.ends = uiTimer(1, false, "onStationEnd")
-    m.top.now = {}
+    ' The JSON of the now last set.
+    m.published = invalid
+    publish()
 end sub
 
 sub onCommand(event as object)
@@ -493,21 +495,24 @@ end sub
 
 ' What the chip, the track lists and Now playing draw; station is the
 ' station's name while one is tuned in, and song is absent while it is off
-' air.
+' air. Set only when it changes, as each set redraws what observes it.
 sub publish()
     audio = invalid
     if m.stream <> invalid then audio = m.stream.audio
+    now = {}
     if m.station <> invalid
-        m.top.now = { song: m.onAir.song, station: m.station.name, imageUrl: m.station.imageUrl, lines: m.onAir.lines, from: "", upNext: m.onAir.upNext, playing: true, shuffle: false, repeat: "off", audio: audio }
-        return
+        now = { song: m.onAir.song, station: m.station.name, imageUrl: m.station.imageUrl, lines: m.onAir.lines, from: "", upNext: m.onAir.upNext, playing: true, shuffle: false, repeat: "off", audio: audio }
+    else if m.index >= 0
+        upNext = []
+        last = m.index + 8
+        if last > m.queue.Count() - 1 then last = m.queue.Count() - 1
+        for i = m.index + 1 to last
+            upNext.Push(m.queue[i])
+        end for
+        now = { song: m.queue[m.index], from: m.from, upNext: upNext, playing: m.heldMs = invalid and m.audio.state <> "paused", shuffle: m.shuffle, repeat: m.repeat, audio: audio }
     end if
-    if m.index < 0
-        m.top.now = {}
-        return
-    end if
-    upNext = []
-    for i = m.index + 1 to m.queue.Count() - 1
-        if upNext.Count() < 8 then upNext.Push(m.queue[i])
-    end for
-    m.top.now = { song: m.queue[m.index], from: m.from, upNext: upNext, playing: m.heldMs = invalid and m.audio.state <> "paused", shuffle: m.shuffle, repeat: m.repeat, audio: audio }
+    json = FormatJson(now)
+    if json = m.published then return
+    m.published = json
+    m.top.now = now
 end sub

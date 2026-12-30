@@ -1,6 +1,8 @@
 sub init()
     m.top.focusable = true
     m.top.observeField("focusedChild", "onFocus")
+    ' The id of the song drawn, "" while none is.
+    m.shown = ""
     m.global.music.observeFieldScoped("now", "onNow")
     draw()
 end sub
@@ -10,11 +12,15 @@ sub onNow()
     draw()
 end sub
 
-' Empty while nothing plays.
+' Empty while nothing plays; drawn again only for another song.
 sub draw()
+    song = m.global.music.now.song
+    shown = ""
+    if song <> invalid then shown = song.id
+    if shown = m.shown then return
+    m.shown = shown
     uiClear(m.top)
     m.ring = invalid
-    song = m.global.music.now.song
     if song = invalid then return
     g = m.top.CreateChild("Group")
     shape = uiShape(g, 14, 0, 0, 0, 64, uiColor("raised"))
