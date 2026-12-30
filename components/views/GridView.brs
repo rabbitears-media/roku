@@ -360,10 +360,12 @@ sub onPlaylists(event as object)
 end sub
 
 ' The view's further batches load while it shows. Choosing the view drew
-' its grid, so fill keeps the m.grid the batches watch.
+' its grid, so fill keeps the m.grid the batches watch; a reply for a view
+' no longer showing is kept for when it is chosen again.
 sub listed(view as string, r as object)
     if r.ok then m.totals[view] = r.total
-    if r.ok and m.view = view then batchStart(m.grid, r.rest)
+    if m.view <> view then return
+    if r.ok then batchStart(m.grid, r.rest)
     fill()
 end sub
 

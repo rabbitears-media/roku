@@ -67,3 +67,31 @@ end function
     ],
   );
 });
+
+test("a listing that answers after the viewer moved on keeps its rows and draws nothing", () => {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  // The Library view shows; a Playlists reply asked before lands.
+  writeFileSync(
+    join(root, "build/tests/grid-late-stub.brs"),
+    `function late(view as string) as object
+    m.view = view
+    m.totals = {}
+    m.playlists = []
+    m.batch = invalid
+    onPlaylists({ getData: stubReply })
+    return { totals: m.totals, rows: m.playlists.Count(), batching: m.batch <> invalid }
+end function
+
+function stubReply() as object
+    return { ok: true, data: [{ id: "p1", name: "Mine" }], total: 1, rest: invalid }
+end function
+`,
+  );
+  const v = brsValues({ library: 'late("library")', stations: 'late("stations")' }, [
+    "components/common/ui.brs",
+    "components/common/batch.brs",
+    "components/views/GridView.brs",
+    "build/tests/grid-late-stub.brs",
+  ]);
+  for (const k of ["library", "stations"]) assert.deepEqual(v[k], { totals: { playlists: 1 }, rows: 1, batching: false }, k);
+});
