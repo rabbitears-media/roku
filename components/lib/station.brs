@@ -100,19 +100,26 @@ function stationNext(kind as string, d as object, nowSeconds as integer) as obje
     return { mode: mode, askIn: askIn, lines: stationLines(kind, shown, nowSeconds) }
 end function
 
-' Seconds until a failed tune-in, r, is asked again: soon when the server
-' failed or could not be reached; -1 for a refusal, which stands.
-function stationRetryIn(r as object) as integer
-    if r.status <= 0 or r.status >= 500 then return 5
-    return -1
+' Seconds until a failed tune-in, r, is asked again after retries in a row:
+' 5 when the server failed or could not be reached, twice as long each
+' retry up to a minute; -1 for a refusal, which stands.
+function stationRetryIn(r as object, retries = 0 as integer) as integer
+    if r.status > 0 and r.status < 500 then return -1
+    wait = 5
+    for i = 1 to retries
+        wait = wait * 2
+        if wait >= 60 then return 60
+    end for
+    return wait
 end function
 
 ' What a player does with a tune-in result, r, at nowSeconds: its
 ' stationNext plan, or mode retry, shown with askIn when the failure is
-' asked again, or failed, which stands; lines word either failure.
-function stationTuneStep(kind as string, r as object, nowSeconds as integer) as object
+' asked again after retries in a row, or failed, which stands; lines word
+' either failure.
+function stationTuneStep(kind as string, r as object, nowSeconds as integer, retries = 0 as integer) as object
     if r.ok then return stationNext(kind, r.data, nowSeconds)
-    retryIn = stationRetryIn(r)
+    retryIn = stationRetryIn(r, retries)
     if retryIn > 0 then return { mode: "retry", askIn: retryIn, lines: [r.message] }
     return { mode: "failed", askIn: -1, lines: [r.message] }
 end function

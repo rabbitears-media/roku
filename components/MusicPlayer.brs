@@ -29,6 +29,8 @@ sub init()
     m.more = invalid
     m.loadingMore = false
     m.tuning = false
+    ' Failed tune-ins asked again in a row.
+    m.retries = 0
     m.onAir = invalid
     m.audio = m.top.CreateChild("Audio")
     m.audio.setHttpAgent(homeStreamAgent())
@@ -404,6 +406,7 @@ sub tuneIn(station as object)
     m.ends.control = "stop"
     m.audio.control = "stop"
     m.station = station
+    m.retries = 0
     m.onAir = { song: invalid, lines: [], upNext: [] }
     publish()
     askStation()
@@ -424,7 +427,12 @@ sub onStation(event as object)
         if r.ok and r.data.stream <> invalid then netCall("endPlayback", { sessionId: r.data.stream.sessionId }, {}, invalid, "onReported")
         return
     end if
-    plan = stationTuneStep(enumLibraries().music, r, CreateObject("roDateTime").AsSeconds())
+    plan = stationTuneStep(enumLibraries().music, r, CreateObject("roDateTime").AsSeconds(), m.retries)
+    if plan.mode = "retry"
+        m.retries = m.retries + 1
+    else
+        m.retries = 0
+    end if
     if plan.mode = "failed"
         stopStation()
         alert(r.message)

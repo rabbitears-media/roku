@@ -108,6 +108,17 @@ sub testATuneInTheServerCouldNotAnswerIsAskedAgainSoon()
     assertEqual(stationRetryIn(apiResult(403, "{""code"": ""forbidden"", ""message"": ""no""}")), -1, "refused")
 end sub
 
+sub testEachRetryInARowWaitsTwiceAsLongUpToAMinute()
+    r = apiResult(-28, "")
+    waits = []
+    for retries = 0 to 5
+        waits.Push(stationRetryIn(r, retries))
+    end for
+    assertEqual(waits, [5, 10, 20, 40, 60, 60])
+    assertEqual(stationRetryIn(apiResult(404, "{""code"": ""not_found"", ""message"": ""no""}"), 3), -1, "a refusal stands")
+    assertEqual(stationTuneStep("movies", r, 0, 2).askIn, 20, "the step waits as long")
+end sub
+
 sub testATuneInStepPlaysWaitsRetriesOrFails()
     now = stationSeconds("2026-11-13T20:52:00Z")
     onAir = { status: "between_programs", next: stationMovie("Salt and Ember", "2026-11-13T21:00:00Z", "2026-11-13T22:40:00Z") }
