@@ -190,18 +190,26 @@ function formatVideo(file as dynamic) as string
     if file = invalid then return ""
     for each t in file.tracks
         if t.kind = "video"
-            res = formatResolution(t.width, t.height)
-            if t.hdrFormat <> invalid then res = res + " " + formatHdr(t.hdrFormat)
+            res = ""
+            if t.height <> invalid
+                width = t.width
+                if width = invalid then width = 0
+                res = formatResolution(width, t.height)
+            end if
+            if t.hdrFormat <> invalid then res = (res + " " + formatHdr(t.hdrFormat)).Trim()
             parts = [res, formatCodec(t.codec)]
             if file.bitrate <> invalid then parts.Push(formatMbps(file.bitrate))
-            return parts.Join(" · ")
+            return formatParts(parts)
         end if
     end for
     return ""
 end function
 
+' HDR for a format this build does not name.
 function formatHdr(format as string) as string
-    return { hdr10: "HDR10", hdr10plus: "HDR10+", dolby_vision: "Dolby Vision", hlg: "HLG" }[format]
+    name = { hdr10: "HDR10", hdr10plus: "HDR10+", dolby_vision: "Dolby Vision", hlg: "HLG" }[format]
+    if name = invalid then return "HDR"
+    return name
 end function
 
 ' A caption's facts in order, the empty ones left out: 2024 · 2h 46m.

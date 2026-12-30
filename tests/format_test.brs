@@ -128,6 +128,14 @@ sub testVideoLine()
     assertEqual(formatVideo(invalid), "")
 end sub
 
+sub testVideoLineReadsAnUnknownHdrFormatAndAnUnsizedTrack()
+    file = { tracks: [{ kind: "video", codec: "hevc", width: 3840, height: 2160, hdrFormat: "hdr_vivid" }] }
+    assertEqual(formatVideo(file), "4K HDR · HEVC", "an HDR format this build does not name")
+    assertEqual(formatFormatLine(file)[1], { icon: "lucide-sun.png", text: "HDR" })
+    assertEqual(formatVideo({ tracks: [{ kind: "video", codec: "h264" }] }), "H.264", "no width or height")
+    assertEqual(formatVideo({ tracks: [{ kind: "video", codec: "h264", hdrFormat: "hlg" }] }), "HLG · H.264")
+end sub
+
 sub testCountsGroupThousands()
     assertEqual(formatCount(1210), "1,210")
     assertEqual(formatCount(14), "14")
