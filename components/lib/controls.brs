@@ -332,6 +332,26 @@ function controlsEntryBody(t as object) as object
     return body
 end function
 
+' The body that adds ids, a playlist's items, one entry each, as
+' addPlaylistEntries takes them; a title of several editions goes in as its
+' default.
+' shortcut: one batch holds at most 2000 entries; split it once a playlist
+' that long is added.
+function controlsEntriesBody(ids as object) as object
+    entries = []
+    for each id in ids
+        entries.Push({ itemId: id })
+    end for
+    return { entries: entries }
+end function
+
+' The library kind of the lists target t adds to: a playlist's own, else
+' its item kind's.
+function controlsAddKind(t as object) as dynamic
+    if t.kind = enumKinds().playlist then return t.item.kind
+    return libraryKindOf(t.kind)
+end function
+
 ' A channel's videos in one random order, each as the video itself, which
 ' the player plays as a video by its channelId. random(n) answers 0 to n - 1.
 function controlsVideoShuffle(videos as object, random as function) as object

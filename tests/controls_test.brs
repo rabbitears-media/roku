@@ -286,6 +286,16 @@ sub testAnEntryNamesItsItemOrCollectionAndEditionWhenThereAreSeveral()
     assertEqual(controlsEntryBody({ kind: "movie", item: { id: uid(4), editions: [two[0]] } }), { itemId: uid(4) }, "one edition is the server's own")
 end sub
 
+sub testAPlaylistAddsToListsOfItsOwnKindAnItemOfItsLibrarys()
+    assertEqual(controlsAddKind({ kind: "playlist", item: { kind: "tv" } }), "tv")
+    assertEqual(controlsAddKind({ kind: "song", item: { kind: "song" } }), "music")
+    assertEqual(controlsAddKind({ kind: "collection", item: {} }), "movies")
+end sub
+
+sub testAPlaylistsItemsGoInOneEntryEach()
+    assertEqual(controlsEntriesBody([uid(1), uid(2)]), { entries: [{ itemId: uid(1) }, { itemId: uid(2) }] })
+end sub
+
 function firstOf(n as integer) as integer
     return 0
 end function

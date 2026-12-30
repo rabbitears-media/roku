@@ -97,3 +97,14 @@ function playOrderFrom(rows as object, entryId as dynamic) as object
     if index = invalid then index = 0
     return { playables: playables, index: index }
 end function
+
+' What adding a playlist to another adds: a music playlist's songs, else
+' the items of its play order, rows.
+function playlistAddIds(entries as object, rows as object, music as boolean) as object
+    if not music then return controlsRowItemIds(rows)
+    ids = []
+    for each e in entries
+        if e.song <> invalid then ids.Push(e.song.id)
+    end for
+    return ids
+end function

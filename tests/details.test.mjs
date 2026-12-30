@@ -384,3 +384,9 @@ test("a menu that loaded opens only while focus is still in its view", () => {
   assert.match(body(menu, "itemMenuShow"), /^sub itemMenuShow\(\)\n(?:\s+'[^\n]*\n)*\s+if not m\.top\.isInFocusChain\(\)\n\s+m\.menuTarget = invalid\n\s+return\n\s+end if/);
   assert.match(body(read("components/common/adding.brs"), "onAddLists"), /^sub onAddLists\(event as object\)\n(?:\s+'[^\n]*\n)*\s+if not m\.top\.isInFocusChain\(\)\n\s+m\.addTarget = invalid\n\s+return\n\s+end if/);
 });
+
+test("an adult's playlist More adds its items to a playlist or a station, as tvOS does", () => {
+  const more = body(read("components/views/PlaylistView.brs"), "moreTarget");
+  assert.match(more, /t\.addIds = playlistAddIds\(m\.entries, m\.rows, m\.music\)\n\s+t\.addable = itemMenuAdds\(\) and t\.addIds\.Count\(\) > 0/);
+  assert.match(body(read("components/common/adding.brs"), "addEntry"), /if m\.addTarget\.addIds <> invalid\n\s+netCall\("addPlaylistEntries", params, \{\}, controlsEntriesBody\(m\.addTarget\.addIds\), "onAdded"\)/);
+});

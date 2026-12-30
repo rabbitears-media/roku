@@ -164,3 +164,10 @@ sub testAnEntryOpensThePageOfWhatItIs()
     assertEqual(playlistEntryRoute({ kind: "song", song: { id: uid(8) } }), invalid, "a song plays")
     assertEqual(playlistEntryRoute({ kind: "podcast", id: uid(9) }), invalid, "an unknown kind")
 end sub
+
+sub testAPlaylistAddsItsSongsOrItsPlayOrder()
+    entries = [{ song: { id: uid(1) } }, { album: { id: uid(2) } }, { song: { id: uid(3) } }]
+    assertEqual(playlistAddIds(entries, [], true), [uid(1), uid(3)], "a music playlist's songs")
+    rows = [{ item: { id: uid(4) } }, { video: { id: uid(5) } }]
+    assertEqual(playlistAddIds([{ item: { id: uid(9) } }], rows, false), [uid(4), uid(5)], "another's play order")
+end sub

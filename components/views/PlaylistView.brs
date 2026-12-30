@@ -265,11 +265,14 @@ function onKeyEvent(key as string, press as boolean) as boolean
 end function
 
 ' More's menu for the playlist: its progress, Watch together on the title it
-' plays now, and the audience of nothing, as playlists have no For.
+' plays now, the audience of nothing, as playlists have no For, and for an
+' adult Add to playlist and Add to station, which add its items.
 function moreTarget() as object
     list = m.top.params.list
     c = container()
     t = { item: list, kind: enumKinds().playlist, container: c, progress: controlsProgressOpen(m.progress), together: not m.music, togetherItem: m.placeItem }
+    t.addIds = playlistAddIds(m.entries, m.rows, m.music)
+    t.addable = itemMenuAdds() and t.addIds.Count() > 0
     return t
 end function
 

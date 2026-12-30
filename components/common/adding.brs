@@ -1,11 +1,11 @@
 ' Add to playlist and Add to station: the lists the profile may add to, as a
 ' menu over the view, and the entry added. t is the target of the menu that
-' opened it.
+' opened it; a playlist's carries addIds, the items it adds.
 
 sub addOpen(t as object, what as string)
     m.addTarget = t
     m.addWhat = what
-    kind = libraryKindOf(t.kind)
+    kind = controlsAddKind(t)
     if what = "playlist"
         netLoad("list", { op: "listPlaylists", params: { profileId: m.global.profileId }, query: { kind: kind } }, "onAddLists")
     else
@@ -24,7 +24,7 @@ sub onAddLists(event as object)
         menuNotice("Couldn't load", r.message)
         return
     end if
-    m.addChoices = controlsAddChoices(m.addWhat, libraryKindOf(m.addTarget.kind), r.data)
+    m.addChoices = controlsAddChoices(m.addWhat, controlsAddKind(m.addTarget), r.data)
     options = []
     for each c in m.addChoices
         options.Push({ label: c.name, checked: false, disabled: false })
@@ -68,7 +68,7 @@ sub onAddName(event as object)
     name = d.text.Trim()
     if event.getData() <> 0 or name = "" then return
     m.addName = name
-    netCall("createPlaylist", { profileId: m.global.profileId }, {}, { name: name, kind: libraryKindOf(m.addTarget.kind) }, "onAddCreated")
+    netCall("createPlaylist", { profileId: m.global.profileId }, {}, { name: name, kind: controlsAddKind(m.addTarget) }, "onAddCreated")
 end sub
 
 sub onAddCreated(event as object)
@@ -81,9 +81,15 @@ sub onAddCreated(event as object)
     addEntry(r.data.id, m.addName)
 end sub
 
+' A playlist's items, addIds, go in one entry each.
 sub addEntry(playlistId as string, name as string)
     m.addNamed = name
-    netCall("addPlaylistEntry", { profileId: m.global.profileId, playlistId: playlistId }, {}, controlsEntryBody(m.addTarget), "onAdded")
+    params = { profileId: m.global.profileId, playlistId: playlistId }
+    if m.addTarget.addIds <> invalid
+        netCall("addPlaylistEntries", params, {}, controlsEntriesBody(m.addTarget.addIds), "onAdded")
+    else
+        netCall("addPlaylistEntry", params, {}, controlsEntryBody(m.addTarget), "onAdded")
+    end if
 end sub
 
 sub onAdded(event as object)
