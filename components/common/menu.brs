@@ -109,11 +109,11 @@ end sub
 ' music.
 function itemMenuPlay(t as dynamic) as boolean
     if t = invalid then return false
-    ' A channel's menu has no Play, but its page does: read its videos as
-    ' the page does and play what that Play plays.
+    ' A channel's menu has no Play, but its page does: read the one video
+    ' that Play plays and play it.
     if t.kind = enumKinds().channel
         m.menuAlone = t.alone = true
-        netLoad("channel", { channelId: t.item.id, profileId: m.global.profileId }, "onItemMenuChannel")
+        netLoad("channelPlay", { channelId: t.item.id }, "onItemMenuChannel")
         return true
     end if
     for each row in controlsMenu(t)

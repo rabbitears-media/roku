@@ -127,7 +127,7 @@ end sub
   assert.deepEqual(Object.keys(v.playVideo.navigate).sort(), ["alone", "item", "to"]);
   assert.equal(v.playVideo.navigate.item.id, "v2");
   assert.equal(v.playChannel.taken, true, "a channel's page Play, never the music's toggle");
-  assert.deepEqual(v.playChannel.loaded, { name: "channel", args: { channelId: "ch2", profileId: "p1" }, callback: "onItemMenuChannel" });
+  assert.deepEqual(v.playChannel.loaded, { name: "channelPlay", args: { channelId: "ch2" }, callback: "onItemMenuChannel" });
 });
 
 test("a show, season or channel played from Search plays one episode or video and stops", () => {

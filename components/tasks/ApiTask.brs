@@ -81,6 +81,8 @@ function answer(r as object) as object
         result = loadAlbum(a)
     else if r.load = "channel"
         result = loadChannel(a)
+    else if r.load = "channelPlay"
+        result = loadChannelPlay(a)
     else if r.load = "video"
         result = loadVideo(a)
     else if r.load = "song"
@@ -746,6 +748,17 @@ function loadChannel(a as object) as object
     d.videos = videos.data
     d.rest = apiNextBatch("listYouTubeVideos", {}, q, videos.nextOffset)
     return done(d)
+end function
+
+' What a channel's Play plays, as loadChannel would answer it with no more
+' than that: resume, else videos, its newest alone, none for no videos.
+function loadChannelPlay(a as object) as object
+    going = send("listYouTubeVideos", {}, { channelId: a.channelId, inProgress: true, sort: "newest", limit: 1 })
+    if not going.ok then return going
+    if going.data.items.Count() > 0 then return done({ resume: going.data.items[0], videos: [] })
+    newest = send("listYouTubeVideos", {}, { channelId: a.channelId, sort: "newest", limit: 1 })
+    if not newest.ok then return newest
+    return done({ resume: invalid, videos: newest.data.items })
 end function
 
 ' Video details: the video, its file and this device's verdict, its

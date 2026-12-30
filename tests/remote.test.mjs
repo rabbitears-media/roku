@@ -258,7 +258,7 @@ end sub
   assert.deepEqual(v.artist.args, { op: "listMusicSongs", params: {}, query: { artistId: "a1", sort: "album" }, offset: 0 }, "in the order the artist's Play plays them");
   assert.equal(v.musicPlaylist.taken, true, "a music playlist's menu plays it from the top");
   assert.deepEqual(v.musicPlaylist.args, { profileId: "p1", playlistId: "p1" });
-  assert.deepEqual(v.channel, { taken: true, navigate: null, music: null, loaded: "channel", args: { channelId: "c1", profileId: "p1" } }, "its page's Play, though its menu has none");
+  assert.deepEqual(v.channel, { taken: true, navigate: null, music: null, loaded: "channelPlay", args: { channelId: "c1" } }, "its page's Play, though its menu has none");
   assert.deepEqual(v.channelVideos, { to: "player", item: { id: "v1" } }, "the video its page's Play plays");
   assert.equal(v.channelEmpty, null, "a channel with no videos has no Play");
   assert.deepEqual(v.none, { taken: false, navigate: null, music: null, loaded: null, args: null });
@@ -587,10 +587,14 @@ test("a channel's Play, on its page or its tile, resumes its video in progress, 
     join(root, "build/tests/remote-channel-stub.brs"),
     `${body(tasks, "loadChannel")}
 
+${body(tasks, "loadChannelPlay")}
+
+' going is the channel's videos in progress; v9 is its newest.
 function send(op as string, params = {} as object, query = {} as object, body = invalid as dynamic) as object
     GetGlobalAA().calls.Push({ op: op, params: params, query: query })
     if op = "getYouTubeChannel" then return { ok: true, data: { id: "c1" } }
-    return { ok: true, data: { items: GetGlobalAA().going } }
+    if query.inProgress = true then return { ok: true, data: { items: GetGlobalAA().going } }
+    return { ok: true, data: { items: [{ id: "v9" }] } }
 end function
 
 function sendAll(op as string, params as object, query as object, max = 0 as integer, offset = 0 as dynamic) as object
@@ -612,6 +616,14 @@ function channelLoad(going as object) as object
     return { resume: r.data.resume, calls: GetGlobalAA().calls }
 end function
 
+' Where a channel tile's Play goes, from what the slim load reads.
+function channelPlayLoad(going as object) as object
+    GetGlobalAA().calls = []
+    GetGlobalAA().going = going
+    r = loadChannelPlay({ channelId: "c1" })
+    return { route: controlsChannelPlay(r.data.resume, r.data.videos), calls: GetGlobalAA().calls }
+end function
+
 function channelPage(resume as dynamic, videos as object) as object
     m.global = { me: { profiles: [{ id: "p1", kid: false }] }, profileId: "p1", music: {} }
     m.top = {}
@@ -631,6 +643,8 @@ end function
     {
       loaded: `channelLoad([${v5}])`,
       none: "channelLoad([])",
+      tileResume: `channelPlayLoad([${v5}])`,
+      tileNewest: "channelPlayLoad([])",
       pageResume: `channelPage(${v5}, [${v1}, ${v5}])`,
       pageNewest: `channelPage(invalid, [${v1}, ${v5}])`,
       pageEmpty: "channelPage(invalid, [])",
@@ -641,6 +655,11 @@ end function
   assert.deepEqual(asked, { op: "listYouTubeVideos", params: {}, query: { channelId: "c1", inProgress: true, sort: "newest", limit: 1 } }, "the newest video in progress");
   assert.deepEqual(v.loaded.resume, { id: "v5", positionMs: 4000 });
   assert.equal(v.none.resume, null, "a channel with none in progress resumes nothing");
+  assert.deepEqual(v.tileResume.route, { to: "player", item: { id: "v5", positionMs: 4000 } }, "a tile resumes what its page resumes");
+  assert.deepEqual(v.tileResume.calls, [asked], "from its one video in progress");
+  assert.deepEqual(v.tileNewest.route, { to: "player", item: { id: "v9" } }, "else plays the newest, as its page does");
+  assert.deepEqual(v.tileNewest.calls[1], { op: "listYouTubeVideos", params: {}, query: { channelId: "c1", sort: "newest", limit: 1 } }, "the one newest video, not the channel's every video");
+  assert.equal(v.tileNewest.calls.length, 2);
   assert.deepEqual(v.pageResume, { to: "player", item: { id: "v5", positionMs: 4000 } }, "the page resumes the video in progress");
   assert.deepEqual(v.pageNewest, { to: "player", item: { id: "v1" } }, "else its newest");
   assert.equal(v.pageEmpty, null);
