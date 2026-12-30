@@ -178,7 +178,7 @@ sub netCall(op as string, params as object, query as object, body as dynamic, ca
 end sub
 `,
   );
-  const episodes = '{ seasons: [{ id: "s1" }], episodes: { s1: [{ id: "e1", seasonNumber: 1 }, { id: "e2", seasonNumber: 1 }] }, states: {} }';
+  const episodes = '{ episode: { id: "e1", seasonNumber: 1 } }';
   const channel = '{ channel: { id: "c1" }, videos: [{ id: "v1" }], resume: invalid }';
   const v = brsValues(
     {

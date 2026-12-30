@@ -43,6 +43,8 @@ function answer(r as object) as object
         result = loadDetails(a)
     else if r.load = "play"
         result = loadPlay(a)
+    else if r.load = "nextEpisode"
+        result = loadNextEpisode(a)
     else if r.load = "update"
         result = loadUpdate(a)
     else if r.load = "markAll"
@@ -393,13 +395,7 @@ function loadDetails(a as object) as object
             if credits.ok then d.credits = credits.data
             seasons = sendAll("listItems", {}, { parentId: item.id })
             if not seasons.ok then return seasons
-            ' Specials, season 0, list last.
-            d.seasons = []
-            specials = []
-            for each s in seasons.data
-                if s.seasonNumber = 0 then specials.Push(s) else d.seasons.Push(s)
-            end for
-            d.seasons.Append(specials)
+            d.seasons = librarySpecialsLast(seasons.data)
         end if
         d.episodes = {}
         all = []
@@ -422,6 +418,29 @@ function loadDetails(a as object) as object
         if n >= 0 then d.next = all[n]
     end if
     return done(d)
+end function
+
+' { episode }, the one a show's or season's Play plays, as loadDetails reads
+' it from the episodes and their states; invalid for none. a.show is whether
+' a.itemId is a show, else a season.
+function loadNextEpisode(a as object) as object
+    seasons = [{ id: a.itemId }]
+    if a.show
+        r = sendAll("listItems", {}, { parentId: a.itemId })
+        if not r.ok then return r
+        seasons = librarySpecialsLast(r.data)
+    end if
+    all = []
+    for each s in seasons
+        eps = sendAll("listItems", {}, { parentId: s.id })
+        if not eps.ok then return eps
+        all.Append(eps.data)
+    end for
+    states = statesById(a.profileId, a.itemId)
+    if not states.ok then return states
+    n = libraryNextEpisode(all, states.data)
+    if n < 0 then return done({ episode: invalid })
+    return done({ episode: all[n] })
 end function
 
 ' Starts the session with a fresh snapshot, and gathers what the player

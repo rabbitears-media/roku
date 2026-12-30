@@ -146,7 +146,7 @@ function menuAct(id as string, t as object) as boolean
         netLoad("rest", { op: "listMusicSongs", params: {}, query: { artistId: itemId, sort: "released" }, offset: 0 }, "onItemMenuSongs")
     else if id = "play" and t.episodes = true
         m.menuAlone = t.alone = true
-        netLoad("details", { itemId: itemId, profileId: profileId }, "onItemMenuEpisodes")
+        netLoad("nextEpisode", { itemId: itemId, profileId: profileId, show: t.kind = enumKinds().show }, "onItemMenuEpisodes")
     else if id = "play" and t.kind = enumKinds().playlist
         m.menuFrom = t.item.name
         m.menuPlaylistId = itemId
@@ -254,18 +254,11 @@ sub onItemMenuSongs(event as object)
     m.global.music.command = { op: "play", songs: r.data, index: 0, from: m.menuFrom, shuffle: false, playlistId: invalid, more: invalid }
 end sub
 
-' A show or season plays the episode its page's Play plays, from its
-' episodes and states as the page reads them.
+' A show or season plays the episode its page's Play plays.
 sub onItemMenuEpisodes(event as object)
     r = event.getData()
-    if not r.ok then return
-    all = []
-    for each s in r.data.seasons
-        all.Append(r.data.episodes[s.id.ToStr()])
-    end for
-    target = controlsPlayTarget(all, r.data.states)
-    if target = invalid then return
-    route = { to: "player", item: all[target.index] }
+    if not r.ok or r.data.episode = invalid then return
+    route = { to: "player", item: r.data.episode }
     if m.menuAlone = true then route.AddReplace("alone", true)
     m.top.navigate = route
 end sub
@@ -308,8 +301,8 @@ sub itemMenuHolderOf(t as object)
 end sub
 
 ' A movie, show, season or episode's target, from states keyed by item id
-' and progress keyed by show id. A show plays its next episode, and opens
-' its details when the server names none; a season always opens them.
+' and progress keyed by show id. A show plays the next episode its progress
+' names; without one, and for a season, Play reads the episode to play.
 function itemMenuTitle(item as object, states as object, progress as object, favorite = invalid as dynamic) as object
     toDetails = { to: "details", item: item }
     toPlayer = { to: "player", item: item }
@@ -343,8 +336,9 @@ function itemMenuTitle(item as object, states as object, progress as object, fav
     else if item.kind = enumKinds().season and item.showId <> invalid
         toShow = { id: item.showId, kind: enumKinds().show }
     end if
-    ' episodes: Play reads a show's or season's episodes, as its page does.
-    t = { item: item, kind: item.kind, top: true, unwatched: standing.unwatched, resuming: resuming, startOver: inProgress, dismiss: inProgress, together: true, togetherItem: togetherItem, addable: itemMenuAdds(), play: toPlayer, open: toDetails, favorite: favorite, show: toShow, season: toSeason, episodes: item.kind = enumKinds().show or item.kind = enumKinds().season }
+    ' episodes: Play reads the episode to play of a season, or of a show whose
+    ' progress names none, as its page reads it.
+    t = { item: item, kind: item.kind, top: true, unwatched: standing.unwatched, resuming: resuming, startOver: inProgress, dismiss: inProgress, together: true, togetherItem: togetherItem, addable: itemMenuAdds(), play: toPlayer, open: toDetails, favorite: favorite, show: toShow, season: toSeason, episodes: toPlayer.to = "details" }
     itemMenuHolderOf(t)
     return t
 end function

@@ -59,6 +59,15 @@ sub testNextSeasonSkipsSpecials()
     assertEqual(libraryNextSeason(seasons, 0).id, 31, "after the specials, never the specials")
 end sub
 
+sub testSpecialsListLastAmongSeasons()
+    seasons = [{ id: 30, seasonNumber: 0 }, { id: 31, seasonNumber: 1 }, { id: 32, seasonNumber: 2 }]
+    ids = []
+    for each s in librarySpecialsLast(seasons)
+        ids.Push(s.id)
+    end for
+    assertEqual(ids, [31, 32, 30], "the rest keep their order")
+end sub
+
 sub testAWatchedItemWithAPositionIsInProgress()
     assertTrue(libraryInProgress({ watched: true, positionMs: 5000 }), "played again partway")
     assertTrue(not libraryInProgress({ watched: true, positionMs: 0 }))

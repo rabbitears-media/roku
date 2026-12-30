@@ -263,7 +263,7 @@ end sub
   assert.deepEqual(v.started.navigate, { to: "player", item: { id: "m1", kind: "movie", title: "Film" } }, "Resume: the player picks up the title's place");
   assert.deepEqual(v.edition.navigate, { to: "player", item: { id: "m1", kind: "movie", title: "Film" }, editionId: "ed2" }, "in the edition its place belongs to, as its page preselects");
   assert.deepEqual(v.editionDone.navigate, { to: "player", item: { id: "m1", kind: "movie", title: "Film" } }, "from the start in the default edition");
-  assert.deepEqual(v.show.loaded, "details", "a show reads its episodes, as its page does");
+  assert.deepEqual(v.show.navigate, { to: "player", item: { id: "e2" } }, "a show plays the next episode its progress names");
   assert.equal(v.song.music.op, "play");
   assert.equal(v.song.music.songs[0].id, "s1");
   const albumSongs = { op: "listMusicSongs", params: {}, query: { albumId: "b1" }, offset: 0 };
@@ -688,11 +688,16 @@ end function
   assert.match(body(read("components/common/menu.brs"), "onItemMenuChannel"), /controlsChannelPlay\(r\.data\.resume, r\.data\.videos\)/, "a tile plays what the page plays");
 });
 
-test("Play on a show or season tile plays what its page's Play plays, read from its episodes", () => {
+test("Play on a show or season tile plays what its page's Play plays: the next episode the progress names, else read from its episodes", () => {
   mkdirSync(join(root, "build/tests"), { recursive: true });
+  const tasks = read("components/tasks/ApiTask.brs");
   writeFileSync(
     join(root, "build/tests/remote-show-stub.brs"),
-    `function showReady() as boolean
+    `${body(tasks, "loadNextEpisode")}
+
+${body(tasks, "statesById")}
+
+function showReady() as boolean
     m.global = { me: { profiles: [{ id: "p1", kid: false }] }, profileId: "p1", music: {} }
     return true
 end function
@@ -701,12 +706,12 @@ sub netLoad(name as string, args as object, callback as string)
     m.top.loaded = { name: name, args: args, callback: callback }
 end sub
 
-' Play on t, then the page's data as the details load answers it.
-function showPlay(t as object, states as object) as object
+' Play on t, then the episode the load answers.
+function showPlay(t as object, episode as dynamic) as object
     m.top = {}
     taken = itemMenuPlay(t)
     loaded = m.top.loaded
-    GetGlobalAA().answerData = { seasons: [{ id: "s1" }, { id: "s2" }], episodes: { s1: [{ id: "e1", seasonNumber: 1 }, { id: "e2", seasonNumber: 1 }], s2: [{ id: "e3", seasonNumber: 2 }] }, states: states }
+    GetGlobalAA().answerData = { episode: episode }
     if loaded <> invalid and loaded.callback = "onItemMenuEpisodes" then onItemMenuEpisodes({ getData: showAnswer })
     return { taken: taken, loaded: loaded, navigate: m.top.navigate }
 end function
@@ -714,28 +719,65 @@ end function
 function showAnswer() as object
     return { ok: true, data: GetGlobalAA().answerData }
 end function
+
+' Show sh1: specials s0 listed first, then s1 with e1 and e2, then s2 with e3.
+function sendAll(op as string, params as object, query as object, max = 0 as integer, offset = 0 as dynamic) as object
+    GetGlobalAA().calls.Push({ op: op, query: query })
+    if op = "listWatchStates" then return { ok: true, data: GetGlobalAA().states }
+    if query.parentId = "sh1" then return { ok: true, data: [{ id: "s0", seasonNumber: 0 }, { id: "s1", seasonNumber: 1 }, { id: "s2", seasonNumber: 2 }] }
+    return { ok: true, data: { s0: [{ id: "x1", seasonNumber: 0 }], s1: [{ id: "e1", seasonNumber: 1 }, { id: "e2", seasonNumber: 1 }], s2: [{ id: "e3", seasonNumber: 2 }] }[query.parentId] }
+end function
+
+function done(data as object) as object
+    return { ok: true, data: data }
+end function
+
+' The episode the load picks for itemId over the profile's states.
+function nextLoad(itemId as string, show as boolean, states as object) as object
+    GetGlobalAA().calls = []
+    GetGlobalAA().states = states
+    r = loadNextEpisode({ itemId: itemId, profileId: "p1", show: show })
+    return { episode: r.data.episode.id, calls: GetGlobalAA().calls }
+end function
 `,
   );
   const show = (progress) => `itemMenuTitle({ id: "sh1", kind: "show", title: "Show" }, {}, ${progress})`;
   const season = 'itemMenuTitle({ id: "s9", kind: "season", title: "Season 1", showId: "sh1" }, {}, {})';
-  const watched = (id) => `${id}: { watched: true, positionMs: 0, lastPlayedAt: "2026-12-01T00:00:00Z" }`;
+  const e1 = '{ id: "e1", seasonNumber: 1 }';
+  const watched = (id, day = "01") => `{ itemId: "${id}", watched: true, positionMs: 0, lastPlayedAt: "2026-12-${day}T00:00:00Z" }`;
   const v = brsValues(
     {
       ready: "showReady()",
-      fresh: `showPlay(${show("{}")}, {})`,
-      next: `showPlay(${show('{ sh1: { nextEpisodeId: "e9", inProgress: false, unwatched: 2, episodes: 3 } }')}, { ${watched("e1")} })`,
-      going: `showPlay(${show("{}")}, { ${watched("e1")}, e3: { watched: false, positionMs: 5000, lastPlayedAt: "2026-12-02T00:00:00Z" } })`,
-      season: `showPlay(${season}, { ${watched("e1")} })`,
+      fresh: `showPlay(${show("{}")}, ${e1})`,
+      next: `showPlay(${show('{ sh1: { nextEpisodeId: "e9", inProgress: false, unwatched: 2, episodes: 3 } }')}, invalid)`,
+      season: `showPlay(${season}, ${e1})`,
+      none: `showPlay(${show("{}")}, invalid)`,
+      first: "nextLoad(\"sh1\", true, [])",
+      after: `nextLoad("sh1", true, [${watched("e1")}])`,
+      going: `nextLoad("sh1", true, [${watched("e1")}, { itemId: "e3", watched: false, positionMs: 5000, lastPlayedAt: "2026-12-02T00:00:00Z" }])`,
+      all: `nextLoad("sh1", true, [${watched("e1")}, ${watched("e2", "02")}, ${watched("e3", "03")}])`,
+      inSeason: `nextLoad("s1", false, [${watched("e1")}])`,
     },
     ["components/common/ui.brs", "components/common/menu.brs", "build/tests/remote-show-stub.brs"],
   );
-  assert.deepEqual(v.fresh.loaded, { name: "details", args: { itemId: "sh1", profileId: "p1" }, callback: "onItemMenuEpisodes" }, "the page's own load");
-  assert.deepEqual(v.fresh.navigate, { to: "player", item: { id: "e1", seasonNumber: 1 } }, "nothing watched: its first episode, never its page");
-  assert.deepEqual(v.next.navigate, { to: "player", item: { id: "e2", seasonNumber: 1 } }, "the episode after the last watched, as the page reads it");
-  assert.deepEqual(v.going.navigate, { to: "player", item: { id: "e3", seasonNumber: 2 } }, "the episode in progress");
+  assert.deepEqual(v.next, { taken: true, loaded: null, navigate: { to: "player", item: { id: "e9" } } }, "the next episode its progress names, read from nothing");
+  assert.deepEqual(v.fresh.loaded, { name: "nextEpisode", args: { itemId: "sh1", profileId: "p1", show: true }, callback: "onItemMenuEpisodes" }, "a show the progress names none for reads it");
+  assert.deepEqual(v.fresh.navigate, { to: "player", item: { id: "e1", seasonNumber: 1 } }, "never its page");
   assert.equal(v.season.taken, true);
-  assert.deepEqual(v.season.loaded.args, { itemId: "s9", profileId: "p1" });
-  assert.deepEqual(v.season.navigate, { to: "player", item: { id: "e2", seasonNumber: 1 } }, "a season plays as its page does, never opening it");
+  assert.deepEqual(v.season.loaded.args, { itemId: "s9", profileId: "p1", show: false });
+  assert.deepEqual(v.season.navigate, { to: "player", item: { id: "e1", seasonNumber: 1 } }, "a season plays as its page does, never opening it");
+  assert.equal(v.none.navigate, null, "a show without episodes plays nothing");
+  assert.equal(v.first.episode, "e1", "nothing watched: its first episode, never a special");
+  assert.equal(v.after.episode, "e2", "the episode after the last watched, as the page reads it");
+  assert.equal(v.going.episode, "e3", "the episode in progress");
+  assert.equal(v.all.episode, "e1", "all watched: from its first again");
+  assert.deepEqual(
+    v.after.calls.map((c) => [c.op, c.query.parentId]),
+    [["listItems", "sh1"], ["listItems", "s1"], ["listItems", "s2"], ["listItems", "s0"], ["listWatchStates", "sh1"]],
+    "its episodes, specials last as its page lists them, and their states alone",
+  );
+  assert.equal(v.inSeason.episode, "e2");
+  assert.deepEqual(v.inSeason.calls.map((c) => [c.op, c.query.parentId]), [["listItems", "s1"], ["listWatchStates", "s1"]]);
 });
 
 test("Play on a track row plays as OK on it does: on through the list it is in", () => {

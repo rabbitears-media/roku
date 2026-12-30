@@ -99,6 +99,18 @@ function libraryNextSeason(seasons as object, seasonNumber as integer) as dynami
     return pick
 end function
 
+' A show's seasons in play order: as listed, with the specials, season 0,
+' last.
+function librarySpecialsLast(seasons as object) as object
+    out = []
+    specials = []
+    for each s in seasons
+        if s.seasonNumber = 0 then specials.Push(s) else out.Push(s)
+    end for
+    out.Append(specials)
+    return out
+end function
+
 ' Home as the server assembled it, for drawing: hero, the first of Continue
 ' watching, and rows in the server's order, each { title, tiles, entries,
 ' occasion } with tiles progress, next, station, title or video. A progress
