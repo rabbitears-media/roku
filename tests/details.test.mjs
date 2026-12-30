@@ -369,3 +369,9 @@ end function
   const v = brsValues({ twelve: "people(12)" }, ["components/common/ui.brs", "components/views/DetailsView.brs", "build/tests/people-stub.brs"]);
   assert.deepEqual(v.twelve, { count: 12, title: "Person 12", field: "Role 12", id: "a12" });
 });
+
+test("the page's bottom is measured once a draw, not on every arrow", () => {
+  const neighbors = read("components/common/neighbors.brs");
+  assert.doesNotMatch(body(neighbors, "lift"), /localBoundingRect/);
+  assert.match(body(neighbors, "liftPageBottom"), /if m\.liftPage = invalid or not m\.liftPage\.first\.isSameNode\(first\)\n\s+page = m\.top\.localBoundingRect\(\)/);
+});

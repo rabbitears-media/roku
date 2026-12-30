@@ -38,9 +38,19 @@ sub lift(id as dynamic)
     y = 0
     if id <> invalid and m.controls[id] <> invalid
         r = m.controls[id].boundingRect()
-        page = m.top.localBoundingRect()
         bottom = 1040 - m.top.getParent().translation[1]
-        if r.y + r.height > bottom then y = bottom - page.y - page.height
+        if r.y + r.height > bottom then y = bottom - liftPageBottom()
     end if
     m.top.translation = [0, y]
 end sub
+
+' The page's bottom, measured once a draw, which builds the page anew from
+' its first node; an arrow moves none.
+function liftPageBottom() as float
+    first = m.top.getChild(0)
+    if m.liftPage = invalid or not m.liftPage.first.isSameNode(first)
+        page = m.top.localBoundingRect()
+        m.liftPage = { first: first, bottom: page.y + page.height }
+    end if
+    return m.liftPage.bottom
+end function
