@@ -335,6 +335,7 @@ sub onSelect(id as string)
         m.offer = invalid
         choose(base, "")
     else if id = "again"
+        if m.search <> invalid and m.search.state = "run" then return
         m.search = CreateObject("roSGNode", "DiscoveryTask")
         m.search.observeFieldScoped("servers", "onSearch")
         m.search.control = "run"
@@ -426,9 +427,9 @@ sub link()
     m.top.navigate = { to: "LinkView", publicUrl: m.public }
 end sub
 
+' onServers redraws the chooser with what answered.
 sub onSearch(event as object)
     m.global.servers = event.getData()
-    chooser()
 end sub
 
 sub onUserData(event as object)

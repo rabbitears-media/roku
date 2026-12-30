@@ -67,3 +67,9 @@ test("a launch signed in to a server found here before asks the network nothing 
   assert.match(body(scene, "discover"), /if m\.discovery <> invalid then return\n\s+m\.discovery = CreateObject\("roSGNode", "DiscoveryTask"\)/);
   assert.equal(scene.match(/"DiscoveryTask"/g).length, 2, "discover and the rediscovery search");
 });
+
+test("Search again runs one search at a time and redraws through onServers alone", () => {
+  assert.match(view, /else if id = "again"\n\s+if m\.search <> invalid and m\.search\.state = "run" then return\n\s+m\.search = CreateObject\("roSGNode", "DiscoveryTask"\)/);
+  assert.doesNotMatch(body(view, "onSearch"), /chooser\(/);
+  assert.match(body(view, "onServers"), /chooser\(true\)/);
+});
