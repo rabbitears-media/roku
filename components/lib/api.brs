@@ -196,11 +196,8 @@ end function
 ' or reaches the server joins its address through here.
 function apiJoin(base as string, path as string) as string
     if Left(path, 1) <> "/" or Mid(path, 2, 1) = "/" then return ""
-    if Instr(1, path, "@") > 0 or Instr(1, path, "\") > 0 then return ""
-    for i = 1 to Len(path)
-        c = Asc(Mid(path, i, 1))
-        if c < 32 or c = 127 then return ""
-    end for
+    if m.apiJoinRefused = invalid then m.apiJoinRefused = CreateObject("roRegex", "[\x00-\x1F\x7F@\\]", "")
+    if m.apiJoinRefused.IsMatch(path) then return ""
     return base + path
 end function
 

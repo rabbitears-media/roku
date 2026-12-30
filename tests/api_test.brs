@@ -365,9 +365,16 @@ sub testJoinRefusesAnyPathThatCouldNameAnotherHost()
         "newline": "/api/v2/a.jpg" + Chr(10) + "Host: evil.com",
         "tab": "/api/v2/" + Chr(9) + "a.jpg",
         "delete": "/api/v2/a" + Chr(127) + ".jpg",
+        "start of heading": "/api/v2/a" + Chr(1) + ".jpg",
+        "unit separator": "/api/v2/a" + Chr(31) + ".jpg",
+        "carriage return": "/api/v2/a.jpg" + Chr(13),
+        "user info and backslash late": "/api/v2/a.jpg?u=x@y\z",
     }
     for each name in cases
         assertEqual(apiJoin(base, cases[name]), "", name)
+    end for
+    for each path in ["/api/v2/a b.jpg", "/api/v2/~a.jpg", "/api/v2/" + Chr(233) + ".jpg", "/api/v2/a" + Chr(128) + ".jpg"]
+        assertEqual(apiJoin(base, path), base + path, "kept: " + path)
     end for
 end sub
 
