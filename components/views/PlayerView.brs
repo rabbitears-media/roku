@@ -25,6 +25,9 @@ sub init()
     ' Whether the viewer picked a subtitle in this player, which then wins
     ' over the Roku's captions mode.
     m.picked = false
+    ' The subtitle track and captions mode last written to the Video node.
+    m.trackSet = ""
+    m.modeSet = ""
     m.stalls = 0
     m.played = false
     m.hold = false
@@ -394,20 +397,28 @@ sub load(stream as object, hold = false as boolean)
     ' A new stream's first buffering is not a stall.
     m.played = false
     m.video.content = c
+    m.trackSet = ""
     m.video.control = "play"
     captions()
     drawOverlay()
 end sub
 
 ' The chosen sidecar, or the forced one the server always sends; the
-' captions mode changes only on a pick.
+' captions mode changes only on a pick. Each is written only when it
+' changes, as a write may reload the track.
 sub captions()
     c = playerCaptions(m.subtitle, m.picked, m.stream.sidecars)
     if c.url <> invalid
         url = apiJoin(homeMediaBase(m.global.server, m.global.trust), c.url)
-        if url <> "" then m.video.subtitleTrack = url
+        if url <> "" and url <> m.trackSet
+            m.video.subtitleTrack = url
+            m.trackSet = url
+        end if
     end if
-    if c.mode <> invalid then m.video.globalCaptionMode = c.mode
+    if c.mode <> invalid and c.mode <> m.modeSet
+        m.video.globalCaptionMode = c.mode
+        m.modeSet = c.mode
+    end if
 end sub
 
 ' Without a pick the subtitle follows the profile's subtitle language, else

@@ -37,7 +37,7 @@ test("the player reads the file's facts, and starts subtitles by the profile's l
 test("subtitles follow the Roku's captions mode until the viewer picks one", () => {
   const captions = body("captions");
   assert.ok(captions.includes("playerCaptions(m.subtitle, m.picked, m.stream.sidecars)"));
-  assert.ok(captions.includes("if c.mode <> invalid then m.video.globalCaptionMode = c.mode"));
+  assert.match(captions, /if c\.mode <> invalid and c\.mode <> m\.modeSet\s+m\.video\.globalCaptionMode = c\.mode\s+m\.modeSet = c\.mode/);
   assert.ok(body("onStarted").includes("if not m.picked then followCaptionMode()"));
   assert.ok(body("onChanged").includes("if changed.captionMode <> invalid and not m.picked then followCaptionMode()"));
   assert.match(body("onChosen"), /m\.subtitle = o\.key\s+m\.picked = true/);
@@ -126,4 +126,11 @@ test("close stops every timer the player and its sync start", () => {
   assert.ok(scripts.includes("uiTimer("));
   assert.doesNotMatch(scripts, /"Timer"\)/);
   assert.match(read("../components/common/ui.brs"), /^function uiTimer\([^)]*\) as object\s+t = m\.top\.CreateChild\("Timer"\)/m);
+});
+
+// Every telemetry reply runs captions(); a same-value write may reload the
+// track. A new content node holds no track until one is written.
+test("the subtitle track is written only when it changes", () => {
+  assert.match(body("captions"), /if url <> "" and url <> m\.trackSet\s+m\.video\.subtitleTrack = url\s+m\.trackSet = url/);
+  assert.match(body("load"), /m\.video\.content = c\s+m\.trackSet = ""[\s\S]*captions\(\)/);
 });
