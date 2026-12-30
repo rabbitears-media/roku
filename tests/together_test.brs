@@ -305,6 +305,17 @@ sub testAHoldThatRanOutIsAskedAgainAtOnce()
     assertTrue(not togetherAsksAgain(false, true, false, 25000), "a failure waits")
 end sub
 
+sub testFailedPollsBackOffToThirtySeconds()
+    waits = []
+    wait = 0
+    for i = 1 to 7
+        wait = togetherRetryMs(wait, false)
+        waits.Push(wait)
+    end for
+    assertEqual(waits, [1000, 2000, 4000, 8000, 16000, 30000, 30000], "each failure in a row doubles the wait")
+    assertEqual(togetherRetryMs(16000, true), 0, "an answer polls at the next tick")
+end sub
+
 sub testAChangeAheadOfAnyLengthWaitsForItsInstant()
     w = together("joined", [helga(), joan()], true, 30000)
     w.effectiveAtMs = 1300

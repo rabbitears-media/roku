@@ -472,3 +472,13 @@ function togetherAsksAgain(answered as boolean, changed as boolean, quick as boo
     if not answered then return false
     return changed or (not quick and tripMs >= 1000)
 end function
+
+' How long after the last request the next poll waits, from the wait before:
+' none after an answer, so the next tick polls; a second after a failure,
+' doubled for each failure in a row up to 30 seconds, as live events back off.
+function togetherRetryMs(waitMs as integer, answered as boolean) as integer
+    if answered then return 0
+    if waitMs < 1000 then return 1000
+    if waitMs >= 15000 then return 30000
+    return waitMs * 2
+end function

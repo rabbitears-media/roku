@@ -141,3 +141,8 @@ test("a details view leaves its Watch Together when the router drops it or pushe
   assert.match(navigate, /if n\.to = "details" and [^\n]*then leaveBehind\(m\.stack\.Peek\(\)\)/);
   assert.doesNotMatch(navigate, /n\.to = "player"[^\n]*leaveBehind/);
 });
+
+test("a failed sync poll waits as the lib backs off before the next", () => {
+  assert.ok(calls(body(player, "onSync"), "m.tgRetryMs = togetherRetryMs(m.tgRetryMs, r.ok)"));
+  assert.ok(calls(body(player, "onSyncTick"), "if m.syncWait and not m.syncBusy and m.tgSent.TotalMilliseconds() >= m.tgRetryMs then syncPoll()"));
+});

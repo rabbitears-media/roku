@@ -23,6 +23,7 @@ sub syncStart(w as object)
     m.tgTries = 0
     m.tgLanding = false
     m.syncWait = false
+    m.tgRetryMs = 0
     m.tgDue = uiTimer(1, false, "onSyncDue")
     m.sync = uiTimer(1, true, "onSyncTick")
     m.sync.control = "start"
@@ -33,12 +34,12 @@ sub syncStart(w as object)
     if w.hold <> invalid then syncReport() else syncPoll()
 end sub
 
-' Once a second: a poll that answered with no change, or failed, goes
-' again, and a playing player that drifted seeks back, left 3 seconds to
-' buffer after each seek.
+' Once a second: a poll that answered with no change goes again, one that
+' failed once its wait has passed, and a playing player that drifted seeks
+' back, left 3 seconds to buffer after each seek.
 sub onSyncTick()
     if m.tg = invalid then return
-    if m.syncWait and not m.syncBusy then syncPoll()
+    if m.syncWait and not m.syncBusy and m.tgSent.TotalMilliseconds() >= m.tgRetryMs then syncPoll()
     if m.video.state = "playing" and m.tgSettle.TotalMilliseconds() > 3000 then syncFollow()
 end sub
 
@@ -85,6 +86,7 @@ sub onSync(event as object)
         end if
     end if
     version = m.tg.version
+    m.tgRetryMs = togetherRetryMs(m.tgRetryMs, r.ok)
     if r.ok
         syncTake(r.data)
     else if r.status = 404
