@@ -73,11 +73,12 @@ sub draw()
         row.Push(id)
         x = x + 280
     end for
-    owner = m.global.me.account.name
-    for each p in m.global.me.profiles
-        if m.global.me.household <> invalid and p.id = m.global.me.household.adultId then owner = p.name
+    me = m.global.me
+    owner = me.account.name
+    for each p in me.profiles
+        if me.household <> invalid and p.id = me.household.adultId then owner = p.name
     end for
-    line = uiLabel(m.top, "This TV is in " + householdLabel(m.global.me.household, owner) + ".", 26, false, "dim", 0, 0)
+    line = uiLabel(m.top, "This TV is in " + householdLabel(me.household, owner) + ".", 26, false, "dim", 0, 0)
     if m.error <> invalid
         e = uiLabel(m.top, m.error, 28, false, "accent", 0, 730)
         e.width = uiScreenWidth()
@@ -103,11 +104,11 @@ sub pad()
     heading = uiLabel(dialog, "Enter " + possessive(p.name) + " PIN", 40, true, "text", 0, 196)
     heading.width = 560
     heading.horizAlign = "center"
+    m.dots = []
     for i = 0 to 3
-        color = "0xFFFFFF33"
-        if i < Len(m.pin) then color = uiColor("accent")
-        uiImage(dialog, "disc.png", 160 + i * 52, 272, 24, 24, color)
+        m.dots.Push(uiImage(dialog, "disc.png", 160 + i * 52, 272, 24, 24))
     end for
+    markDots()
     keys = [["1", "2", "3"], ["4", "5", "6"], ["7", "8", "9"], ["delete", "0", "done"]]
     for r = 0 to 3
         for c = 0 to 2
@@ -135,6 +136,13 @@ sub pad()
     l.horizAlign = "center"
     m.layout = keys
     if m.controls[m.current] = invalid then m.current = "5"
+end sub
+
+' A digit or Delete changes only the dots.
+sub markDots()
+    for i = 0 to 3
+        m.dots[i].blendColor = uiPick(i < Len(m.pin), uiColor("accent"), "0xFFFFFF33")
+    end for
 end sub
 
 sub unlock(p as object, pin as string)
@@ -195,7 +203,7 @@ sub onSelect(id as string)
             ' The fourth digit submits, as OK does.
             if Len(m.pin) = 4 then unlock(m.pinFor, m.pin)
         end if
-        draw()
+        markDots()
     else
         for each p in ready()
             if "p" + p.id.ToStr() = id
