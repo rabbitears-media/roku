@@ -150,3 +150,10 @@ test("shuffle, repeat and stop are icon-only on Now playing", () => {
 test("Home darkens the top of its hero art under the tab bar", () => {
   assert.match(read("components/views/HomeView.brs"), /(\w+) = uiImage\([^,]+, "fade\.png"[^\n]*\n[\s\S]*?\1\.rotation = 3\.14/);
 });
+
+// A channel runs to thousands of videos; its pages are never read for two.
+test("a video's neighbors are the server's, read in one request on every load", () => {
+  const load = body(read("components/tasks/ApiTask.brs"), "loadVideo");
+  assert.match(load, /related = send\("getYouTubeVideoRelated", \{ videoId: a\.videoId \}\)\n\s+if related\.ok then d\.related = related\.data/);
+  assert.doesNotMatch(load, /sendAll\(/);
+});

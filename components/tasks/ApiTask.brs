@@ -758,10 +758,8 @@ function loadVideo(a as object) as object
     if channel.ok then d.channel = channel.data
     verdict = send("checkPlayability", { itemId: a.videoId }, {}, checkedSnapshot({ auto: true }))
     if verdict.ok then d.playability = verdict.data
-    ' shortcut: reads the whole channel to find two videos; when large channels
-    ' open slowly, the server needs a related operation for videos.
-    siblings = sendAll("listYouTubeVideos", {}, { channelId: r.data.channelId, sort: "oldest" })
-    if siblings.ok then d.related = libraryVideoNeighbors(siblings.data, a.videoId)
+    related = send("getYouTubeVideoRelated", { videoId: a.videoId })
+    if related.ok then d.related = related.data
     more = send("listYouTubeVideos", {}, { channelId: r.data.channelId, sort: "newest", limit: 5 })
     if more.ok
         for each v in more.data.items

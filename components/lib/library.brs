@@ -832,7 +832,7 @@ function libraryRelated(related as dynamic) as object
     return related.collections
 end function
 
-' The neighbors of an ItemRelated, or of libraryVideoNeighbors, next first,
+' The neighbors of an ItemRelated or a YouTubeVideoRelated, next first,
 ' as the cards a details page draws; navigate replaces the page, so Back
 ' skips it. A YouTube video is the item without a kind.
 function libraryNeighbors(related as dynamic, today as string) as object
@@ -861,27 +861,6 @@ function libraryNeighbors(related as dynamic, today as string) as object
                 end if
             end if
             out.Push(n)
-        end if
-    end for
-    return out
-end function
-
-' The { previous, next } of videoId in videos, its channel oldest first as
-' getUpNext plays it; a video whose file is missing is no one's neighbor.
-function libraryVideoNeighbors(videos as object, videoId as string) as object
-    out = {}
-    before = invalid
-    found = false
-    for each v in videos
-        if v.id = videoId
-            found = true
-            if before <> invalid then out.previous = before
-        else if v.unavailable = invalid or not v.unavailable
-            if found
-                out["next"] = v
-                exit for
-            end if
-            before = v
         end if
     end for
     return out

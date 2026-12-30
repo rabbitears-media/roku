@@ -611,28 +611,6 @@ sub testNoNeighborsWithoutThem()
     assertEqual(libraryNeighbors(apiResult(200, "{""collections"":[]}").data, "2026-12-11"), [], "neither")
 end sub
 
-' A channel's videos as listYouTubeVideos sorts them oldest first.
-function channelVideos() as object
-    return [{ id: "a" }, { id: "b" }, { id: "gone", unavailable: true }, { id: "c" }, { id: "d", unavailable: false }]
-end function
-
-function neighborIds(videoId as string) as object
-    n = libraryVideoNeighbors(channelVideos(), videoId)
-    ids = ["", ""]
-    if n.previous <> invalid then ids[0] = n.previous.id
-    if n["next"] <> invalid then ids[1] = n["next"].id
-    return ids
-end function
-
-sub testAVideosNeighborsAreTheOlderAndNewerOfItsChannel()
-    assertEqual(neighborIds("b"), ["a", "c"], "next is newer, past a missing file")
-    assertEqual(neighborIds("c"), ["b", "d"])
-    assertEqual(neighborIds("a"), ["", "b"], "the oldest")
-    assertEqual(neighborIds("d"), ["c", ""], "the newest")
-    assertEqual(neighborIds("gone"), ["b", "c"], "a missing file still has neighbors")
-    assertEqual(neighborIds("elsewhere"), ["", ""], "not in the list")
-end sub
-
 sub testAnEntrysDetailsAreItsOwnTitlesNeverItsShows()
     episode = { item: { id: 40, kind: "episode" }, state: invalid, show: { id: 4, kind: "show" }, video: false }
     assertEqual(libraryDetailsRoute(episode), { to: "details", item: episode.item })

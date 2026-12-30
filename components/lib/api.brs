@@ -82,6 +82,7 @@ function apiOperations() as object
         getYouTubeChannel: ["GET", "/youtube/channels/{channelId}"]
         listYouTubeVideos: ["GET", "/youtube/videos"]
         getYouTubeVideo: ["GET", "/youtube/videos/{videoId}"]
+        getYouTubeVideoRelated: ["GET", "/youtube/videos/{videoId}/related"]
         putYouTubeChannelWatchState: ["PUT", "/profiles/{profileId}/youtube/channels/{channelId}/watch-state"]
         openWatchTogether: ["POST", "/watch-together"]
         listWatchTogethers: ["GET", "/watch-together"]
