@@ -15,9 +15,15 @@ function cacheFixture() as object
     return cacheFresh()
 end function
 
-' The context one ApiTask run starts with, the profile now active.
+' The context one ApiTask run starts with, the profile now active, with the
+' folder's files listed, as the interpreter stops at reading a missing one.
 function cacheFresh(expired = 0 as integer) as object
-    return cacheContext("tmp:/", cacheFakeSlot, cacheFakeFetch, expired)
+    ctx = cacheContext("tmp:/", cacheFakeSlot, cacheFakeFetch, expired)
+    ctx.files = {}
+    for each f in ListDir("tmp:/")
+        ctx.files[f] = true
+    end for
+    return ctx
 end function
 
 function cacheFakeSlot() as string
@@ -224,6 +230,38 @@ sub testClearingKeepsNothingAndLeavesOtherFiles()
     assertEqual(ListDir("tmp:/").Count(), 1)
     cacheServes("/api/v2/items", "", -28, "")
     assertEqual(cacheList(cacheFresh()), -28, "nothing kept")
+end sub
+
+' A Roku reads a missing file as empty, so a run lists nothing.
+sub testARunReadsAKeptAnswerWithoutListingTheFolder()
+    ctx = cacheFixture()
+    cacheList(ctx)
+    cacheServes("/api/v2/items", "", -28, "")
+    assertEqual(cacheList(cacheContext("tmp:/", cacheFakeSlot, cacheFakeFetch, 0)), [20])
+end sub
+
+sub testPastItsBudgetWhatWasKeptGoes()
+    ctx = cacheFixture()
+    cacheList(ctx)
+    first = ReadAsciiFile("tmp:/r-written").ToInt()
+    assertTrue(first > 0, "what is written is counted")
+    genres = { method: "GET", path: "/api/v2/genres" }
+    cacheServes(genres.path, "{""items"": []}")
+    cacheGet(cacheFresh(), "listGenres", genres)
+    assertTrue(ReadAsciiFile("tmp:/r-written").ToInt() > first, "and adds up")
+
+    WriteAsciiFile("tmp:/r-written", (cacheBudget() - 10).ToStr())
+    states = { method: "GET", path: "/api/v2/profiles/1/watch-state" }
+    cacheServes(states.path, cacheMovies(5))
+    cacheGet(cacheFresh(), "listWatchStates", states)
+    for each path in [genres.path, states.path, "/api/v2/items"]
+        cacheServes(path, "", -28, "")
+    end for
+    ctx = cacheFresh()
+    assertEqual(cacheList(ctx), -28, "what was kept before is gone")
+    assertEqual(cacheGet(ctx, "listGenres", genres).code, -28)
+    assertEqual(cacheGet(ctx, "listWatchStates", states).code, 200, "the answer that passed the budget is kept")
+    assertTrue(ReadAsciiFile("tmp:/r-written").ToInt() < 200, "and counted alone")
 end sub
 
 sub testKeysThatShareAFileNameAreNotTakenForEachOther()

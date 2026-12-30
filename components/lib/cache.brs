@@ -102,19 +102,9 @@ function cacheName(key as string) as string
     return "r-" + Int(a).ToStr() + "-" + Int(b).ToStr()
 end function
 
-' A kept answer as { at, fresh, text }, or invalid. Only files the folder
-' listed are read, as reading a missing one stops the test interpreter.
-' The system may evict a file meanwhile, which then reads as empty.
+' A kept answer as { at, fresh, text }, or invalid.
 function cacheRead(ctx as object, key as string) as dynamic
-    if ctx.files = invalid
-        ctx.files = {}
-        for each f in ListDir(ctx.dir)
-            ctx.files[f] = true
-        end for
-    end if
-    name = cacheName(key)
-    if not ctx.files.DoesExist(name) then return invalid
-    s = ReadAsciiFile(ctx.dir + name)
+    s = cacheText(ctx, cacheName(key))
     nl = Instr(1, s, Chr(10))
     if nl = 0 then return invalid
     head = Left(s, nl - 1).Split(" ")
@@ -122,17 +112,46 @@ function cacheRead(ctx as object, key as string) as dynamic
     return { at: head[0].ToInt(), fresh: head[1] = "1", text: Mid(s, nl + 1) }
 end function
 
+' The folder's file name, "" for none. A Roku reads a missing file, as one
+' the system evicted, as empty; the test interpreter stops at one, so a
+' context it lists files for reads only those.
+function cacheText(ctx as object, name as string) as string
+    if ctx.files <> invalid and not ctx.files.DoesExist(name) then return ""
+    return ReadAsciiFile(ctx.dir + name)
+end function
+
 ' Keeps text for key while the profile asking is still active, so an
 ' answer arriving after a switch or a sign-out is dropped; true when kept.
+' The bytes written since everything kept was last dropped are counted in
+' r-written; one that takes them past cacheBudget() drops everything kept
+' first. Runs that write at once may miss each other's count.
 function cacheWrite(ctx as object, key as string, at as integer, fresh as boolean, text as string) as boolean
     slot = ctx.slot
     if slot() <> ctx.at then return false
     name = cacheName(key)
     flag = "0"
     if fresh then flag = "1"
-    if not WriteAsciiFile(ctx.dir + name, at.ToStr() + " " + flag + " " + key + Chr(10) + text) then return false
-    if ctx.files <> invalid then ctx.files[name] = true
+    entry = at.ToStr() + " " + flag + " " + key + Chr(10) + text
+    tally = "r-written"
+    written = cacheText(ctx, tally).ToInt() + Len(entry)
+    if written > cacheBudget()
+        cacheClear(ctx.dir)
+        if ctx.files <> invalid then ctx.files.Clear()
+        written = Len(entry)
+    end if
+    if not WriteAsciiFile(ctx.dir + name, entry) then return false
+    WriteAsciiFile(ctx.dir + tally, written.ToStr())
+    if ctx.files <> invalid
+        ctx.files[name] = true
+        ctx.files[tally] = true
+    end if
     return true
+end function
+
+' shortcut: a fixed 8 MB of cachefs:, which is RAM; measure on the smallest
+' Roku before raising it.
+function cacheBudget() as integer
+    return 8 * 1024 * 1024
 end function
 
 ' True when the profile asking is still active, so its views read again.
