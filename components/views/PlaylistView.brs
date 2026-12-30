@@ -10,7 +10,7 @@ sub init()
     m.controls = {}
     m.rings = {}
     m.layout = []
-    m.global.observeFieldScoped("stateVersion", "onStateVersion")
+    m.global.observeFieldScoped("stateVersion", "onVersion")
     m.global.observeFieldScoped("watch", "onWatch")
     m.global.observeFieldScoped("shownVersion", "onUncovered")
     m.top.observeField("visible", "onUncovered")
@@ -264,13 +264,9 @@ function moreTarget() as object
     return t
 end function
 
-' The place and the rows follow the profile's state, as after playback; a
-' view the router dropped stops listening.
-sub onStateVersion()
-    if uiDropped(m.global, "stateVersion") then return
-    if m.list <> invalid
-        netLoad("container", { kind: enumKinds().playlist, id: m.top.params.list.id, profileId: m.global.profileId, music: m.music }, "onContainer")
-    end if
+' The place and the rows follow the profile's state, as after playback.
+sub onOwed(_owed as object)
+    if m.list <> invalid then onWatchRead()
 end sub
 
 ' A smart playlist's rules read watch state across every title, so it
@@ -282,7 +278,7 @@ sub onWatch(event as object)
     if list.smart = true
         watchedList(true)
     else if liveTouches(event.getData(), liveIds([m.rows, list]))
-        onWatchRead()
+        owe("watch")
     end if
 end sub
 
@@ -291,5 +287,7 @@ sub onWatchRead()
 end sub
 
 sub onUncovered()
-    if not uiDropped(m.global, "shownVersion") then watchedShown()
+    if uiDropped(m.global, "shownVersion") then return
+    owedShown()
+    watchedShown()
 end sub

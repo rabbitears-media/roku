@@ -29,6 +29,7 @@
     <script type="text/brightscript" uri="pkg:/components/common/adding.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/live.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/watching.brs" />
+    <script type="text/brightscript" uri="pkg:/components/common/owed.brs" />
     <interface>
         <field id="params" type="assocarray" onChange="onParams" />
         <field id="navigate" type="assocarray" alwaysNotify="true" />

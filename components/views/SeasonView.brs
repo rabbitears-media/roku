@@ -2,8 +2,9 @@
 ' progress, else the next one to watch.
 sub init()
     m.top.observeField("focusedChild", "uiRestore")
-    m.global.observeFieldScoped("stateVersion", "reload")
+    m.global.observeFieldScoped("stateVersion", "onVersion")
     m.global.observeFieldScoped("watch", "onWatch")
+    m.top.observeField("visible", "owedShown")
 end sub
 
 ' The router drops the view: an observer left on m.global would keep it alive.

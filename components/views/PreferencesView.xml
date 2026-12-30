@@ -15,6 +15,7 @@
     <script type="text/brightscript" uri="pkg:/components/lib/segments.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/profile.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/ui.brs" />
+    <script type="text/brightscript" uri="pkg:/components/common/owed.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/net.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/session.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/controls.brs" />

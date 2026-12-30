@@ -49,11 +49,10 @@ sub onParams()
     m.bar = m.top.CreateChild("Group")
     m.bar.translation = [0, 172]
     drawBar()
-    m.global.observeFieldScoped("stationVersion", "onListingVersion")
-    m.global.observeFieldScoped("playlistVersion", "onListingVersion")
+    m.global.observeFieldScoped("stationVersion", "onVersion")
+    m.global.observeFieldScoped("playlistVersion", "onVersion")
     loadShared()
-    ' Unwatched dots follow playback, and Favorites a star toggled.
-    m.global.observeFieldScoped("stateVersion", "onStateVersion")
+    m.global.observeFieldScoped("stateVersion", "onVersion")
     m.global.observeFieldScoped("watch", "onWatch")
     m.global.observeFieldScoped("shownVersion", "onUncovered")
     m.top.observeField("visible", "onUncovered")
@@ -72,24 +71,22 @@ function close() as dynamic
 end function
 
 ' The stations or playlists showing load again as the server says they
-' changed, keeping their place.
-sub onListingVersion(event as object)
-    if uiDropped(m.global, event.getField()) then return
-    if event.getField() = "playlistVersion" then loadShared()
-    if m.grid <> invalid and event.getField() = { stations: "stationVersion", playlists: "playlistVersion" }[m.view]
+' changed, keeping their place; unwatched dots follow playback, and
+' Favorites a star toggled.
+sub onOwed(owed as object)
+    if owed.playlistVersion = true then loadShared()
+    listing = { stations: "stationVersion", playlists: "playlistVersion" }[m.view]
+    if m.grid <> invalid and listing <> invalid and owed[listing] = true
         m.keep = m.grid.itemFocused
         load()
-    end if
-end sub
-
-sub onStateVersion()
-    if uiDropped(m.global, "stateVersion") then return
-    if not m.music or m.on.DoesExist("favorites")
+    else if owed.stateVersion = true and (not m.music or m.on.DoesExist("favorites"))
         load()
     end if
 end sub
 
+' A load serves the list as a read for the watch changes before it.
 sub load()
+    watchedNow()
     batchStop()
     args = { kind: m.top.params.kind, chip: m.view, sort: m.sorts[m.view], reversed: barReversed(), profileId: m.global.profileId, genres: m.genres.Count() = 0, on: m.on }
     if m.pick <> invalid then args.filterId = m.pick.id
@@ -311,5 +308,7 @@ sub onWatchRead()
 end sub
 
 sub onUncovered()
-    if not uiDropped(m.global, "shownVersion") then watchedShown()
+    if uiDropped(m.global, "shownVersion") then return
+    owedShown()
+    watchedShown()
 end sub

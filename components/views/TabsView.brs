@@ -1,8 +1,9 @@
 sub init()
     readProfile()
     m.tabs = libraryTabs(sectionsRead())
-    m.global.observeFieldScoped("libraryVersion", "onLibraryVersion")
-    m.global.observeFieldScoped("hideVersion", "onHideChanged")
+    m.global.observeFieldScoped("libraryVersion", "onVersion")
+    m.global.observeFieldScoped("hideVersion", "onVersion")
+    m.top.observeField("visible", "owedShown")
     m.views = {}
     m.chipUp = false
     m.tab = 0
@@ -34,11 +35,6 @@ end function
 sub drop(v as object)
     v.callFunc("close")
     m.page.removeChild(v)
-end sub
-
-' A view the router dropped stops listening.
-sub onLibraryVersion()
-    if not uiDropped(m.global, "libraryVersion") then loadLibraries()
 end sub
 
 sub loadLibraries()
@@ -234,15 +230,18 @@ sub onProfileChosen(event as object)
     end if
 end sub
 
-' Every tab loads again, as when Preferences saved Hide kids' content.
-sub onHideChanged()
-    if uiDropped(m.global, "hideVersion") then return
-    for each name in m.views
-        drop(m.views[name])
-    end for
-    m.views = {}
-    show(m.tab)
-    if m.menu <> invalid then openProfile()
+' Every tab loads again as Hide kids' content changes, here or elsewhere,
+' and the tabs follow the libraries as a scan changes them.
+sub onOwed(owed as object)
+    if owed.hideVersion = true
+        for each name in m.views
+            drop(m.views[name])
+        end for
+        m.views = {}
+        show(m.tab)
+        if m.menu <> invalid then openProfile()
+    end if
+    if owed.libraryVersion = true then loadLibraries()
 end sub
 
 sub closeMenu()

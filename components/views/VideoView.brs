@@ -2,8 +2,9 @@
 ' neighbors and more from its channel are loaded.
 sub init()
     m.top.observeField("focusedChild", "uiRestore")
-    m.global.observeFieldScoped("stateVersion", "onStateVersion")
+    m.global.observeFieldScoped("stateVersion", "onVersion")
     m.global.observeFieldScoped("watch", "onWatch")
+    m.top.observeField("visible", "owedShown")
     m.d = invalid
     m.controls = {}
     m.rings = {}
@@ -18,9 +19,8 @@ function close() as dynamic
     return invalid
 end function
 
-' A popped view stops reloading.
-sub onStateVersion()
-    if not uiDropped(m.global, "stateVersion") then load()
+sub onOwed(_owed as object)
+    load()
 end sub
 
 ' Leaves this TV's Watch together when the router drops or covers the view.
@@ -178,5 +178,5 @@ end function
 ' Only a change to the video or one shown beside it reloads it.
 sub onWatch(event as object)
     if uiDropped(m.global, "watch") or m.d = invalid then return
-    if liveTouches(event.getData(), liveIds([m.d.video, m.d.related, m.d.more])) then load()
+    if liveTouches(event.getData(), liveIds([m.d.video, m.d.related, m.d.more])) then owe("watch")
 end sub

@@ -6,8 +6,9 @@ sub init()
     m.controls = {}
     m.rings = {}
     m.layout = []
-    m.global.observeFieldScoped("stateVersion", "onStateVersion")
+    m.global.observeFieldScoped("stateVersion", "onVersion")
     m.global.observeFieldScoped("watch", "onWatch")
+    m.top.observeField("visible", "owedShown")
 end sub
 
 ' The router drops the view: an observer left on m.global would keep it alive.
@@ -97,13 +98,9 @@ sub onTitle(event as object)
     m.top.navigate = { to: "details", item: m.titles[event.getData()] }
 end sub
 
-' Resume bars follow the profile's state, as after playback; a view the
-' router dropped stops listening.
-sub onStateVersion()
-    if uiDropped(m.global, "stateVersion") then return
-    if m.controls.titles <> invalid
-        netLoad("decor", { profileId: m.global.profileId }, "onDecor")
-    end if
+' Resume bars follow the profile's state, as after playback.
+sub onOwed(_owed as object)
+    if m.controls.titles <> invalid then netLoad("decor", { profileId: m.global.profileId }, "onDecor")
 end sub
 
 ' The rows drawn again with the states read, keeping the one in focus.
@@ -123,5 +120,5 @@ end sub
 ' Only a change to a title of the occasion reads the states again.
 sub onWatch(event as object)
     if uiDropped(m.global, "watch") or m.controls.titles = invalid then return
-    if liveTouches(event.getData(), liveIds([m.titles])) then netLoad("decor", { profileId: m.global.profileId }, "onDecor")
+    if liveTouches(event.getData(), liveIds([m.titles])) then owe("watch")
 end sub

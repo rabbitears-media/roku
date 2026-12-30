@@ -22,21 +22,21 @@ function close() as dynamic
     return invalid
 end function
 
-' A view the router dropped stops listening.
-sub onVersion(event as object)
-    if not uiDropped(m.global, event.getField()) then load()
-end sub
-
 ' A change to a title Home shows reads it at once; one to any other title may
 ' start or end a watch row, so it reads under the once-a-minute rule.
 sub onWatch(event as object)
     if uiDropped(m.global, "watch") then return
     if m.model <> invalid and liveTouches(event.getData(), liveIds([m.model.hero, m.model.rows]))
-        watchedNow()
-        load()
+        owe("watch")
     else
         watchedList(true)
     end if
+end sub
+
+' Home reads whole once for whatever it owes.
+sub onOwed(_owed as object)
+    watchedNow()
+    load()
 end sub
 
 sub onWatchRead()
@@ -44,7 +44,9 @@ sub onWatchRead()
 end sub
 
 sub onUncovered()
-    if not uiDropped(m.global, "shownVersion") then watchedShown()
+    if uiDropped(m.global, "shownVersion") then return
+    owedShown()
+    watchedShown()
 end sub
 
 sub load()

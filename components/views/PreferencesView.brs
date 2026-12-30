@@ -7,7 +7,8 @@
 ' toggles it; a choice saves and its list stays open.
 sub init()
     m.top.observeField("focusedChild", "onFocus")
-    m.global.observeFieldScoped("hideVersion", "onHideVersion")
+    m.global.observeFieldScoped("hideVersion", "onVersion")
+    m.top.observeField("visible", "owedShown")
     m.errors = {}
     m.languages = invalid
     m.level = 0
@@ -54,8 +55,8 @@ sub focusColumn()
 end sub
 
 ' Hide kids' content saved here or on another device shows at once.
-sub onHideVersion()
-    if not uiDropped(m.global, "hideVersion") then draw()
+sub onOwed(_owed as object)
+    draw()
 end sub
 
 sub draw()

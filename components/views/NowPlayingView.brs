@@ -11,7 +11,8 @@ sub init()
     m.music = m.global.music
     m.music.observeFieldScoped("now", "onNow")
     m.music.observeFieldScoped("position", "onPosition")
-    m.global.observeFieldScoped("stateVersion", "onStateVersion")
+    m.global.observeFieldScoped("stateVersion", "onVersion")
+    m.top.observeField("visible", "owedShown")
     m.controls = {}
     m.rings = {}
     m.layout = [["previous", "next", "shuffle", "repeat", "favorite", "stop"], ["seek"]]
@@ -59,7 +60,11 @@ function gone() as boolean
 end function
 
 ' A star toggled anywhere, here too, has the song's asked again.
-sub onStateVersion()
+sub onOwed(_owed as object)
+    loadFavorite()
+end sub
+
+sub loadFavorite()
     if gone() or m.favoriteOf = "" then return
     netLoad("favorite", { profileId: m.global.profileId, itemId: m.favoriteOf }, "onFavoriteState")
 end sub
@@ -70,7 +75,7 @@ sub askFavorite(song as object)
     if song.id = m.favoriteOf then return
     m.favoriteOf = song.id
     m.favorite = false
-    onStateVersion()
+    loadFavorite()
 end sub
 
 sub onFavoriteState(event as object)

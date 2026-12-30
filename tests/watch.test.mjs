@@ -114,3 +114,72 @@ end sub
   const home = readFileSync(join(root, "components/views/HomeView.brs"), "utf8");
   assert.match(home, /uiClear\(m\.top\)\n(?:.*\n)*?\s+watchedRedrawn\(\)/, "Home's redraw puts back the wait it cleared");
 });
+
+// owed.brs: the counters a view reads again for, and the watch changes it
+// shows, reach it only through owe, which holds them while it is hidden or
+// covered.
+const counters = ["stateVersion", "stationVersion", "playlistVersion", "libraryVersion", "hideVersion"];
+
+test("a view reads again for a counter or a watch change only through what it owes", () => {
+  const owing = views.filter((v) => v.source.includes("owe(") || counters.some((c) => v.source.includes(`observeFieldScoped("${c}"`)));
+  assert.ok(owing.length > 10, "the views that owe reads");
+  for (const v of owing) {
+    for (const m of v.source.matchAll(/m\.global\.observeFieldScoped\("(\w+)", "(\w+)"\)/g)) {
+      if (counters.includes(m[1])) assert.equal(m[2], "onVersion", `${v.name} ${m[1]}`);
+    }
+    assert.ok(v.uris.includes("pkg:/components/common/owed.brs"), v.name);
+    assert.match(v.source, /^sub onOwed\(/m, v.name);
+    assert.match(v.source, /observeField(?:Scoped)?\("(?:visible|shownVersion)", "owedShown"\)|^ {4}owedShown\(\)$/m, `${v.name} reads what it owes once shown`);
+    const onWatch = v.source.match(/^sub onWatch\([\s\S]*?^end sub$/m);
+    if (onWatch) assert.doesNotMatch(onWatch[0], /netLoad\(|netCall\(|\bload\(\)|onWatchRead\(\)/, `${v.name}: onWatch reads only through owe or watchedList`);
+  }
+  assert.ok(owing.some((v) => v.name === "TabsView.xml"), "the tabs owe the libraries and Hide kids' content");
+});
+
+test("a shown view reads once for every counter a batch raises, a hidden one once it is shown", () => {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  // A view's m whose timer starts but never fires; showing it pays.
+  writeFileSync(
+    join(root, "build/tests/owed-stub.brs"),
+    `function owing(shown as boolean) as object
+    m.shown = shown
+    m.owed = invalid
+    m.owedTimer = invalid
+    m.paid = []
+    m.top = { appendChild: function(n as object) as boolean
+            n.parent = m
+            return true
+        end function }
+    owe("stateVersion")
+    owe("libraryVersion")
+    owe("stateVersion")
+    paidAtOnce = m.paid.Count()
+    started = m.owedTimer <> invalid and m.owedTimer.control = "start"
+    m.shown = true
+    owedShown()
+    owedShown()
+    return { paidAtOnce: paidAtOnce, started: started, paid: m.paid }
+end function
+
+function uiTimer(seconds as float, again as boolean, handler as string) as object
+    t = { control: "", parent: invalid, handler: handler, getParent: function() as dynamic
+            return m.parent
+        end function }
+    m.top.appendChild(t)
+    return t
+end function
+
+function uiShown() as boolean
+    return m.shown
+end function
+
+sub onOwed(owed as object)
+    m.paid.Push(owed)
+end sub
+`,
+  );
+  const v = brsValues({ shown: "owing(true)", hidden: "owing(false)" }, ["components/common/owed.brs", "build/tests/owed-stub.brs"]);
+  const once = [{ stateVersion: true, libraryVersion: true }];
+  assert.deepEqual(v.shown, { paidAtOnce: 0, started: true, paid: once }, "read after the batch, by the timer, once");
+  assert.deepEqual(v.hidden, { paidAtOnce: 0, started: false, paid: once }, "nothing while hidden, then once");
+});

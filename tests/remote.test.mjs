@@ -357,7 +357,7 @@ test("a top-level section is built on its first visit and kept for the session",
   const tabs = read("components/views/TabsView.brs");
   assert.match(body(tabs, "show"), /v = m\.views\[key\]\n\s+if v = invalid\n\s+route = libraryTabView\(key\)\n\s+v = CreateObject\("roSGNode", route\.view\)[^]*?m\.views\[key\] = v\n\s+end if\n\s+v\.visible = true/);
   // Only a library list change, Hide kids' content and Preferences' Home rows rebuild one.
-  assert.equal(tabs.match(/drop\(/g).length, 4, "close, drop itself, onHideChanged and preferencesClosed");
+  assert.equal(tabs.match(/drop\(/g).length, 4, "close, drop itself, onOwed and preferencesClosed");
   // The player covers the tabs and Back uncovers them: push only hides the view under it.
   const scene = read("components/MainScene.brs");
   const push = body(scene, "push");

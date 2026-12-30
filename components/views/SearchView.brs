@@ -9,8 +9,9 @@ sub init()
     m.keyboard.observeFieldScoped("text", "onText")
     sectionsInit(680, 1240, "Search")
     netLoad("decor", { profileId: m.global.profileId }, "onStates")
-    m.global.observeFieldScoped("stateVersion", "onStateVersion")
+    m.global.observeFieldScoped("stateVersion", "onVersion")
     m.global.observeFieldScoped("watch", "onWatch")
+    m.global.observeFieldScoped("shownVersion", "onUncovered")
     m.wait = uiTimer(0.3, false, "onWait")
     m.controls.keyboard = m.keyboard
     m.controls.results = m.results
@@ -22,13 +23,17 @@ end sub
 function close() as dynamic
     m.global.unobserveFieldScoped("stateVersion")
     m.global.unobserveFieldScoped("watch")
+    m.global.unobserveFieldScoped("shownVersion")
     return invalid
 end function
 
-' Results already shown follow the profile's state; a view the router
-' dropped stops listening.
-sub onStateVersion()
-    if not uiDropped(m.global, "stateVersion") then netLoad("decor", { profileId: m.global.profileId }, "onStates")
+' Results already shown follow the profile's state.
+sub onOwed(_owed as object)
+    netLoad("decor", { profileId: m.global.profileId }, "onStates")
+end sub
+
+sub onUncovered()
+    if not uiDropped(m.global, "shownVersion") then owedShown()
 end sub
 
 ' Results showing are drawn again with the states read, the same tile in focus.
@@ -71,6 +76,7 @@ end sub
 ' again starts at the keyboard; coming back from a result does not hide it.
 sub onVisible()
     if not m.top.visible then m.current = "keyboard"
+    owedShown()
 end sub
 
 sub onFocus()
@@ -89,5 +95,5 @@ end function
 ' Only a change to a title among the results reads the states again.
 sub onWatch(event as object)
     if uiDropped(m.global, "watch") then return
-    if liveTouches(event.getData(), liveIds([m.sections])) then netLoad("decor", { profileId: m.global.profileId }, "onStates")
+    if liveTouches(event.getData(), liveIds([m.sections])) then owe("watch")
 end sub

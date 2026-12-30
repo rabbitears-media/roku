@@ -5,17 +5,15 @@ sub load()
     netLoad("details", { itemId: m.top.params.item.id, profileId: m.global.profileId }, "onDetails")
 end sub
 
-' A popped view stops reloading.
-sub reload()
-    if uiDropped(m.global, "stateVersion") then return
-    netLoad("details", { itemId: m.top.params.item.id, profileId: m.global.profileId }, "onDetails")
+sub onOwed(_owed as object)
+    load()
 end sub
 
 ' Only a change to a title the page shows reloads it.
 sub onWatch(event as object)
     if uiDropped(m.global, "watch") or m.d = invalid then return
     d = m.d
-    if liveTouches(event.getData(), liveIds([d.item, d.show, d.season, d.seasons, d.episodes, d.next, d.related])) then reload()
+    if liveTouches(event.getData(), liveIds([d.item, d.show, d.season, d.seasons, d.episodes, d.next, d.related])) then owe("watch")
 end sub
 
 sub onDetails(event as object)

@@ -1,8 +1,9 @@
 ' params.channel is a YouTubeChannel.
 sub init()
     m.top.observeField("focusedChild", "uiRestore")
-    m.global.observeFieldScoped("stateVersion", "onStateVersion")
+    m.global.observeFieldScoped("stateVersion", "onVersion")
     m.global.observeFieldScoped("watch", "onWatch")
+    m.top.observeField("visible", "owedShown")
     m.page = invalid
     m.controls = {}
     m.rings = {}
@@ -16,9 +17,8 @@ function close() as dynamic
     return invalid
 end function
 
-' A popped view stops reloading.
-sub onStateVersion()
-    if not uiDropped(m.global, "stateVersion") then load()
+sub onOwed(_owed as object)
+    load()
 end sub
 
 sub load()
@@ -173,5 +173,5 @@ end function
 ' Only a change to a video of the channel reloads it.
 sub onWatch(event as object)
     if uiDropped(m.global, "watch") or m.page = invalid then return
-    if liveTouches(event.getData(), liveIds([m.channel, m.videos])) then load()
+    if liveTouches(event.getData(), liveIds([m.channel, m.videos])) then owe("watch")
 end sub

@@ -72,11 +72,14 @@ test("a details page reads no more than one page of the profile's watch states o
 // thousands of titles.
 test("a watch-state change has only the grid on screen read its states again, not its titles", () => {
   const grid = read("components/views/GridView.brs");
-  const handler = body(grid, "onListingVersion");
-  assert.match(handler, /"libraryVersion"\s+load\(\)/);
-  assert.match(handler, /"stateVersion"\s+reloadStates\(\)/);
+  const handler = body(grid, "onOwed");
+  assert.match(handler, /owed\.libraryVersion = true\s+load\(\)/);
+  assert.match(handler, /owed\.stateVersion = true\s+reloadStates\(\)/);
+  // owed.brs holds a hidden or covered grid's reads; its own visible stays
+  // true under a pushed view.
+  assert.match(grid, /m\.global\.observeFieldScoped\("stateVersion", "onVersion"\)/);
+  assert.doesNotMatch(grid, /m\.top\.visible/);
   const reload = body(grid, "reloadStates");
-  assert.match(reload, /m\.stale = not m\.top\.visible/);
   assert.match(reload, /netLoad\("gridStates"/);
   assert.match(tasks, /r\.load = "gridStates"\s+result = loadGridStates\(a\)/);
   const load = body(tasks, "loadGridStates");

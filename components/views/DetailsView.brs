@@ -1,8 +1,9 @@
 ' params.item is the movie, show or episode; everything else is loaded.
 sub init()
     m.top.observeField("focusedChild", "uiRestore")
-    m.global.observeFieldScoped("stateVersion", "reload")
+    m.global.observeFieldScoped("stateVersion", "onVersion")
     m.global.observeFieldScoped("watch", "onWatch")
+    m.top.observeField("visible", "owedShown")
     m.audioTrackId = invalid
     m.editionId = invalid
 end sub

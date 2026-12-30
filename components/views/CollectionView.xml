@@ -21,6 +21,7 @@
     <script type="text/brightscript" uri="pkg:/components/common/watched.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/favorite.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/live.brs" />
+    <script type="text/brightscript" uri="pkg:/components/common/owed.brs" />
     <interface>
         <field id="params" type="assocarray" onChange="load" />
         <field id="navigate" type="assocarray" alwaysNotify="true" />

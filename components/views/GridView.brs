@@ -22,9 +22,8 @@ sub init()
     m.shared = false
     m.grid = invalid
     m.listed = ""
-    m.stale = false
     m.data = { states: {}, progress: {}, genres: [], favorites: {} }
-    m.top.observeField("visible", "onVisible")
+    m.top.observeField("visible", "onUncovered")
 end sub
 
 sub onParams()
@@ -42,10 +41,10 @@ sub onParams()
     m.bar.translation = [0, 172]
     drawBar()
     m.empty = uiLabel(m.top, "", 30, false, "dim", m.x, 300)
-    m.global.observeFieldScoped("stateVersion", "onListingVersion")
-    m.global.observeFieldScoped("libraryVersion", "onListingVersion")
-    m.global.observeFieldScoped("stationVersion", "onListingVersion")
-    m.global.observeFieldScoped("playlistVersion", "onListingVersion")
+    m.global.observeFieldScoped("stateVersion", "onVersion")
+    m.global.observeFieldScoped("libraryVersion", "onVersion")
+    m.global.observeFieldScoped("stationVersion", "onVersion")
+    m.global.observeFieldScoped("playlistVersion", "onVersion")
     m.global.observeFieldScoped("watch", "onWatch")
     m.global.observeFieldScoped("shownVersion", "onUncovered")
     load()
@@ -65,20 +64,16 @@ end function
 
 ' The titles load again as a scan changes the library, their states as
 ' watch states change, and the stations or playlists showing as the server
-' says they changed; a view the router dropped stops listening.
-sub onListingVersion(event as object)
-    if uiDropped(m.global, event.getField()) then return
-    if event.getField() = "libraryVersion"
+' says they changed.
+sub onOwed(owed as object)
+    if owed.libraryVersion = true
         load()
-        return
-    end if
-    if event.getField() = "stateVersion"
+    else if owed.stateVersion = true
         reloadStates()
-        return
     end if
-    if m.view = "stations" and event.getField() = "stationVersion" then loadStations()
-    if m.view = "playlists" and event.getField() = "playlistVersion" then loadPlaylists()
-    if event.getField() = "playlistVersion" then loadShared()
+    if m.view = "stations" and owed.stationVersion = true then loadStations()
+    if m.view = "playlists" and owed.playlistVersion = true then loadPlaylists()
+    if owed.playlistVersion = true then loadShared()
 end sub
 
 ' Posters, or wide tiles four across with two caption lines for stations.
@@ -110,18 +105,10 @@ sub load()
     if m.view = "stations" then loadStations()
 end sub
 
-' Only the grid on screen reads its states again; a hidden one does once
-' shown. A reload after playback refreshes what the stations have on, too.
+' A reload after playback refreshes what the stations have on, too.
 sub reloadStates()
-    m.stale = not m.top.visible
-    if m.stale then return
     netLoad("gridStates", { kind: m.top.params.kind, profileId: m.global.profileId }, "onGridStates")
     if m.view = "stations" then loadStations()
-end sub
-
-sub onVisible()
-    if m.top.visible and m.stale then reloadStates()
-    onUncovered()
 end sub
 
 ' A watch change names no title this list shows.
@@ -143,6 +130,7 @@ end sub
 
 sub onUncovered()
     if uiDropped(m.global, "shownVersion") then return
+    owedShown()
     watchedShown()
 end sub
 

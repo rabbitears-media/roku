@@ -26,6 +26,7 @@
     <script type="text/brightscript" uri="pkg:/components/lib/quality.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/together.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/live.brs" />
+    <script type="text/brightscript" uri="pkg:/components/common/owed.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/together.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/controls.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/playlist.brs" />

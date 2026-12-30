@@ -9,8 +9,9 @@ sub init()
     m.rings = {}
     m.layout = []
     m.progress = invalid
-    m.global.observeFieldScoped("stateVersion", "onStateVersion")
+    m.global.observeFieldScoped("stateVersion", "onVersion")
     m.global.observeFieldScoped("watch", "onWatch")
+    m.top.observeField("visible", "owedShown")
 end sub
 
 ' The router drops the view: an observer left on m.global would keep it alive.
@@ -184,17 +185,13 @@ function onKeyEvent(key as string, press as boolean) as boolean
     return uiArrow(key)
 end function
 
-' The place and the rows follow the profile's state, as after playback; a
-' view the router dropped stops listening.
-sub onStateVersion()
-    if uiDropped(m.global, "stateVersion") then return
-    if m.controls.movies <> invalid
-        load()
-    end if
+' The place and the rows follow the profile's state, as after playback.
+sub onOwed(_owed as object)
+    if m.controls.movies <> invalid then load()
 end sub
 
 ' Only a change to a movie of the collection, or its own progress, reloads it.
 sub onWatch(event as object)
     if uiDropped(m.global, "watch") then return
-    if m.controls.movies <> invalid and liveTouches(event.getData(), liveIds([m.movies, m.top.params.collection])) then load()
+    if m.controls.movies <> invalid and liveTouches(event.getData(), liveIds([m.movies, m.top.params.collection])) then owe("watch")
 end sub
