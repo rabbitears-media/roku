@@ -442,16 +442,17 @@ function loadPlay(a as object) as object
     end if
     ' A video has no kind to compare.
     if not a.video and item.kind = enumKinds().episode
-        season = send("getItem", { itemId: item.parentId })
-        if season.ok
-            show = send("getItem", { itemId: season.data.parentId })
-            if show.ok then p.title = itemTitle(show.data)
-        end if
+        if item.showTitle <> invalid then p.title = item.showTitle
         p.subtitle = formatEpisodeLine(item)
         siblings = sendAll("listItems", {}, { parentId: item.parentId })
         nextUp = invalid
         if siblings.ok then nextUp = libraryEpisodeAfter(siblings.data, item.id)
-        if siblings.ok and nextUp = invalid and season.ok then nextUp = nextSeasonPremiere(season.data)
+        if siblings.ok and nextUp = invalid
+            ' The episode names its show and, as scanned, its season's number.
+            season = { ok: true, data: { parentId: item.showId, seasonNumber: item.seasonNumber } }
+            if item.showId = invalid or item.seasonNumber = invalid then season = send("getItem", { itemId: item.parentId })
+            if season.ok then nextUp = nextSeasonPremiere(season.data)
+        end if
         if nextUp <> invalid then p.nextId = nextUp.id
     end if
     s = send("startPlayback", {}, {}, apiPlaybackBody(a, checkedSnapshot(a.quality)))

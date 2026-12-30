@@ -2,7 +2,9 @@
 // are tested in tests/player_test.brs and tests/library_test.brs.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { brsValues } from "./brs-eval.mjs";
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 const player = read("../components/views/PlayerView.brs");
@@ -163,4 +165,74 @@ test("a strip move and a scrub step change the nodes they show, making none", ()
   // A redraw of the overlay replaces the groups they were made in.
   assert.match(body("drawOverlay"), /m\.stripGroup = m\.overlay\.CreateChild\("Group"\)\s+m\.stripCards = \[\]/);
   assert.match(body("drawOverlay"), /m\.preview = m\.bar\.CreateChild\("Group"\)\s+m\.preview\.visible = false\s+m\.previewParts = invalid/);
+});
+
+// The episode names its show and season, so nothing is read for them before
+// the stream starts; an episode that lacks its season number reads its season.
+test("an episode starts without reading its show, and its season only for a missing number", () => {
+  const root = new URL("..", import.meta.url).pathname;
+  const tasks = read("../components/tasks/ApiTask.brs");
+  const fn = (name) => tasks.match(new RegExp(`^function ${name}\\([\\s\\S]*?^end function`, "m"))?.[0] ?? "";
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  writeFileSync(
+    join(root, "build/tests/player-play-stub.brs"),
+    `${fn("loadPlay")}
+
+${fn("nextSeasonPremiere")}
+
+' Season s1 of show sh1 holds e1 and e2; season s2 follows it.
+function send(op as string, params = {} as object, query = {} as object, body = invalid as dynamic) as object
+    GetGlobalAA().calls.Push({ op: op, params: params, query: query })
+    if op = "getItem" and params.itemId = "e1" then return { ok: true, data: GetGlobalAA().episode }
+    if op = "getItem" and params.itemId = "e2" then return { ok: true, data: GetGlobalAA().episode }
+    if op = "getItem" and params.itemId = "s1" then return { ok: true, data: { id: "s1", kind: "season", parentId: "sh1", seasonNumber: 1, parsedTitle: "Season 1" } }
+    if op = "getItem" then return { ok: true, data: { id: params.itemId, kind: "show", parsedTitle: "Show" } }
+    if op = "listItems" then return { ok: true, data: { items: [{ id: "e3" }] } }
+    return { ok: true, data: { mediaFileId: invalid } }
+end function
+
+function sendAll(op as string, params as object, query as object, max = 0 as integer, offset = 0 as dynamic) as object
+    GetGlobalAA().calls.Push({ op: op + "*", params: params, query: query })
+    if query.parentId = "sh1" then return { ok: true, data: [{ id: "s1", seasonNumber: 1 }, { id: "s2", seasonNumber: 2 }] }
+    return { ok: true, data: [{ id: "e1" }, { id: "e2" }] }
+end function
+
+function done(data as object) as object
+    return { ok: true, data: data }
+end function
+
+function checkedSnapshot(quality as object) as object
+    return {}
+end function
+
+sub describeFile(p as object, item as object, editionId as dynamic, playing as dynamic)
+end sub
+
+function playEpisode(episode as object) as object
+    GetGlobalAA().calls = []
+    GetGlobalAA().episode = episode
+    r = loadPlay({ itemId: episode.id, profileId: "p1", video: false, quality: {} })
+    return { title: r.data.title, nextId: r.data.nextId, calls: GetGlobalAA().calls }
+end function
+`,
+  );
+  const episode = (id, extra) => `{ id: "${id}", kind: "episode", parentId: "s1", parsedTitle: "Pilot", episodeNumber: 1${extra} }`;
+  const named = ', showId: "sh1", showTitle: "Severance", seasonNumber: 1';
+  const v = brsValues(
+    {
+      first: `playEpisode(${episode("e1", named)})`,
+      finale: `playEpisode(${episode("e2", named)})`,
+      unnumbered: `playEpisode(${episode("e2", ', showId: "sh1", showTitle: "Severance"')})`,
+    },
+    ["build/tests/player-play-stub.brs"],
+  );
+  const reads = (calls) => calls.filter((c) => c.op === "getItem").map((c) => c.params.itemId);
+  assert.equal(v.first.title, "Severance", "the show's title, as the episode names it");
+  assert.equal(v.first.nextId, "e2");
+  assert.deepEqual(reads(v.first.calls), ["e1"], "the episode alone");
+  assert.equal(v.finale.nextId, "e3", "a finale is followed by the next season's premiere");
+  assert.deepEqual(reads(v.finale.calls), ["e2"]);
+  assert.ok(v.finale.calls.some((c) => c.op === "listItems*" && c.query.parentId === "sh1"), "the show's seasons, by the episode's showId");
+  assert.equal(v.unnumbered.nextId, "e3");
+  assert.deepEqual(reads(v.unnumbered.calls), ["e2", "s1"], "its season for the number, never the show");
 });
