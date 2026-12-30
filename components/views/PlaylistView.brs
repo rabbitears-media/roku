@@ -4,7 +4,6 @@
 ' from that entry. OK on a row opens its page, and plays from a song.
 sub init()
     m.top.observeField("focusedChild", "uiRestore")
-    m.page = m.top
     m.list = invalid
     m.starting = false
     m.controls = {}

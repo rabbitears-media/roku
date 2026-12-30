@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A playlist and its entries; Shuffle and the now-playing chip for music only. -->
+<!-- A playlist and its entries. -->
 <component name="PlaylistView" extends="Group">
     <script type="text/brightscript" uri="PlaylistView.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />
