@@ -19,6 +19,8 @@ sub init()
     m.left = column("onLeftChosen")
     m.left.observeFieldScoped("focused", "onLeftFocused")
     m.right = column("onRightChosen")
+    ' Up and Down through the left column redraw the right once they rest.
+    m.rightTimer = uiTimer(0.15, false, "drawRight")
     draw()
     netDrawCall("listTrackLanguages", {}, {}, "onLanguages")
 end sub
@@ -31,11 +33,19 @@ function close() as dynamic
 end function
 
 ' The pickers list the library's languages; until they arrive, or if they
-' cannot, a picker lists None and the profile's own.
+' cannot, a picker lists None and the profile's own. Only a language row's
+' list shows them.
 sub onLanguages(event as object)
     r = event.getData()
-    if r.ok then m.languages = r.data
-    draw()
+    if not r.ok then return
+    m.languages = r.data
+    m.p.languages = r.data
+    if m.level = 0 then return
+    key = m.rows[m.rowAt].key
+    if key <> "audioLanguage" and key <> "subtitleLanguage" then return
+    focused = m.top.isInFocusChain()
+    drawRight()
+    if focused then focusColumn()
 end sub
 
 function column(chosen as string) as object
@@ -63,10 +73,11 @@ end sub
 sub draw()
     ' Read before the redraw removes the focused row.
     focused = m.top.isInFocusChain()
-    m.profile = profileActive(m.global.me, m.global.profileId)
+    me = m.global.me
+    m.profile = profileActive(me, m.global.profileId)
     homeRows = m.profile.homeRows
     if homeRows = invalid then homeRows = []
-    m.p = { kid: m.profile.kind = enumAccounts().kid, profile: m.profile, gravatar: m.global.me.gravatar, autoplay: profileAutoplay(m.profile), audioLanguage: profileLanguage(m.profile.audioLanguage), subtitleLanguage: profileLanguage(m.profile.subtitleLanguage), languages: m.languages, hides: profileHidesKids(m.global.me.profiles, m.profile.id), skips: { forward: playerSkipForward(m.profile), back: playerSkipBack(m.profile) }, segments: { intro: segmentsOptions("intro", m.profile), credits: segmentsOptions("credits", m.profile) }, skipSegments: m.global.me.skipSegments = true, remember: rememberRead(m.global.me), homeRows: homeRows, version: CreateObject("roAppInfo").GetVersion(), household: m.global.me.household, profiles: m.global.me.profiles }
+    m.p = { kid: m.profile.kind = enumAccounts().kid, profile: m.profile, gravatar: me.gravatar, autoplay: profileAutoplay(m.profile), audioLanguage: profileLanguage(m.profile.audioLanguage), subtitleLanguage: profileLanguage(m.profile.subtitleLanguage), languages: m.languages, hides: profileHidesKids(me.profiles, m.profile.id), skips: { forward: playerSkipForward(m.profile), back: playerSkipBack(m.profile) }, segments: { intro: segmentsOptions("intro", m.profile), credits: segmentsOptions("credits", m.profile) }, skipSegments: me.skipSegments = true, remember: rememberRead(me), homeRows: homeRows, version: CreateObject("roAppInfo").GetVersion(), household: me.household, profiles: me.profiles }
     sections = profileSections(m.p)
     crumbs = ["Settings"]
     if m.level = 0
@@ -120,8 +131,10 @@ sub header(crumbs as object)
 end sub
 
 ' The right column: the focused section's settings, or the list the
-' focused setting opens, dimmed until it has focus; none for a box.
+' focused setting opens, dimmed until it has focus; none for a box. Until
+' it has focus it builds only the rows it shows.
 sub drawRight()
+    m.rightTimer.control = "stop"
     open = m.level = 2
     if m.level = 0
         heading = ""
@@ -137,6 +150,7 @@ sub drawRight()
     m.right.back = open
     m.right.start = -1
     if open then m.right.start = m.choiceAt
+    m.right.peek = not open
     m.right.options = options
 end sub
 
@@ -149,7 +163,7 @@ sub onLeftFocused(event as object)
     else
         return
     end if
-    drawRight()
+    m.rightTimer.control = "start"
 end sub
 
 ' A section opens its settings, What's new and Troubleshooting a view of

@@ -9,11 +9,11 @@ const body = (source, name) => new RegExp(`^(?:sub|function) ${name}\\(.*?^end (
 const prefs = read("components/views/PreferencesView.brs");
 const details = read("components/views/DetailsView.brs");
 
-test("Preferences asks for the library's languages once and draws again with them", () => {
+test("Preferences asks for the library's languages once and redraws a language row's list with them", () => {
   assert.match(body(prefs, "init"), /netDrawCall\("listTrackLanguages", \{\}, \{\}, "onLanguages"\)/);
   const heard = body(prefs, "onLanguages");
-  assert.match(heard, /if r\.ok then m\.languages = r\.data/);
-  assert.match(heard, /draw\(\)/);
+  assert.match(heard, /if not r\.ok then return\n\s+m\.languages = r\.data\n\s+m\.p\.languages = r\.data/);
+  assert.match(heard, /drawRight\(\)/);
 });
 
 test("Preferences hands the profile's languages and the library's to its rows", () => {

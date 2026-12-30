@@ -7,5 +7,5 @@ import { readFileSync } from "node:fs";
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 
 test("Preferences offers Intros and Credits only while Me.skipSegments is true", () => {
-  assert.match(read("../components/views/PreferencesView.brs"), /skipSegments: m\.global\.me\.skipSegments = true,/);
+  assert.match(read("../components/views/PreferencesView.brs"), /me = m\.global\.me\n[\s\S]*?skipSegments: me\.skipSegments = true,/);
 });

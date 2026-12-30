@@ -17,7 +17,7 @@ test("Use Gravatar saves with setProfilePreferences, which the profile keeps, an
 });
 
 test("Settings hands Account the server's Gravatar setting and the profile", () => {
-  assert.match(body(prefs, "draw"), /profile: m\.profile, gravatar: m\.global\.me\.gravatar/);
+  assert.match(body(prefs, "draw"), /me = m\.global\.me\n[\s\S]*?profile: m\.profile, gravatar: me\.gravatar/);
 });
 
 test("a color is a choice saved as any other, for an adult or a kid alike", () => {

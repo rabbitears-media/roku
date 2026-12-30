@@ -35,6 +35,11 @@ sub draw()
         y = swatches(options, y)
         options = []
     end if
+    ' A peek stops past the row it reveals once the panel is full.
+    reveals = -1
+    for i = 0 to options.Count() - 1
+        if (options[i].checked = true and m.top.start < 0) or i = m.top.start then reveals = i
+    end for
     for i = 0 to options.Count() - 1
         o = options[i]
         if o.heading = true
@@ -120,6 +125,9 @@ sub draw()
                 uiLabel(m.rows, o.under, 24, false, "dim", 30, y + 4)
                 y = y + 44
             end if
+        end if
+        if m.top.peek and m.top.maxHeight > 0 and i >= reveals and m.current <> invalid
+            if y > m.top.maxHeight and y > m.controls[m.current].translation[1] + 88 then exit for
         end if
     end for
     if m.current <> invalid then m.top.focused = m.current.ToInt()
