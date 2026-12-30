@@ -30,6 +30,8 @@ end sub
 sub onCredits(event as object)
     r = event.getData()
     if r.ok then m.sources = r.data.sources else m.error = r.message
+    ' Back from an open license draws the list with it.
+    if m.package <> invalid then return
     draw()
 end sub
 
@@ -37,6 +39,7 @@ sub draw()
     uiClear(m.head)
     uiLabel(m.head, "Credits", 48, true, "text", uiMargin(), 62)
     m.rows = creditsRows(m.sources, m.packages, m.error)
+    m.menu.start = m.menu.focused
     m.menu.options = m.rows
 end sub
 

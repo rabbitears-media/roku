@@ -42,3 +42,9 @@ test("Credits loads the server's sources, shows the packages the package carries
   assert.match(body(view, "onKeyEvent"), /key = "back"[\s\S]*?hideLicense\(\)/);
   assert.match(readSource("../components/lib/credits.brs"), /ReadAsciiFile\("pkg:\/open-source\.json"\)/);
 });
+
+test("a late answer leaves an open license and the row focused in the list", () => {
+  const view = readSource("../components/views/CreditsView.brs");
+  assert.match(body(view, "onCredits"), /if m\.package <> invalid then return\n\s+draw\(\)/, "hideLicense draws the list with it");
+  assert.match(body(view, "draw"), /m\.menu\.start = m\.menu\.focused\n\s+m\.menu\.options = m\.rows/);
+});
