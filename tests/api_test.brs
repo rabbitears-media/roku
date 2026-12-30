@@ -23,6 +23,7 @@ sub testOnlyReadingLoadsMayBeCancelled()
     assertTrue(not apiLoadReads("bif"), "bif writes its file")
     assertTrue(not apiLoadReads("dropBif"), "dropBif deletes the frames, which a drop must not cut short")
     assertTrue(not apiLoadReads("checked"), "checked may sign in")
+    assertTrue(not apiLoadReads("cacheClear"), "cacheClear deletes the kept files, past the view that asked")
 end sub
 
 sub testASupersededReadLoadOrHeldPollStops()
