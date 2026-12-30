@@ -80,6 +80,7 @@ sub onOwed(owed as object)
     if owed.playlistVersion = true then loadShared()
     listing = { stations: "stationVersion", playlists: "playlistVersion" }[m.view]
     if owed.libraryVersion = true or (listing <> invalid and owed[listing] = true)
+        if owed.libraryVersion = true then m.channels = []
         if m.grid <> invalid then m.keep = m.grid.itemFocused
         load()
     else if owed.stateVersion = true and (not m.music or m.on.DoesExist("favorites"))
@@ -91,7 +92,7 @@ end sub
 sub load()
     watchedNow()
     batchStop()
-    args = { kind: m.top.params.kind, chip: m.view, sort: m.sorts[m.view], reversed: barReversed(), profileId: m.global.profileId, genres: m.genres.Count() = 0, on: m.on }
+    args = { kind: m.top.params.kind, chip: m.view, sort: m.sorts[m.view], reversed: barReversed(), profileId: m.global.profileId, genres: m.genres.Count() = 0, channels: m.channels.Count() = 0, on: m.on }
     if m.pick <> invalid then args.filterId = m.pick.id
     netDraw("media", args, "onMedia")
 end sub
@@ -108,10 +109,11 @@ sub onMedia(event as object)
         return
     end if
     if r.data.genres.Count() > 0 then m.genres = r.data.genres
-    m.channels = r.data.channels
+    if r.data.channels.Count() > 0 then m.channels = r.data.channels
     m.items = r.data.items
     m.total = r.data.total
     m.all = r.data.all
+    if m.view = "videos" then m.all = libraryVideoCount(m.channels)
     fill(r.data.rest)
 end sub
 

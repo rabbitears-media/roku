@@ -349,6 +349,15 @@ function libraryMediaQuery(sort as dynamic, reversed as boolean, on as object) a
     return { query: q, reversed: reversed, max: max }
 end function
 
+' Every video is some channel's.
+function libraryVideoCount(channels as object) as integer
+    n = 0
+    for each c in channels
+        n = n + c.videoCount
+    end for
+    return n
+end function
+
 ' query with YouTube's video filters on, by listYouTubeVideos' names, and
 ' the channel picked, filterId, invalid for any.
 function libraryVideoQuery(query as object, on as object, filterId as dynamic) as object

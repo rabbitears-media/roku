@@ -623,12 +623,9 @@ function loadMedia(a as object) as object
         if not r.ok then return r
         return done({ items: r.data, rest: invalid, genres: [], channels: [], total: r.total, all: r.total })
     end if
-    channels = sendAll("listYouTubeChannels", {}, { sort: "title" })
-    if not channels.ok then return channels
-    data = { items: [], rest: invalid, genres: [], channels: channels.data, total: invalid, all: invalid }
+    data = { items: [], rest: invalid, genres: [], channels: [], total: invalid, all: invalid }
     if a.chip = "channels"
-        r = done(channels.data)
-        if a.sort = "latest" then r = sendAll("listYouTubeChannels", {}, q)
+        r = sendAll("listYouTubeChannels", {}, q)
         if not r.ok then return r
         data.items = r.data
         if on.DoesExist("unwatched")
@@ -649,16 +646,17 @@ function loadMedia(a as object) as object
         if reversed then data.items = libraryReversed(data.items, a.sort)
         return done(data)
     end if
+    ' Videos' channel picks, which the view keeps once it has them.
+    if a.channels = true
+        channels = sendAll("listYouTubeChannels", {}, { sort: "title" })
+        if not channels.ok then return channels
+        data.channels = channels.data
+    end if
     q = libraryVideoQuery(q, on, a.filterId)
     r = sendAll("listYouTubeVideos", {}, q, max)
     if not r.ok then return r
     data.items = r.data
     data.rest = apiNextBatch("listYouTubeVideos", {}, q, r.nextOffset)
-    ' Every video is some channel's.
-    data.all = 0
-    for each c in channels.data
-        data.all = data.all + c.videoCount
-    end for
     if on.DoesExist("favorites")
         kept = favoritesOnly(r.data, a.profileId, libraryFavoriteKind(a.chip))
         if not kept.ok then return kept

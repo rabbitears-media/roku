@@ -136,3 +136,90 @@ end sub
   const v = brsValues({ r: "mediaFailed()" }, ["components/common/ui.brs", "components/views/MediaView.brs", "build/tests/media-failed-stub.brs"]);
   assert.deepEqual(v.r, { items: 0, tiles: false, empty: "", note: "Couldn't load: timed out" });
 });
+
+test("YouTube lists its channels once a view, not again for each Videos load", async () => {
+  const { readFileSync } = await import("node:fs");
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  // transport.brs's send and sendAll, recording the operations sent.
+  writeFileSync(
+    join(root, "build/tests/media-read-stub.brs"),
+    `function mediaRead(chip as string, sort as string, channels as boolean) as object
+    m.sent = []
+    r = loadMedia({ kind: "youtube", chip: chip, sort: sort, reversed: false, profileId: "p1", genres: false, channels: channels, on: {} })
+    return { sent: m.sent, channels: r.data.channels.Count(), items: r.data.items.Count() }
+end function
+
+function sendAll(op as string, params as object, query as object, max = 0 as integer, offset = 0 as dynamic) as object
+    m.sent.Push(op + " " + query.sort)
+    if op = "listYouTubeChannels" then return { ok: true, data: [{ id: "c1", videoCount: 2, unwatchedCount: 0 }], nextOffset: invalid, total: 1 }
+    return { ok: true, data: [{ id: "v1" }, { id: "v2" }], nextOffset: invalid, total: 2 }
+end function
+
+function send(op as string, params = {} as object, query = {} as object, body = invalid as dynamic) as object
+    return { ok: false }
+end function
+`,
+  );
+  // brs cannot parse work's try, which only the task thread runs.
+  const task = readFileSync(join(root, "components/tasks/ApiTask.brs"), "utf8").replace(/^sub work\(\)[\s\S]*?^end sub$/m, "");
+  writeFileSync(join(root, "build/tests/media-task.brs"), task);
+  const v = brsValues(
+    {
+      first: 'mediaRead("videos", "newest", true)',
+      again: 'mediaRead("videos", "newest", false)',
+      latest: 'mediaRead("channels", "latest", false)',
+    },
+    ["build/tests/media-task.brs", "build/tests/media-read-stub.brs"],
+  );
+  assert.deepEqual(v.first.sent, ["listYouTubeChannels title", "listYouTubeVideos newest"]);
+  assert.equal(v.first.channels, 1);
+  assert.deepEqual(v.again.sent, ["listYouTubeVideos newest"], "the view keeps the channels it has");
+  assert.equal(v.again.channels, 0);
+  assert.deepEqual(v.latest.sent, ["listYouTubeChannels latest"], "the Channels view lists them once, in its sort");
+  assert.equal(v.latest.items, 1);
+});
+
+test("MediaView asks for the channels only while it has none, and counts every video from them", async () => {
+  const { readFileSync } = await import("node:fs");
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  writeFileSync(
+    join(root, "build/tests/media-channels-stub.brs"),
+    `function mediaArgs(had as object) as object
+    m.top = { params: { kind: "youtube" } }
+    m.global = { profileId: "p1" }
+    m.view = "videos"
+    m.sorts = { videos: "newest" }
+    m.reversed = {}
+    m.channels = had
+    m.genres = []
+    m.on = {}
+    m.pick = invalid
+    load()
+    return m.asked
+end function
+
+sub netDraw(name as string, args as object, handler as string)
+    m.asked = args
+end sub
+
+sub watchedNow()
+end sub
+
+sub batchStop()
+end sub
+`,
+  );
+  const v = brsValues({ none: "mediaArgs([]).channels", some: 'mediaArgs([{ id: "c1" }]).channels' }, [
+    "components/common/ui.brs",
+    "components/views/MediaView.brs",
+    "build/tests/media-channels-stub.brs",
+  ]);
+  assert.equal(v.none, true);
+  assert.equal(v.some, false);
+  const view = readFileSync(join(root, "components/views/MediaView.brs"), "utf8");
+  const on = /^sub onMedia\(.*?^end sub/ms.exec(view)[0];
+  assert.match(on, /if r\.data\.channels\.Count\(\) > 0 then m\.channels = r\.data\.channels/);
+  assert.match(on, /m\.all = r\.data\.all\s+(?:'[^\n]*\s+)*if m\.view = "videos" then m\.all = libraryVideoCount\(m\.channels\)/);
+  const owed = /^sub onOwed\(.*?^end sub/ms.exec(view)[0];
+  assert.match(owed, /if owed\.libraryVersion = true then m\.channels = \[\]/, "a scan lists them again");
+});

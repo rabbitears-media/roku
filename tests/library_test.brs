@@ -298,6 +298,11 @@ sub testAReversedListingLoadsWholeUnlessTheServerSortsItThatWay()
     assertEqual(libraryMediaQuery(invalid, false, {}).query, {}, "no sort")
 end sub
 
+sub testEveryVideoIsSomeChannelsSoTheChannelsCountThemAll()
+    assertEqual(libraryVideoCount([{ videoCount: 3 }, { videoCount: 0 }, { videoCount: 9 }]), 12)
+    assertEqual(libraryVideoCount([]), 0)
+end sub
+
 sub testFavoritesKeepsOnlyTheListsOwnKindFromEveryPage()
     assertEqual(libraryMediaQuery("added", false, { favorites: true }).max, 0)
     kinds = []
