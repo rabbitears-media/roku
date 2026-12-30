@@ -7,13 +7,17 @@ sub init()
     m.views = {}
     m.chipUp = false
     m.tab = 0
+    m.lit = 0
     m.onBar = false
+    ' A tab passed over on the bar is not built until the bar settles on it.
+    m.settle = uiTimer(0.3, false, "onSettled")
     m.top.observeField("focusedChild", "onFocus")
     m.global.observeFieldScoped("serverName", "onServerName")
     m.global.observeFieldScoped("me", "onMe")
     m.global.music.observeFieldScoped("now", "onMusic")
     m.page = m.top.CreateChild("Group")
     m.bar = m.top.CreateChild("Group")
+    drawBar()
     show(0)
     loadLibraries()
 end sub
@@ -55,6 +59,7 @@ sub onLibraries(event as object)
     tabs = libraryTabs(kinds)
     if FormatJson(tabs) = FormatJson(m.tabs) then return
     had = m.top.isInFocusChain()
+    m.settle.control = "stop"
     shown = m.tabs[m.tab]
     old = m.tabs.Count()
     m.tabs = tabs
@@ -66,6 +71,8 @@ sub onLibraries(event as object)
     for i = 0 to tabs.Count() - 1
         if tabs[i] = shown then m.tab = i
     end for
+    m.lit = m.tab
+    drawBar()
     show(m.tab)
     if not had then return
     if m.onBar then focusBar() else focusPage()
@@ -96,7 +103,8 @@ sub onServerName()
 end sub
 
 ' The bar's own focus: a ring around the tab or the profile while the bar
-' has it.
+' has it. Built whole only as the profile, the server's name, the mini
+' player or the tabs change; a move along it only relights the tabs.
 sub drawBar()
     uiClear(m.bar)
     ' The mini player, a Group of the scene's, stands level with the bar in
@@ -114,9 +122,12 @@ sub drawBar()
     for each id in m.tabs
         names.Push(formatTabName(id))
     end for
-    for each t in uiTabs(m.bar, names, m.tab, x, 66, 40)
+    m.tabLabels = uiTabs(m.bar, names, -1, x, 66, 40)
+    for each t in m.tabLabels
         m.tabNodes.Push(t.ring)
     end for
+    m.accent = uiRect(m.bar, 0, 112, 0, 4, uiColor("accent"))
+    light(m.lit)
     profile = m.profile
     name = uiLabel(m.bar, profile.name, 26, true, "sub", 0, 74)
     nameW = name.boundingRect().width
@@ -134,7 +145,23 @@ sub markBar()
     end for
 end sub
 
+' The tab's label white over the accent bar, the one lit before dim again.
+sub light(i as integer)
+    m.tabLabels[m.lit].node.color = uiColor("dim")
+    t = m.tabLabels[i]
+    t.node.color = uiColor("text")
+    m.accent.translation = [t.x, 112]
+    m.accent.width = t.w
+    m.lit = i
+end sub
+
+sub onSettled()
+    show(m.lit)
+end sub
+
 sub show(i as integer)
+    m.settle.control = "stop"
+    light(i)
     m.tab = i
     for each name in m.views
         m.views[name].visible = false
@@ -150,7 +177,6 @@ sub show(i as integer)
         m.views[key] = v
     end if
     v.visible = true
-    drawBar()
 end sub
 
 sub onNavigate(event as object)
@@ -158,6 +184,7 @@ sub onNavigate(event as object)
 end sub
 
 sub focusPage()
+    if m.lit <> m.tab then show(m.lit)
     m.onBar = false
     markBar()
     m.views[m.tabs[m.tab]].setFocus(true)
@@ -271,7 +298,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
         else if key = "OK"
             openProfile()
             return true
-        else if key = "back" and m.tab <> 0
+        else if key = "back" and m.lit <> 0
             show(0)
             focusPage()
             return true
@@ -279,7 +306,10 @@ function onKeyEvent(key as string, press as boolean) as boolean
             ' Up goes on to the Join banner above the bar.
             return false
         end if
-        if m.barIndex < m.tabs.Count() then show(m.barIndex)
+        if m.barIndex < m.tabs.Count()
+            light(m.barIndex)
+            m.settle.control = "start"
+        end if
         markBar()
         return true
     end if

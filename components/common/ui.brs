@@ -179,7 +179,8 @@ end function
 
 ' The top navigation's tabs, and a screen's view tabs: labels 30 bold
 ' from x, spacing apart plus their widths, the current one white over a 4 px
-' accent bar and the rest dim. Each as { node, ring }, the ring hidden.
+' accent bar and the rest dim; none is current at -1. Each as { node, ring,
+' x, w }, the ring hidden.
 function uiTabs(parent as object, texts as object, current as integer, x as integer, y as integer, spacing as integer) as object
     tabs = []
     for i = 0 to texts.Count() - 1
@@ -187,7 +188,7 @@ function uiTabs(parent as object, texts as object, current as integer, x as inte
         l.focusable = true
         w = l.boundingRect().width
         if i = current then uiRect(parent, x, y + 46, w, 4, uiColor("accent"))
-        tabs.Push({ node: l, ring: uiRing(parent, x - 6, y - 4, w + 12, 50) })
+        tabs.Push({ node: l, ring: uiRing(parent, x - 6, y - 4, w + 12, 50), x: x, w: w })
         x = x + w + spacing
     end for
     return tabs
