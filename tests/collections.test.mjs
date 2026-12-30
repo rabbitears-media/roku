@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { brsValues } from "./brs-eval.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
 const read = (f) => readFileSync(join(root, f), "utf8");
@@ -18,4 +19,65 @@ test("the collection view keeps the movies in the order they arrive", () => {
 test("collection tiles and the movie's collection buttons draw the watched mark", () => {
   assert.ok(views.some((v) => /watchStep: libraryCollectionStep\(/.test(v)), "a collection tile");
   assert.match(read("components/views/DetailsView.brs"), /formatWatchMark\(libraryCollectionStep\(/);
+});
+
+const handler = (text, name) => text.match(new RegExp(`^sub ${name}\\([\\s\\S]*?^end sub$`, "m"))[0];
+
+test("a failed reload of a drawn playlist or collection leaves the page as it is", () => {
+  for (const view of ["PlaylistView", "CollectionView"]) {
+    const on = handler(read(`components/views/${view}.brs`), "onContainer");
+    assert.match(on, /drawn = m\.\w+ <> invalid\n\s+if not r\.ok\n\s+if not drawn then uiLoadFailed\(m\.top, r\)\n\s+return/, view);
+  }
+});
+
+test("a playlist builds its rows once per draw, and reads its entries on every load", () => {
+  const view = read("components/views/PlaylistView.brs");
+  assert.doesNotMatch(handler(view, "draw"), /\.content = /, "refresh builds them");
+  assert.match(handler(view, "load"), /netDraw\("container", \{[^\n]*entries: true \}, "onContainer"\)/);
+  assert.match(handler(view, "onWatchRead"), /^\s+load\(\)$/m);
+});
+
+test("a container load reads a playlist's entries when asked, and no watch states for music", () => {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  // The loader runs alone over a fake server: brs cannot parse the task's try.
+  writeFileSync(
+    join(root, "build/tests/container-stub.brs"),
+    `${read("components/tasks/ApiTask.brs").match(/^function loadContainer\([\s\S]*?^end function$/m)[0]}
+
+function send(op as string, params = {} as object, query = {} as object, body = invalid as dynamic) as object
+    GetGlobalAA().calls.Push(op)
+    return { ok: true, data: {} }
+end function
+
+function sendAll(op as string, params as object, query as object, max = 0 as integer, offset = 0 as dynamic) as object
+    GetGlobalAA().calls.Push(op)
+    return { ok: true, data: [{ id: op }], nextOffset: 2000 }
+end function
+
+function decorStates(profileId as string) as object
+    GetGlobalAA().calls.Push("listWatchStates")
+    return { m1: {} }
+end function
+
+function favoriteOf(profileId as string, itemId as string) as boolean
+    return true
+end function
+
+function done(data as object) as object
+    return { ok: true, data: data }
+end function
+
+function containerLoad(music as boolean, entries as boolean) as object
+    GetGlobalAA().calls = []
+    r = loadContainer({ kind: "playlist", id: "l1", profileId: "p1", music: music, entries: entries })
+    return { data: r.data, calls: GetGlobalAA().calls }
+end function
+`,
+  );
+  const v = brsValues({ music: "containerLoad(true, true)", movies: "containerLoad(false, false)" }, ["build/tests/container-stub.brs"]);
+  assert.deepEqual(v.music.calls, ["listPlaylistEntries"], "a music playlist reads its entries and star alone");
+  assert.deepEqual(v.music.data.entries, [{ id: "listPlaylistEntries" }]);
+  assert.deepEqual(v.music.data.rest, { op: "listPlaylistEntries", params: { profileId: "p1", playlistId: "l1" }, query: {}, offset: 2000 });
+  assert.deepEqual(v.music.data.states, {});
+  assert.ok(v.movies.calls.includes("listWatchStates") && !v.movies.calls.includes("listPlaylistEntries"));
 });

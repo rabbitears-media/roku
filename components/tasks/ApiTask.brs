@@ -684,9 +684,11 @@ end function
 
 ' A playlist's or collection's place for the profile: its rows in play order,
 ' none for a music playlist, which keeps no place, the progress through them,
-' invalid for none, its star, the profile's watch states, and holder, the
-' playlist or collection as it stands now for its watch step, invalid for a
-' music playlist or when it fails.
+' invalid for none, its star, the profile's watch states, none for a music
+' playlist, whose rows show none, and holder, the playlist or collection as
+' it stands now for its watch step, invalid for a music playlist or when it
+' fails. With a.entries, a playlist's entries too, the first batch, and
+' rest, the batch after it.
 function loadContainer(a as object) as object
     rows = { ok: true, data: [] }
     progress = invalid
@@ -705,8 +707,16 @@ function loadContainer(a as object) as object
         holder = send("getCollection", { collectionId: a.id })
     end if
     if not rows.ok then return rows
-    d = { rows: rows.data, progress: progress, favorite: favoriteOf(a.profileId, a.id), states: decorStates(a.profileId), holder: invalid }
+    d = { rows: rows.data, progress: progress, favorite: favoriteOf(a.profileId, a.id), states: {}, holder: invalid }
+    if not a.music then d.states = decorStates(a.profileId)
     if holder.ok then d.holder = holder.data
+    if a.entries = true
+        params = { profileId: a.profileId, playlistId: a.id }
+        entries = sendAll("listPlaylistEntries", params, {}, 2000)
+        if not entries.ok then return entries
+        d.entries = entries.data
+        d.rest = apiNextBatch("listPlaylistEntries", params, {}, entries.nextOffset)
+    end if
     return done(d)
 end function
 

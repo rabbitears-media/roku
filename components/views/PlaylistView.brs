@@ -31,28 +31,32 @@ end function
 sub load()
     list = m.top.params.list
     m.music = list.kind = enumLibraries().music
-    netDraw("container", { kind: enumKinds().playlist, id: list.id, profileId: m.global.profileId, music: m.music }, "onContainer")
+    netDraw("container", { kind: enumKinds().playlist, id: list.id, profileId: m.global.profileId, music: m.music, entries: true }, "onContainer")
 end sub
 
-' The place, its star and the states come first: the entries are drawn over them.
+' The place, its star, the states and the entries. A reload updates the
+' page in place, drawing it again only when its entries come or go, and
+' one that fails leaves it as it is.
 sub onContainer(event as object)
     r = event.getData()
+    drawn = m.entries <> invalid
     if not r.ok
-        uiLoadFailed(m.top, r)
+        if not drawn then uiLoadFailed(m.top, r)
         return
     end if
     m.rows = r.data.rows
+    m.ids = liveIds([m.rows, m.top.params.list])
     m.progress = r.data.progress
     m.favorite = r.data.favorite
     m.states = r.data.states
     m.holder = r.data.holder
-    if m.list <> invalid
+    m.entries = r.data.entries
+    if not drawn or (m.list <> invalid) <> (m.entries.Count() > 0)
+        draw(r.data.rest)
+    else if m.list <> invalid
+        batchStart(m.list, r.data.rest)
         refresh()
-        return
     end if
-    list = m.top.params.list
-    args = { op: "listPlaylistEntries", params: { profileId: m.global.profileId, playlistId: list.id }, query: {} }
-    netLoad("list", args, "onEntries")
 end sub
 
 ' What Play starts, and the rows and the control row as the place has them.
@@ -77,17 +81,17 @@ sub refresh()
     root = CreateObject("roSGNode", "ContentNode")
     addRows(root, m.entries)
     m.list.content = root
-    if at > 0 then m.list.jumpToItem = at
+    if at > 0 and at < m.entries.Count() then m.list.jumpToItem = at
 end sub
 
-sub onEntries(event as object)
-    r = event.getData()
-    if not r.ok
-        uiLoadFailed(m.top, r)
-        return
-    end if
+sub draw(rest as dynamic)
+    focused = m.top.isInFocusChain()
+    uiClear(m.top)
+    m.controls = {}
+    m.rings = {}
+    m.list = invalid
+    batchStop()
     list = m.top.params.list
-    m.entries = r.data
     art = list.artItemId
     if art = invalid then art = list.id
     url = uiArtUrl(list, "poster")
@@ -100,6 +104,9 @@ sub onEntries(event as object)
     m.notice = uiLabel(m.top, "", 26, false, "dim", uiMargin(), y + 70, 560)
     if m.entries.Count() = 0
         uiLabel(m.top, "Nothing in this playlist yet.", 28, false, "dim", 704, 196)
+        ' The focused control is gone; the view keeps focus so Back still works.
+        if focused then m.top.setFocus(true)
+        watchedRedrawn()
         return
     end if
     m.place = controlsContainerPlay(m.progress, m.rows)
@@ -132,14 +139,12 @@ sub onEntries(event as object)
     m.list.drawFocusFeedback = false
     m.list.observeFieldScoped("itemSelected", "onEntry")
     m.controls.entries = m.list
-    root = CreateObject("roSGNode", "ContentNode")
-    addRows(root, m.entries)
-    m.list.content = root
-    batchStart(m.list, r.rest)
-    m.current = "play"
+    batchStart(m.list, rest)
+    if m.current = invalid or m.controls[m.current] = invalid then m.current = "play"
     refresh()
     m.layout = [m.rowIds, ["entries"]]
-    if m.top.isInFocusChain() then uiFocus(m.current)
+    if focused then uiFocus(m.current)
+    watchedRedrawn()
 end sub
 
 sub batchRows(rows as object)
@@ -268,26 +273,27 @@ function moreTarget() as object
     return t
 end function
 
-' The place and the rows read again for whatever the view owes.
-sub onOwed(_owed as object)
-    if m.list <> invalid then onWatchRead()
+' The place and the rows read again for whatever the view owes; a music
+' playlist's rows show no watch state.
+sub onOwed(owed as object)
+    if m.music then owed.Delete("stateVersion")
+    if m.entries <> invalid and owed.Count() > 0 then onWatchRead()
 end sub
 
 ' A smart playlist's rules read watch state across every title, so it
 ' reads under the once-a-minute rule; another playlist reloads only for a
 ' title it holds or its own progress.
 sub onWatch(event as object)
-    if uiDropped(m.global, "watch") or m.list = invalid then return
-    list = m.top.params.list
-    if list.smart = true
+    if uiDropped(m.global, "watch") or m.entries = invalid then return
+    if m.top.params.list.smart = true
         watchedList(true)
-    else if liveTouches(event.getData(), liveIds([m.rows, list]))
+    else if liveTouches(event.getData(), m.ids)
         owe("watch")
     end if
 end sub
 
 sub onWatchRead()
-    netDraw("container", { kind: enumKinds().playlist, id: m.top.params.list.id, profileId: m.global.profileId, music: m.music }, "onContainer")
+    load()
 end sub
 
 sub onUncovered()
