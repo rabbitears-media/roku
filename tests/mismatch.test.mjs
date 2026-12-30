@@ -45,3 +45,9 @@ test("a launch that met a mismatch shows it with Try again and Sign out, keeping
   assert.match(onMe, /cantReach\(r\)/);
   assert.match(body(scene, "onLifted"), /cantReach\(m\.unreached\)/);
 });
+
+test("a signed-in launch asks the server's name only once Me answers", () => {
+  const scene = read("../components/MainScene.brs");
+  assert.match(body(scene, "init"), /if s\.server <> "" and s\.token = "" then brandRefresh\(\)/);
+  assert.match(body(scene, "onMe"), /if r\.ok\n\s+keyFrom\(r\.data\)\n\s+brandRefresh\(\)/);
+});

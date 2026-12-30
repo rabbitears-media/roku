@@ -77,7 +77,8 @@ sub init()
     m.global.serverId = s.serverId
     m.global.serverCert = s.serverCert
     if s.pinned and s.serverCert <> "" then m.global.trust = enumTrustModes().pin
-    if s.server <> "" then brandRefresh()
+    ' Signed in, the server's name is asked once Me answers.
+    if s.server <> "" and s.token = "" then brandRefresh()
     m.discovery = CreateObject("roSGNode", "DiscoveryTask")
     m.discovery.observeFieldScoped("servers", "onServers")
     m.discovery.control = "run"
@@ -195,6 +196,7 @@ sub onMe(event as object)
     r = event.getData()
     if r.ok
         keyFrom(r.data)
+        brandRefresh()
         m.global.me = r.data
         m.global.profileId = r.data.activeProfileId
         start = rememberLaunch(rememberRead(r.data), r.data)
