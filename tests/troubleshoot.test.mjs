@@ -56,10 +56,12 @@ test("Clear cached data keeps the sign-in and reads Me and Home again", () => {
   before(body(view, "onMe"), /m\.global\.me = r\.data/, /navigate = \{ to: "TabsView" \}/);
 });
 
-test("Troubleshooting neither lists, measures nor deletes the kept files itself", () => {
+test("the render thread neither lists, measures nor deletes the kept files", () => {
   const files = /ListDir\(|\.Stat\(|cacheClear\(|cacheSize\(/;
   assert.doesNotMatch(view, files);
+  assert.doesNotMatch(session, files);
   assert.match(body(view, "init"), /m\.library = invalid[\s\S]*?netLoad\("cacheSize", \{\}, "onMeasured"\)/, "Measuring until it answers");
+  assert.match(body(session, "sessionClear"), /netLoad\("cacheClear", \{\}, "onSessionCleared"\)/);
   const task = read("../components/tasks/ApiTask.brs");
   assert.match(body(task, "loadCacheClear"), /cacheClear\("cachefs:\/"\)\n\s+cacheClear\(artDir\(\)\)\n\s+m\.global\.art\.forget = true/);
   // A clear runs to its end, past the view that asked: netDropAll stops only reads.

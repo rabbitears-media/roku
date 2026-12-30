@@ -96,8 +96,11 @@ sub sessionClear()
     r.Delete("token")
     r.Flush()
     sessionUse(m.global.server, "")
-    cacheClear("cachefs:/")
-    cacheClear(artDir())
+    netLoad("cacheClear", {}, "onSessionCleared")
+end sub
+
+' A clear runs to its end with no one waiting on it.
+sub onSessionCleared()
 end sub
 
 ' Signs out and forgets everything the app keeps on this device, as at
