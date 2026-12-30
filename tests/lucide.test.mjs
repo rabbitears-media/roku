@@ -8,7 +8,7 @@ import { inflateSync } from "node:zlib";
 import { readList } from "../scripts/lucide-list.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
-const { version: "1.95.0", icons } = readList(join(root, "scripts/lucide-icons.json"));
+const { version, icons } = readList(join(root, "scripts/lucide-icons.json"));
 const dirs = [];
 after(() => dirs.forEach((d) => rmSync(d, { recursive: true, force: true })));
 const tmp = (prefix) => dirs[dirs.push(mkdtempSync(join(tmpdir(), prefix))) - 1];
@@ -42,7 +42,7 @@ function decode(file) {
 // Draws a list of entries and returns decode()d images by file stem.
 function draw(...entries) {
   const dir = tmp("roku-lucide-draw-");
-  writeFileSync(join(dir, "list.json"), JSON.stringify({ version: "1.95.0", icons: entries }));
+  writeFileSync(join(dir, "list.json"), JSON.stringify({ version, icons: entries }));
   execFileSync("node", [join(root, "scripts/lucide.mjs"), join(dir, "out"), join(dir, "list.json")], { stdio: "pipe" });
   return Object.fromEntries(readdirSync(join(dir, "out")).map((f) => [f.replace(/\.png$/, ""), decode(join(dir, "out", f))]));
 }
@@ -119,7 +119,7 @@ test("lucide-check fails on an unlisted icon, and on an unused one only when ask
   mkdirSync(join(dir, "scripts"));
   mkdirSync(join(dir, "source"));
   mkdirSync(join(dir, "components/widgets"), { recursive: true });
-  writeFileSync(join(dir, "scripts/lucide-icons.json"), JSON.stringify({ version: "1.95.0", icons: ["chevron-down@44", "circle@28", "circle@52", "play:filled"] }));
+  writeFileSync(join(dir, "scripts/lucide-icons.json"), JSON.stringify({ version, icons: ["chevron-down@44", "circle@28", "circle@52", "play:filled"] }));
   const check = (...args) => spawnSync("node", [join(root, "scripts/lucide-check.mjs"), ...args, dir], { encoding: "utf8" });
   writeFileSync(join(dir, "components/widgets/Row.brs"), `uiImage(m.top, "lucide-play-filled.png", 0, 0, 52, 52)\nuiImage(m.top, "lucide-circle-28.png", 0, 0, 28, 28)\n`);
   assert.equal(check().status, 0, "a listed icon passes");
@@ -141,7 +141,7 @@ test("lucide-check rejects an unsorted or malformed list", () => {
   mkdirSync(join(dir, "source"));
   mkdirSync(join(dir, "components"));
   for (const icons of [["play", "check"], ["Play"]]) {
-    writeFileSync(join(dir, "scripts/lucide-icons.json"), JSON.stringify({ version: "1.95.0", icons }));
+    writeFileSync(join(dir, "scripts/lucide-icons.json"), JSON.stringify({ version, icons }));
     assert.notEqual(spawnSync("node", [join(root, "scripts/lucide-check.mjs"), dir], { encoding: "utf8" }).status, 0, icons.join());
   }
 });
