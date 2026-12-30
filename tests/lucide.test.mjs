@@ -1,14 +1,17 @@
-import { test } from "node:test";
+import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { inflateSync } from "node:zlib";
 import { readList } from "../scripts/lucide-list.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
-const { icons } = readList(join(root, "scripts/lucide-icons.json"));
+const { version: "1.95.0", icons } = readList(join(root, "scripts/lucide-icons.json"));
+const dirs = [];
+after(() => dirs.forEach((d) => rmSync(d, { recursive: true, force: true })));
+const tmp = (prefix) => dirs[dirs.push(mkdtempSync(join(tmpdir(), prefix))) - 1];
 
 // 8-bit RGBA pixels of a non-interlaced PNG, any row filter.
 function decode(file) {
@@ -38,7 +41,7 @@ function decode(file) {
 
 // Draws a list of entries and returns decode()d images by file stem.
 function draw(...entries) {
-  const dir = mkdtempSync(join(tmpdir(), "roku-lucide-draw-"));
+  const dir = tmp("roku-lucide-draw-");
   writeFileSync(join(dir, "list.json"), JSON.stringify({ version: "1.95.0", icons: entries }));
   execFileSync("node", [join(root, "scripts/lucide.mjs"), join(dir, "out"), join(dir, "list.json")], { stdio: "pipe" });
   return Object.fromEntries(readdirSync(join(dir, "out")).map((f) => [f.replace(/\.png$/, ""), decode(join(dir, "out", f))]));
@@ -47,7 +50,7 @@ function draw(...entries) {
 const at = ({ w, px }, x, y) => px[(Math.floor((y * w) / 24) * w + Math.floor((x * w) / 24)) * 4 + 3] > 200;
 
 test("every listed Lucide icon is drawn at its size, white on clear", () => {
-  const out = mkdtempSync(join(tmpdir(), "roku-lucide-"));
+  const out = tmp("roku-lucide-");
   execFileSync("node", [join(root, "scripts/lucide.mjs"), out]);
   for (const { stem, size } of icons) {
     const { w, h, px } = decode(join(out, `${stem}.png`));
@@ -112,7 +115,7 @@ test("an icon drawn at one size has a plain file name, and at several carries th
 });
 
 test("lucide-check fails on an unlisted icon, and on an unused one only when asked", () => {
-  const dir = mkdtempSync(join(tmpdir(), "roku-lucide-check-"));
+  const dir = tmp("roku-lucide-check-");
   mkdirSync(join(dir, "scripts"));
   mkdirSync(join(dir, "source"));
   mkdirSync(join(dir, "components/widgets"), { recursive: true });
@@ -133,7 +136,7 @@ test("lucide-check fails on an unlisted icon, and on an unused one only when ask
 });
 
 test("lucide-check rejects an unsorted or malformed list", () => {
-  const dir = mkdtempSync(join(tmpdir(), "roku-lucide-list-"));
+  const dir = tmp("roku-lucide-list-");
   mkdirSync(join(dir, "scripts"));
   mkdirSync(join(dir, "source"));
   mkdirSync(join(dir, "components"));

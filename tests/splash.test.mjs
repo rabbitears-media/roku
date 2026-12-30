@@ -1,7 +1,7 @@
-import { test } from "node:test";
+import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { inflateSync } from "node:zlib";
@@ -10,6 +10,7 @@ import { brsValues } from "./brs-eval.mjs";
 const root = new URL("..", import.meta.url).pathname;
 const source = readFileSync(join(root, "components/widgets/LaunchSplash.brs"), "utf8");
 const out = mkdtempSync(join(tmpdir(), "roku-images-"));
+after(() => rmSync(out, { recursive: true, force: true }));
 execFileSync("node", [join(root, "scripts/images.mjs"), out]);
 execFileSync("node", [join(root, "scripts/lucide.mjs"), out]);
 const app = brsValues({ logo: "launchLogo()", ground: 'uiColor("ground")' }, ["components/common/ui.brs"]);

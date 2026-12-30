@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { brsValues } from "./brs-eval.mjs";
 
@@ -34,8 +34,9 @@ test("the watched controls are icon-only dots, never text or a check", () => {
     assert.match(readFileSync(join(root, `components/views/${view}.brs`), "utf8"), /watchedControl\(/, view);
 });
 
-test("every watch step's icon is drawn", () => {
+test("every watch step's icon is drawn", (t) => {
   const out = mkdtempSync(join(tmpdir(), "images-"));
+  t.after(() => rmSync(out, { recursive: true, force: true }));
   const run = spawnSync("node", [join(root, "scripts/lucide.mjs"), out], { encoding: "utf8" });
   assert.equal(run.status, 0, run.stderr);
   const steps = Array.from({ length: 21 }, (_, i) => i * 5);

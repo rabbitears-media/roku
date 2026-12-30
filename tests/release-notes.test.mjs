@@ -1,14 +1,17 @@
-import { test } from "node:test";
+import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const script = new URL("../scripts/release-notes.sh", import.meta.url).pathname;
+const dirs = [];
+after(() => dirs.forEach((d) => rmSync(d, { recursive: true, force: true })));
+const repo = () => dirs[dirs.push(mkdtempSync(join(tmpdir(), "roku-notes-"))) - 1];
 
 test("release-notes.sh lists the changes changelog-roku.json gained since the last tag", () => {
-  const dir = mkdtempSync(join(tmpdir(), "roku-notes-"));
+  const dir = repo();
   const git = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", ...args], { cwd: dir });
   const notes = (tag) => spawnSync("bash", [script, tag], { cwd: dir, encoding: "utf8", timeout: 30000 });
   const changelog = (entries) => writeFileSync(join(dir, "changelog-roku.json"), JSON.stringify(entries));
@@ -45,7 +48,7 @@ test("release-notes.sh lists the changes changelog-roku.json gained since the la
 });
 
 test("release-notes.sh lists every change at the first tag", () => {
-  const dir = mkdtempSync(join(tmpdir(), "roku-notes-"));
+  const dir = repo();
   const git = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", ...args], { cwd: dir });
   git("init", "--quiet");
   writeFileSync(join(dir, "changelog-roku.json"), JSON.stringify([{ date: "2026-01-01", changes: ["a", "b"] }]));
