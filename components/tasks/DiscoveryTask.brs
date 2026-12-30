@@ -28,8 +28,10 @@ sub work()
     found = []
     seen = {}
     deadline = CreateObject("roTimespan")
-    while deadline.TotalMilliseconds() < limitWaitMs("discovery")
-        msg = Wait(limitWaitMs("discovery") - deadline.TotalMilliseconds(), port)
+    while true
+        left = limitWaitMs("discovery") - deadline.TotalMilliseconds()
+        if left <= 0 then exit while
+        msg = Wait(left, port)
         if Type(msg) = "roSocketEvent" and socket.IsReadable()
             reply = discoveryReply(socket.ReceiveStr(512), socket.GetReceivedFromAddress().GetHostName())
             if reply <> invalid and seen[reply.address] = invalid

@@ -39,6 +39,14 @@ test("every reply is judged by the server's Health before the request answers, a
   assert.ok(body(scene, "onFound").includes("m.finding = false"));
 });
 
+// Wait(0) waits forever, so a deadline's time left is read once and checked
+// before the wait it bounds.
+test("no wait reads the clock again for its timeout", () => {
+  for (const [file, text] of brs("../components/tasks/")) {
+    assert.doesNotMatch(text, /Wait\([^,]*TotalMilliseconds\(\)/, file);
+  }
+});
+
 test("the certificate file is written from the registry before the scene sends anything", () => {
   const main = read("../source/main.brs");
   const file = /function trustFile\(\) as string\s+return ("[^"]+")/.exec(read("../components/lib/trust.brs"))?.[1];

@@ -32,8 +32,10 @@ function homeFound() as string
     end for
     found = ""
     clock = CreateObject("roTimespan")
-    while found = "" and tries.Count() > 0 and clock.TotalMilliseconds() < limitWaitMs("localCheck")
-        msg = Wait(limitWaitMs("localCheck") - clock.TotalMilliseconds(), port)
+    while found = "" and tries.Count() > 0
+        left = limitWaitMs("localCheck") - clock.TotalMilliseconds()
+        if left <= 0 then exit while
+        msg = Wait(left, port)
         if Type(msg) <> "roUrlEvent" then exit while
         id = msg.GetSourceIdentity().ToStr()
         t = tries[id]
