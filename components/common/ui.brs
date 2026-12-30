@@ -232,8 +232,10 @@ end sub
 
 sub onArtStatus(event as object)
     p = event.getRoSGNode()
-    if p.loadStatus <> "ready" then return
+    status = event.getData()
+    if status <> "ready" and status <> "failed" then return
     p.unobserveFieldScoped("loadStatus")
+    if status = "failed" then return
     fade = p.CreateChild("Animation")
     fade.duration = 0.2
     fade.easeFunction = "linear"
