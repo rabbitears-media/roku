@@ -11,7 +11,7 @@ cd "$(dirname "$0")/.."
 
 SOURCE=manifest
 # What ships.
-PATHS="manifest source components changelog-roku.json scripts/images.mjs scripts/lucide.mjs scripts/lucide-list.mjs scripts/lucide-icons.json"
+PATHS="manifest source components changelog-roku.json third-party.json scripts/images.mjs scripts/lucide.mjs scripts/lucide-list.mjs scripts/lucide-icons.json scripts/open-source.mjs"
 
 # shellcheck source=scripts/lib.sh
 . scripts/lib.sh

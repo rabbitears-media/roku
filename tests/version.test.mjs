@@ -133,6 +133,17 @@ test("a changelog entry alone ships, as the app shows it", () =>
     assert.match(cut(dir).out, /^7\.2\.3 is ready: v7\.2\.3\n/);
   }));
 
+test("a change to the Credits list alone ships, as the app shows it", () => {
+  for (const file of ["third-party.json", "scripts/open-source.mjs"])
+    withOrigin((dir, push) => {
+      commit(dir, "source/main.brs", "a");
+      git(dir, "tag", "v7.2.2");
+      commit(dir, file, "x");
+      push();
+      assert.match(cut(dir).out, /^7\.2\.3 is ready: v7\.2\.3\n/, file);
+    });
+});
+
 test("a version below the newest release is refused until the owner raises M.m", () =>
   withOrigin((dir, push) => {
     git(dir, "tag", "v8.0.1");
