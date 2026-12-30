@@ -269,9 +269,11 @@ sub onState()
     else if state = "error" and m.stream <> invalid
         clientFailure(m.audio.errorMsg + " (" + m.audio.errorCode.ToStr() + ")")
     else if state = "playing" or state = "paused"
-        if state = "playing" then m.pausedAt = invalid
-        if state = "paused" and m.pausedAt = invalid then m.pausedAt = Uptime(0)
         ' A pause tells the server where it stopped; no report follows until it plays.
+        if state = "playing" and m.pausedAt <> invalid then m.report.control = "start"
+        if state = "playing" then m.pausedAt = invalid
+        if state = "paused" then m.report.control = "stop"
+        if state = "paused" and m.pausedAt = invalid then m.pausedAt = Uptime(0)
         if state = "paused" and m.stream <> invalid then netCall("reportPlaybackPosition", { sessionId: m.stream.sessionId }, {}, { positionMs: nowMs(), paused: true }, "onReported")
         publish()
     end if
