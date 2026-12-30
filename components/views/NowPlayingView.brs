@@ -33,6 +33,7 @@ function close() as dynamic
     m.music.unobserveFieldScoped("now")
     m.music.unobserveFieldScoped("position")
     m.global.unobserveFieldScoped("stateVersion")
+    netDropAll()
     return invalid
 end function
 

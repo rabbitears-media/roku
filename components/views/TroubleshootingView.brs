@@ -20,6 +20,12 @@ sub init()
     netCall("getHealth", {}, {}, invalid, "onHealth")
 end sub
 
+' The router drops the view: what it reads is no longer drawn.
+function close() as dynamic
+    netDropAll()
+    return invalid
+end function
+
 sub onFocus()
     if m.top.hasFocus() then m.menu.setFocus(true)
 end sub

@@ -69,6 +69,7 @@ function close() as dynamic
     m.global.unobserveFieldScoped("libraryVersion")
     m.global.unobserveFieldScoped("watch")
     m.global.unobserveFieldScoped("shownVersion")
+    netDropAll()
     return invalid
 end function
 

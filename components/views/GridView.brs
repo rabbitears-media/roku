@@ -59,6 +59,7 @@ function close() as dynamic
     m.global.unobserveFieldScoped("playlistVersion")
     m.global.unobserveFieldScoped("watch")
     m.global.unobserveFieldScoped("shownVersion")
+    netDropAll()
     return invalid
 end function
 

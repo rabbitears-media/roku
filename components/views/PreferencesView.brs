@@ -26,6 +26,7 @@ end sub
 ' The router drops the view: an observer left on m.global would keep it alive.
 function close() as dynamic
     m.global.unobserveFieldScoped("hideVersion")
+    netDropAll()
     return invalid
 end function
 

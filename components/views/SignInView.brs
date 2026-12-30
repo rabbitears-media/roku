@@ -27,6 +27,7 @@ end sub
 function close() as dynamic
     m.global.unobserveFieldScoped("servers")
     m.global.unobserveFieldScoped("serverName")
+    netDropAll()
     return invalid
 end function
 

@@ -248,3 +248,77 @@ test("a write of this device's is told once, at once, and its echo is dropped", 
   assert.match(flush, /if rejected then m\.global\.stateVersion = /, "only a refused write has the views read again");
   assert.doesNotMatch(flush, /if removed\n[^\n]*stateVersion/);
 });
+
+// net.brs: a dropped view's reads stop reaching it, and a finished task is
+// let go rather than kept until its handler calls again.
+test("every view that calls the server drops its reads as it closes", () => {
+  const calling = views.filter((v) => /\bnet(?:Call|Load|Draw|DrawCall)\(/.test(v.source));
+  assert.ok(calling.length > 20, "the views that call");
+  for (const v of calling) {
+    // The player's handlers finish what a closed player started: a session
+    // that opened after it closed is ended, its BIF frames dropped.
+    if (v.name === "PlayerView.xml") continue;
+    const xml = readFileSync(join(root, "components/views", v.name), "utf8");
+    assert.match(xml, /<function name="close" \/>/, v.name);
+    const close = v.source.match(/^function close\(\) as dynamic\n[\s\S]*?^end function$/m);
+    assert.ok(close, v.name);
+    assert.match(close[0], /^ {4}netDropAll\(\)$/m, v.name);
+  }
+  const net = readFileSync(join(root, "components/common/net.brs"), "utf8");
+  assert.match(net, /task\.observeFieldScoped\("state", "netFinished"\)/);
+  assert.match(net.match(/^sub netFinished\([\s\S]*?^end sub$/m)[0], /isSameNode\(task\)[\s\S]*?m\.netTasks\.Delete\(handler\)/, "only the task still named for its handler is let go");
+});
+
+test("a closing view drops only its reads, and a finished task is let go once", () => {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  // Tasks as m.netTasks holds them, recording what net.brs does to them.
+  writeFileSync(
+    join(root, "build/tests/net-stub.brs"),
+    `function fakeTask(id as string, request as object) as object
+    return { id: id, request: request, control: "run", off: [], unobserveFieldScoped: function(f as string) as boolean
+            m.off.Push(f)
+            return true
+        end function, observeFieldScoped: function(f as string, h as string) as boolean
+            return true
+        end function, isSameNode: function(o as object) as boolean
+            return o.id = m.id
+        end function }
+end function
+
+function fakeEvent(state as string, task as object) as object
+    return { state: state, task: task, getData: function() as string
+            return m.state
+        end function, getRoSGNode: function() as object
+            return m.task
+        end function }
+end function
+
+function dropping() as object
+    grid = fakeTask("grid", { load: "grid", args: {} })
+    found = fakeTask("found", { op: "search", params: {}, query: {} })
+    saved = fakeTask("saved", { op: "setProfilePreferences", params: {}, query: {} })
+    marked = fakeTask("marked", { load: "markAll", args: {} })
+    m.netTasks = { onGrid: grid, onFound: found, onSaved: saved, onMarked: marked }
+    netDropAll()
+    return { grid: [grid.control, grid.off], found: [found.control, found.off], saved: [saved.control, saved.off], marked: [marked.control, marked.off] }
+end function
+
+function releasing() as object
+    now = fakeTask("now", { load: "grid", args: {} })
+    m.netTasks = { onGrid: now }
+    netFinished(fakeEvent("done", fakeTask("before", { load: "grid", args: {} })))
+    stale = m.netTasks.Count()
+    netFinished(fakeEvent("run", now))
+    running = m.netTasks.Count()
+    netFinished(fakeEvent("done", now))
+    return { stale: stale, running: running, done: m.netTasks.Count(), off: now.off }
+end function
+`,
+  );
+  const v = brsValues({ dropping: "dropping()", releasing: "releasing()" }, ["components/common/net.brs", "build/tests/net-stub.brs"]);
+  assert.deepEqual(v.dropping.grid, ["stop", ["response"]], "a read load stops and is not heard");
+  assert.deepEqual(v.dropping.found, ["run", ["response"]], "a read is not heard");
+  assert.deepEqual(v.dropping.saved, ["run", []], "a write's handler still hears it");
+  assert.deepEqual(v.dropping.marked, ["run", []]);
+  assert.deepEqual(v.releasing, { stale: 1, running: 1, done: 0, off: ["state"] }, "only the task named for its handler, once finished");
+});

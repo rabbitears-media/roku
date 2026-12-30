@@ -27,8 +27,34 @@ sub netRun(request as object, handler as string)
     task = CreateObject("roSGNode", "ApiTask")
     task.request = request
     task.observeFieldScoped("response", handler)
+    task.observeFieldScoped("state", "netFinished")
     task.control = "run"
     m.netTasks[handler] = task
+end sub
+
+' A finished task, and the answer it holds, are let go; its handler hears
+' the answer all the same.
+sub netFinished(event as object)
+    state = event.getData()
+    if state <> "done" and state <> "stop" then return
+    task = event.getRoSGNode()
+    task.unobserveFieldScoped("state")
+    for each handler in m.netTasks
+        if m.netTasks[handler].isSameNode(task)
+            m.netTasks.Delete(handler)
+            return
+        end if
+    end for
+end sub
+
+' Drops every read in flight, for a view the router drops, whose handlers
+' would build on a view no longer shown. A write's handler still hears its
+' answer, as the profile's state may hang on it.
+sub netDropAll()
+    if m.netTasks = invalid then return
+    for each handler in m.netTasks.Keys()
+        if apiReads(m.netTasks[handler].request) then netDrop(handler)
+    end for
 end sub
 
 ' Hands the scene a write of this view's the server took, from its

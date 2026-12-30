@@ -21,7 +21,17 @@ sub testOnlyReadingLoadsMayBeCancelled()
     assertTrue(not apiLoadReads("update"), "update writes")
     assertTrue(not apiLoadReads("play"), "play starts a session")
     assertTrue(not apiLoadReads("bif"), "bif writes its file")
+    assertTrue(not apiLoadReads("dropBif"), "dropBif deletes the frames, which a drop must not cut short")
     assertTrue(not apiLoadReads("checked"), "checked may sign in")
+end sub
+
+sub testOnlyAReadLoadOrAGetReads()
+    assertTrue(apiReads({ load: "details", args: {} }))
+    assertTrue(apiReads({ op: "getItem", params: {}, query: {} }))
+    assertTrue(not apiReads({ load: "markAll", args: {} }), "a load that writes")
+    assertTrue(not apiReads({ load: "station", args: {} }), "a load that starts a session")
+    assertTrue(not apiReads({ op: "setProfilePreferences", params: {}, query: {} }), "a write")
+    assertTrue(not apiReads({ op: "noSuchOperation", params: {}, query: {} }))
 end sub
 
 sub testOnlyAReadAViewDrawsAnswersAgain()

@@ -17,5 +17,6 @@
     <interface>
         <field id="params" type="assocarray" />
         <field id="navigate" type="assocarray" alwaysNotify="true" />
+        <function name="close" />
     </interface>
 </component>

@@ -29,6 +29,7 @@ function close() as dynamic
     for each name in m.views
         drop(m.views[name])
     end for
+    netDropAll()
     return invalid
 end function
 

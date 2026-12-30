@@ -14,6 +14,7 @@ end sub
 function close() as dynamic
     m.global.unobserveFieldScoped("stateVersion")
     m.global.unobserveFieldScoped("watch")
+    netDropAll()
     return invalid
 end function
 

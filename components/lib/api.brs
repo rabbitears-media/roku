@@ -420,7 +420,7 @@ end function
 ' The composite loads that do more than read: each writes, or starts a
 ' playback session, and runs to its end.
 function apiLoadWrites() as object
-    return { markAll: "write", update: "write", bif: "write", checked: "write", play: "session", song: "session", station: "session" }
+    return { markAll: "write", update: "write", bif: "write", dropBif: "write", checked: "write", play: "session", song: "session", station: "session" }
 end function
 
 ' Whether the composite load name only reads, so a task running it may be
@@ -434,7 +434,11 @@ end function
 ' netDraw marks it, and only a read, so that no handler that opens a view,
 ' plays or writes hears twice.
 function apiAnswersAgain(request as object) as boolean
-    if request.again <> true then return false
+    return request.again = true and apiReads(request)
+end function
+
+' Whether a request, a load or an operation, only reads.
+function apiReads(request as object) as boolean
     if request.load <> invalid then return apiLoadReads(request.load)
     op = apiOperations()[request.op]
     return op <> invalid and op[0] = "GET"
