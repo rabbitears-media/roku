@@ -21,3 +21,13 @@ test("the hero's Details sits beside Resume and opens the entry's own page", () 
 test("a failed getHome or Home with no row says so in place of the rows", () => {
   assert.match(body(view, "onHome"), /libraryHomeNotice\(r, m\.model\)/);
 });
+
+// A reload redraws the hero and swaps the rows' content; the RowList and the
+// tiles it made stay.
+test("Home draws an answer again only when it differs, and keeps its RowList", () => {
+  const home = body(view, "onHome");
+  assert.match(home, /if r\.ok then drawn = FormatJson\(r\.data\)\s+if drawn <> "" and drawn = m\.drawn then return/);
+  assert.match(home, /if m\.rows = invalid\s+m\.rows = m\.top\.CreateChild\("RowList"\)/);
+  assert.equal(view.match(/CreateChild\("RowList"\)/g).length, 1);
+  assert.match(home, /m\.rows\.content = rows/);
+});

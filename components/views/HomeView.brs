@@ -10,8 +10,12 @@ sub init()
     m.controls = {}
     m.rings = {}
     m.layout = []
+    ' The hero or the notice, drawn again with each answer; the rows below
+    ' it stay, their content replaced.
+    m.page = m.top.CreateChild("Group")
     m.rows = invalid
     m.onRows = false
+    m.drawn = ""
     load()
 end sub
 
@@ -134,11 +138,17 @@ sub addSeeAllTile(row as object, w as integer, h as integer)
     c.addFields({ itemId: "", artWidth: w, artHeight: h, watchStep: -1, glyph: "", more: true })
 end sub
 
-' Built whole on every load; focus returns to the control that had it.
+' Drawn again for an answer unlike the one drawn; focus returns to the
+' control that had it.
 sub onHome(event as object)
     r = event.getData()
     ' The launch's splash waits on this answer, drawn below before any frame shows it.
     m.global.homeLoaded = true
+    ' "" for an answer FormatJson cannot write, which is drawn whatever it holds.
+    drawn = ""
+    if r.ok then drawn = FormatJson(r.data)
+    if drawn <> "" and drawn = m.drawn then return
+    m.drawn = drawn
     ' Read before the redraw removes the focused control.
     focused = m.top.isInFocusChain()
     ' A reload keeps the tile in focus while its row stays listed.
@@ -147,16 +157,15 @@ sub onHome(event as object)
         at = m.rows.rowItemFocused
         if at.Count() = 2 and at[0] >= 0 and at[1] >= 0 and at[0] < m.rows.content.getChildCount() then was = { title: m.rows.content.getChild(at[0]).title, index: at[1] }
     end if
-    m.rows = invalid
-    uiClear(m.top)
-    watchedRedrawn()
+    uiClear(m.page)
     m.controls = {}
     m.rings = {}
     m.layout = []
     if r.ok then m.model = libraryHome(r.data)
     notice = libraryHomeNotice(r, m.model)
     if notice <> ""
-        uiLabel(m.top, notice, 30, false, "dim", uiMargin(), 200)
+        uiLabel(m.page, notice, 30, false, "dim", uiMargin(), 200)
+        if m.rows <> invalid then m.rows.visible = false
         if r.ok then m.current = invalid
         if focused then m.top.setFocus(true)
         return
@@ -178,24 +187,24 @@ sub onHome(event as object)
             artItem = hero.show
             title = itemTitle(hero.show)
         end if
-        uiArtPoster(m.top, uiScreenWidth(), 600, uiArtUrl(artItem, artKind))
-        uiImage(m.top, "fade.png", 0, 0, uiScreenWidth(), 600)
+        uiArtPoster(m.page, uiScreenWidth(), 600, uiArtUrl(artItem, artKind))
+        uiImage(m.page, "fade.png", 0, 0, uiScreenWidth(), 600)
         ' The fade turned over darkens the art's top, so the tab bar reads on it.
-        scrim = uiImage(m.top, "fade.png", 0, 0, uiScreenWidth(), 260)
+        scrim = uiImage(m.page, "fade.png", 0, 0, uiScreenWidth(), 260)
         scrim.scaleRotateCenter = [960, 130]
         scrim.rotation = 3.14159265
-        uiLabel(m.top, "Continue watching", 24, true, "accent", uiMargin(), 190)
-        uiLabel(m.top, title, 76, true, "text", uiMargin(), 220, 1500)
-        uiLabel(m.top, libraryProgressLine(hero), 30, false, "sub", uiMargin(), 318)
+        uiLabel(m.page, "Continue watching", 24, true, "accent", uiMargin(), 190)
+        uiLabel(m.page, title, 76, true, "text", uiMargin(), 220, 1500)
+        uiLabel(m.page, libraryProgressLine(hero), 30, false, "sub", uiMargin(), 318)
         shift = 0
         inside = controlsEntryLine(hero)
         if inside <> ""
-            uiLabel(m.top, inside, 28, false, "dim", uiMargin(), 362).width = 1500
+            uiLabel(m.page, inside, 28, false, "dim", uiMargin(), 362).width = 1500
             shift = 30
         end if
-        uiProgress(m.top, uiMargin(), 372 + shift, 520, libraryResumeFraction(hero))
-        m.controls.resume = uiButton(m.top, "resume", "Resume", "p", 0, 0, false, "lucide-play-filled.png")
-        m.controls.details = uiButton(m.top, "details", "Details", "s", 0, 0)
+        uiProgress(m.page, uiMargin(), 372 + shift, 520, libraryResumeFraction(hero))
+        m.controls.resume = uiButton(m.page, "resume", "Resume", "p", 0, 0, false, "lucide-play-filled.png")
+        m.controls.details = uiButton(m.page, "details", "Details", "s", 0, 0)
         uiRow([m.controls.resume, m.controls.details], uiMargin(), 400 + shift, 24)
         m.layout = [["resume", "details"]]
         top = 540 + shift
@@ -237,25 +246,29 @@ sub onHome(event as object)
             heights.Push(380)
         end if
     end for
-    m.rows = m.top.CreateChild("RowList")
-    m.rows.itemComponentName = "TileItem"
-    m.rows.numRows = 2
+    if m.rows = invalid
+        m.rows = m.top.CreateChild("RowList")
+        m.rows.itemComponentName = "TileItem"
+        m.rows.numRows = 2
+        m.rows.showRowLabel = [true]
+        m.rows.rowLabelFont = uiFont(30, true)
+        m.rows.rowLabelColor = uiColor("text")
+        m.rows.rowFocusAnimationStyle = "floatingFocus"
+        m.rows.drawFocusFeedback = false
+        m.rows.observeFieldScoped("rowItemSelected", "onPick")
+    end if
+    m.rows.visible = true
+    ' uiRowsAt adds the rings' room to itemSize.
     m.rows.itemSize = [1824, 410]
     m.rows.rowItemSize = uiRowSizes(sizes)
     m.rows.rowHeights = heights
     uiRowsAt(m.rows, uiMargin(), top, 18)
-    m.rows.showRowLabel = [true]
-    m.rows.rowLabelFont = uiFont(30, true)
-    m.rows.rowLabelColor = uiColor("text")
-    m.rows.rowFocusAnimationStyle = "floatingFocus"
-    m.rows.drawFocusFeedback = false
     m.rows.content = rows
     if was <> invalid
         for i = 0 to rows.getChildCount() - 1
             if rows.getChild(i).title = was.title and was.index < rows.getChild(i).getChildCount() then m.rows.jumpToRowItem = [i, was.index]
         end for
     end if
-    m.rows.observeFieldScoped("rowItemSelected", "onPick")
     m.controls.rows = m.rows
     m.layout.Push(["rows"])
     if m.current = invalid or m.controls[m.current] = invalid then m.current = m.layout[0][0]
