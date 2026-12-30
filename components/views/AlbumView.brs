@@ -17,13 +17,24 @@ function close() as dynamic
 end function
 
 sub load()
-    netLoad("album", { albumId: m.top.params.album.id, profileId: m.global.profileId }, "onAlbum")
+    netDraw("album", { albumId: m.top.params.album.id, profileId: m.global.profileId }, "onAlbum")
 end sub
 
+' A second answer, the server's after a kept one, draws the page again,
+' keeping the focus.
 sub onAlbum(event as object)
     r = event.getData()
+    focused = m.top.isInFocusChain()
+    at = 0
+    if m.list <> invalid then at = m.list.itemFocused
+    uiClear(m.top)
+    m.list = invalid
+    m.controls = {}
+    m.rings = {}
     if not r.ok
         uiLoadFailed(m.top, r)
+        ' The focused control is gone; the view keeps focus so Back still works.
+        if focused then m.top.setFocus(true)
         return
     end if
     a = r.data.album
@@ -58,9 +69,10 @@ sub onAlbum(event as object)
     m.list = songList(704, 196, 1128, 11)
     m.controls.songs = m.list
     m.layout = [["play", "shuffle", "favorite", "more", "songs"]]
-    m.current = "play"
     drawSongs()
-    if m.top.isInFocusChain() then uiFocus(m.current)
+    if at > 0 and at < m.songs.Count() then m.list.jumpToItem = at
+    if m.current = invalid then m.current = "play"
+    if focused then uiFocus(m.current)
 end sub
 
 ' The playing song's row follows the queue.

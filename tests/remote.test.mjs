@@ -574,7 +574,7 @@ end sub
   });
   assert.deepEqual(related.shelf, { taken: true, navigate: { to: "player", item: { id: "m2", kind: "movie" } }, called: null }, "a related shelf's title");
   const artist = on("ArtistView", {
-    album: 'playOn({ page: {}, current: "albums", albums: [{ id: "b1", title: "Low Tide", artistId: "a1", artistName: "A" }], controls: { albums: { rowItemFocused: [0, 0] } } })',
+    album: 'playOn({ page: {}, artist: { id: "a1", name: "A" }, current: "albums", albums: [{ id: "b1", title: "Low Tide", artistId: "a1", artistName: "A" }], controls: { albums: { rowItemFocused: [0, 0] } } })',
   });
   assert.deepEqual(artist.album, { taken: true, navigate: null, called: "album" }, "an artist's album loads its songs to play");
 });

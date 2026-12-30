@@ -21,13 +21,26 @@ function close() as dynamic
 end function
 
 sub load()
-    netLoad("artist", { artistId: m.top.params.artist.id, profileId: m.global.profileId }, "onArtist")
+    netDraw("artist", { artistId: m.top.params.artist.id, profileId: m.global.profileId }, "onArtist")
 end sub
 
+' A second answer, the server's after a kept one, draws the page again,
+' keeping the focus.
 sub onArtist(event as object)
     r = event.getData()
+    focused = m.top.isInFocusChain()
+    at = 0
+    if m.list <> invalid then at = m.list.itemFocused
+    if m.page <> invalid then m.top.removeChild(m.page)
+    m.page = m.top.CreateChild("Group")
+    m.artist = invalid
+    m.list = invalid
+    m.controls = {}
+    m.rings = {}
     if not r.ok
-        uiLoadFailed(m.top, r)
+        uiLoadFailed(m.page, r)
+        ' The focused control is gone; the view keeps focus so Back still works.
+        if focused then m.top.setFocus(true)
         return
     end if
     a = r.data.artist
@@ -35,7 +48,6 @@ sub onArtist(event as object)
     m.popular = r.data.popular
     m.songFavorites = r.data.songFavorites
     m.albums = r.data.albums
-    m.page = m.top.CreateChild("Group")
     uiRound(m.page, a.id, uiMargin(), uiMargin(), 360, "artist", uiArtUrl(a, "poster"))
     uiLabel(m.page, a.name, 76, true, "text", 512, 90)
     parts = []
@@ -62,9 +74,13 @@ sub onArtist(event as object)
         m.layout.Push(["songs"])
     end if
     if m.albums.Count() > 0 then albumRow()
-    m.current = "play"
-    if m.list <> invalid then drawSongs()
-    if m.top.isInFocusChain() then uiFocus(m.current)
+    if m.list <> invalid
+        drawSongs()
+        if at > 0 and at < m.popular.Count() then m.list.jumpToItem = at
+    end if
+    if m.current = invalid or m.controls[m.current] = invalid then m.current = "play"
+    if focused then uiFocus(m.current)
+    rise()
 end sub
 
 ' The albums, newest first, in one row along the bottom; the page rises
@@ -126,7 +142,7 @@ sub onAllSongs(event as object)
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
-    if not press or m.page = invalid then return false
+    if not press or m.artist = invalid then return false
     key = uiPlayKey(key)
     if key = "OK" and (m.current = "play" or m.current = "shuffle")
         m.shuffle = m.current = "shuffle"
@@ -153,12 +169,17 @@ function onKeyEvent(key as string, press as boolean) as boolean
         return true
     end if
     moved = uiArrow(key)
-    y = 0
-    ' Rises past whatever the views were moved down for, as the mini player does.
-    if m.current = "albums" then y = -420 - m.top.getParent().translation[1]
-    m.page.translation = [0, y]
+    rise()
     return moved
 end function
+
+' The page rises to show the albums while they have focus, past whatever
+' the views were moved down for, as the mini player does.
+sub rise()
+    y = 0
+    if m.current = "albums" then y = -420 - m.top.getParent().translation[1]
+    m.page.translation = [0, y]
+end sub
 
 ' Popular follows the songs' play counts: a change to one of its songs
 ' reads it again at once, and any other, which may be a play of another of

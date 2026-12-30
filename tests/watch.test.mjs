@@ -221,7 +221,7 @@ test("a read answers again only to a handler that draws it again", () => {
   assert.match(task, /if cacheRefresh\(m\.cache\) and apiAnswersAgain\(r\) then m\.top\.response = answer\(r\)/);
   assert.doesNotMatch(read("components/MainScene.brs"), /cacheVersion/);
   const files = ["components/MainScene.brs", "components/MusicPlayer.brs", ...["components/common", "components/views"].flatMap((d) => readdirSync(join(root, d)).filter((f) => f.endsWith(".brs")).map((f) => `${d}/${f}`))];
-  const once = ["onEntries", "onAlbum", "onArtist", "onItems", "onTitles", "onAllSongs", "onOrder", "onDeepItem", "onContainerRows", "onAddLists", "batchOnRows"];
+  const once = ["onEntries", "onItems", "onTitles", "onAllSongs", "onOrder", "onDeepItem", "onContainerRows", "onAddLists", "batchOnRows"];
   let drawn = 0;
   for (const f of files) {
     for (const m of read(f).matchAll(/\bnetDraw(?:Call)?\([^\n]*"(\w+)"\)$/gm)) {
