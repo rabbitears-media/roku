@@ -59,6 +59,14 @@ test("a transfer is reused only as set up for the token and mode in use, and nev
   assert.match(art, /if t\.era = era then idle\.Push\(t\.xfer\)/, "one set up before a change is let go");
 });
 
+// Every request that found the server lost waits on the search.
+test("a search for the lost server takes the first reply that proves it, and listens 2 seconds besides", () => {
+  const work = body(read("../components/tasks/DiscoveryTask.brs"), "work");
+  const loop = work.slice(work.indexOf("while true"), work.indexOf("end while"));
+  assert.match(loop, /trustSame\(trustHealth\(base, enumTrustModes\(\)\.pin, limitWaitMs\("discovered"\)\), lost\)\s+socket\.Close\(\)\s+m\.top\.found = base\s+return/, "probed as it arrives");
+  assert.match(loop, /listen = listen \+ probe\.TotalMilliseconds\(\)/, "a probe's own time is not listening");
+});
+
 // Wait(0) waits forever, so a deadline's time left is read once and checked
 // before the wait it bounds.
 test("no wait reads the clock again for its timeout", () => {

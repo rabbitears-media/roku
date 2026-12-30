@@ -4,9 +4,10 @@ end sub
 
 ' Broadcasts the probe to the server's default HTTP port, on the global
 ' broadcast address and each interface's /24 one, and collects replies for
-' two seconds. Given serverId, found is then the first reply's https base
-' that presents the pinned certificate and whose health names serverId,
-' "" for none.
+' two seconds. Given serverId, found is instead the https base of the first
+' reply that presents the pinned certificate and whose health names
+' serverId, as soon as one does; "" when none does within two seconds of
+' listening, which the probes' own time does not count against.
 sub work()
     port = CreateObject("roMessagePort")
     socket = CreateObject("roDatagramSocket")
@@ -25,11 +26,15 @@ sub work()
         socket.SetSendToAddress(target)
         socket.SendStr(discoveryProbe())
     end for
+    lost = m.top.serverId
+    ' A server kept by a public address has its certificate written here first.
+    if lost <> "" then WriteAsciiFile(trustFile(), m.global.serverCert)
     found = []
     seen = {}
+    listen = limitWaitMs("discovery")
     deadline = CreateObject("roTimespan")
     while true
-        left = limitWaitMs("discovery") - deadline.TotalMilliseconds()
+        left = listen - deadline.TotalMilliseconds()
         if left <= 0 then exit while
         msg = Wait(left, port)
         if Type(msg) = "roSocketEvent" and socket.IsReadable()
@@ -37,22 +42,23 @@ sub work()
             if reply <> invalid and seen[reply.address] = invalid
                 seen[reply.address] = true
                 found.Push(reply)
+                if lost <> ""
+                    base = "https://" + reply.address
+                    probe = CreateObject("roTimespan")
+                    if trustSame(trustHealth(base, enumTrustModes().pin, limitWaitMs("discovered")), lost)
+                        socket.Close()
+                        m.top.found = base
+                        return
+                    end if
+                    listen = listen + probe.TotalMilliseconds()
+                end if
             end if
         end if
     end while
     socket.Close()
-    if m.top.serverId = ""
+    if lost = ""
         m.top.servers = found
-        return
+    else
+        m.top.found = ""
     end if
-    ' A server kept by a public address has its certificate written here first.
-    WriteAsciiFile(trustFile(), m.global.serverCert)
-    for each s in found
-        base = "https://" + s.address
-        if trustSame(trustHealth(base, enumTrustModes().pin, limitWaitMs("discovered")), m.top.serverId)
-            m.top.found = base
-            return
-        end if
-    end for
-    m.top.found = ""
 end sub
