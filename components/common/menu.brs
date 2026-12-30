@@ -141,7 +141,7 @@ function menuAct(id as string, t as object) as boolean
         menuAlbum(t, false)
     else if id = "play" and t.kind = enumKinds().artist
         m.menuFrom = t.item.name
-        netLoad("rest", { op: "listMusicSongs", params: {}, query: { artistId: itemId, sort: "album" }, offset: 0 }, "onItemMenuSongs")
+        netLoad("rest", { op: "listMusicSongs", params: {}, query: { artistId: itemId, sort: "released" }, offset: 0 }, "onItemMenuSongs")
     else if id = "play" and t.episodes = true
         m.menuAlone = t.alone = true
         netLoad("details", { itemId: itemId, profileId: profileId }, "onItemMenuEpisodes")
@@ -249,7 +249,7 @@ end sub
 sub onItemMenuSongs(event as object)
     r = event.getData()
     if not r.ok or r.data.Count() = 0 then return
-    m.global.music.command = { op: "play", songs: controlsArtistSongs(r.data), index: 0, from: m.menuFrom, shuffle: false, playlistId: invalid, more: invalid }
+    m.global.music.command = { op: "play", songs: r.data, index: 0, from: m.menuFrom, shuffle: false, playlistId: invalid, more: invalid }
 end sub
 
 ' A show or season plays the episode its page's Play plays, from its

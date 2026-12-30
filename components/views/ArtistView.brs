@@ -135,7 +135,7 @@ end sub
 sub onAllSongs(event as object)
     r = event.getData()
     if not r.ok or r.data.Count() = 0 then return
-    songs = controlsArtistSongs(r.data)
+    songs = r.data
     start = 0
     if m.shuffle then start = Rnd(songs.Count()) - 1
     playSongs(songs, start, m.artist.name, m.shuffle)
@@ -146,7 +146,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     key = uiPlayKey(key)
     if key = "OK" and (m.current = "play" or m.current = "shuffle")
         m.shuffle = m.current = "shuffle"
-        netLoad("rest", { op: "listMusicSongs", params: {}, query: { artistId: m.artist.id, sort: "album" }, offset: 0 }, "onAllSongs")
+        netLoad("rest", { op: "listMusicSongs", params: {}, query: { artistId: m.artist.id, sort: "released" }, offset: 0 }, "onAllSongs")
         return true
     end if
     if key = "OK" and m.current = "favorite"

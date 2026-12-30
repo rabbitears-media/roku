@@ -172,7 +172,7 @@ function menuReady() as boolean
     return true
 end function
 
-' By album title, as the server's album sort lists them: Zed, from 1990, last.
+' As the server's released sort lists them: b2's album from before its songs' 2004.
 function songsAnswer() as object
     GetGlobalAA().answerData = [{ id: "s2", albumId: "b2", year: 2004 }, { id: "s1", albumId: "b1", year: 1990 }]
     return {}
@@ -271,14 +271,14 @@ end sub
   assert.deepEqual(v.album.args, albumSongs, "its songs alone, in disc then track order, and no favorites");
   assert.deepEqual(v.collection.navigate, { to: "container", id: "c1" });
   assert.equal(v.artist.taken, true, "an artist's menu plays its songs, as Android TV's and tvOS's do");
-  assert.deepEqual(v.artist.args, { op: "listMusicSongs", params: {}, query: { artistId: "a1", sort: "album" }, offset: 0 }, "in the order the artist's Play plays them");
+  assert.deepEqual(v.artist.args, { op: "listMusicSongs", params: {}, query: { artistId: "a1", sort: "released" }, offset: 0 }, "oldest album first, as the artist's Play plays them");
   assert.equal(v.musicPlaylist.taken, true, "a music playlist's menu plays it from the top");
   assert.deepEqual(v.musicPlaylist.args, { profileId: "p1", playlistId: "p1" });
   assert.deepEqual(v.channel, { taken: true, navigate: null, music: null, loaded: "channelPlay", args: { channelId: "c1" } }, "its page's Play, though its menu has none");
   assert.deepEqual(v.channelVideos, { to: "player", item: { id: "v1" } }, "the video its page's Play plays");
   assert.equal(v.channelEmpty, null, "a channel with no videos has no Play");
   assert.deepEqual(v.none, { taken: false, navigate: null, music: null, loaded: null, args: null });
-  assert.deepEqual(v.artistSongs, { op: "play", songs: [{ id: "s1", albumId: "b1", year: 1990 }, { id: "s2", albumId: "b2", year: 2004 }], index: 0, from: "A", shuffle: false, playlistId: null, more: null }, "its albums oldest first");
+  assert.deepEqual(v.artistSongs, { op: "play", songs: [{ id: "s2", albumId: "b2", year: 2004 }, { id: "s1", albumId: "b1", year: 1990 }], index: 0, from: "A", shuffle: false, playlistId: null, more: null }, "in the server's order");
   assert.deepEqual(v.albumSongs, { op: "play", songs: [{ id: "s2", albumId: "b2", year: 2004 }, { id: "s1", albumId: "b1", year: 1990 }], index: 0, from: "Album", shuffle: false, playlistId: null, more: null }, "as the server lists them, from the album");
   assert.deepEqual(v.albumShuffle, { args: albumSongs, music: { op: "play", songs: [{ id: "s1" }], index: 0, from: "Album", shuffle: true, playlistId: null, more: null } });
   assert.deepEqual(v.mixSongs, { op: "play", songs: [{ id: "s1" }, { id: "s2" }], index: 0, from: "Mix", shuffle: false, playlistId: "p1", more: null });
@@ -785,11 +785,11 @@ end sub
   }
 });
 
-test("an artist's page Play plays its albums oldest first, as its tile's Play does", () => {
+test("an artist's page Play plays its songs oldest album first, as its tile's Play does", () => {
   mkdirSync(join(root, "build/tests"), { recursive: true });
   writeFileSync(
     join(root, "build/tests/remote-artist-stub.brs"),
-    `' The artist's songs by album title, as the server's album sort lists them.
+    `' The artist's songs as the server's released sort lists them, by album year.
 function artistPlay() as object
     m.global = { music: {} }
     m.shuffle = false
@@ -802,6 +802,7 @@ end function
 `,
   );
   const v = brsValues({ page: "artistPlay()" }, ["components/common/ui.brs", "components/common/view.brs", "components/common/menu.brs", "components/common/music.brs", "components/common/songs.brs", "components/views/ArtistView.brs", "build/tests/remote-artist-stub.brs"]);
-  assert.deepEqual(v.page.songs.map((s) => s.id), ["s1", "s2"]);
+  assert.deepEqual(v.page.songs.map((s) => s.id), ["s2", "s1"], "in the server's order");
   assert.equal(v.page.index, 0, "from its first");
+  assert.ok(read("components/views/ArtistView.brs").includes('query: { artistId: m.artist.id, sort: "released" }'), "oldest album first");
 });
