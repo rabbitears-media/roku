@@ -98,6 +98,8 @@ end sub
 
 sub start()
     p = m.top.params
+    ' Kept, as reading params copies the queue with it.
+    m.item = p.item
     m.global.observeFieldScoped("server", "onServerMoved")
     if p.station <> invalid
         m.station = p.station
@@ -140,7 +142,7 @@ sub onHandoff(event as object)
     if choice = "Move here"
         netCall("movePlaybackSession", { sessionId: m.there.id }, {}, invalid, "onMovedHere")
     else if choice = "Watch Together"
-        netCall("openWatchTogether", {}, {}, { itemId: m.top.params.item.id, fromSessionId: m.there.id }, "onOpenedThere")
+        netCall("openWatchTogether", {}, {}, { itemId: m.item.id, fromSessionId: m.there.id }, "onOpenedThere")
     else
         leave("back")
     end if
@@ -615,7 +617,7 @@ sub tick()
     at = m.video.position
     ' A Watch together and a station keep what the node reports.
     if m.station = invalid and m.tg = invalid
-        bar = playerBarClock(m.startMs, at, duration, m.top.params.item)
+        bar = playerBarClock(m.startMs, at, duration, m.item)
         at = bar.at
         duration = bar.duration
     end if

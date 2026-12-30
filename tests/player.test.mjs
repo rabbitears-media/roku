@@ -54,7 +54,7 @@ test("both players step a tune-in answer through the same lib decision", () => {
 // stream's start. A station and a Watch together keep the node's readings.
 test("the bar stands at the stream's start until the node plays, outside stations and Watch together", () => {
   const tick = body("tick");
-  assert.match(tick, /if m\.station = invalid and m\.tg = invalid\s+bar = playerBarClock\(m\.startMs, at, duration, m\.top\.params\.item\)/);
+  assert.match(tick, /if m\.station = invalid and m\.tg = invalid\s+bar = playerBarClock\(m\.startMs, at, duration, m\.item\)/);
   assert.ok(tick.indexOf("playerBarClock") < tick.indexOf("if m.scrub <> invalid then at = m.scrub"));
 });
 
