@@ -136,25 +136,16 @@ function musicAfterFailure(r as object, failures as integer, nextIndex as intege
     return "stop"
 end function
 
-' The queue with the playing song first and the rest in random order.
-function musicShuffle(songs as object, index as integer) as object
+' The queue with the playing song first and the rest in random order, by
+' random as libraryDeal takes it.
+function musicShuffle(songs as object, index as integer, random as function) as object
     rest = []
     for i = 0 to songs.Count() - 1
         if i <> index then rest.Push(songs[i])
     end for
+    libraryDeal(rest, random)
     out = [songs[index]]
-    out.Append(musicDeal(rest))
-    return out
-end function
-
-' The songs in random order; the argument is emptied.
-function musicDeal(songs as object) as object
-    out = []
-    while songs.Count() > 0
-        j = Rnd(songs.Count()) - 1
-        out.Push(songs[j])
-        songs.Delete(j)
-    end while
+    out.Append(rest)
     return out
 end function
 
@@ -169,10 +160,12 @@ end function
 ' songs came in; queue is the same array until shuffle deals it, so only a
 ' shuffled queue takes the batch separately, dealt at random after the
 ' songs already queued: shuffle covers what is loaded and extends with each
-' batch.
-sub musicGrow(queue as object, ordered as object, shuffle as boolean, batch as object)
+' batch. random is libraryDeal's.
+sub musicGrow(queue as object, ordered as object, shuffle as boolean, batch as object, random as function)
     ordered.Append(batch)
-    if shuffle then queue.Append(musicDeal(batch))
+    if not shuffle then return
+    libraryDeal(batch, random)
+    queue.Append(batch)
 end sub
 
 ' Numbers each song joining the queue from next on, as its entry, so the

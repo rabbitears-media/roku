@@ -96,16 +96,25 @@ sub testNowPlayingHintsSayWhatTheFocusedControlDoes()
     assertEqual(musicHints("clear", false, true), ["* shows the file details."])
 end sub
 
+' A draw that always takes the first of the songs left: a deal moves the
+' first to the end.
+function takeFirst(n as integer) as integer
+    return 0
+end function
+
+function songIds(songs as object) as object
+    out = []
+    for each s in songs
+        out.Push(s.id)
+    end for
+    return out
+end function
+
 sub testShuffleKeepsTheCurrentSongFirst()
     songs = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }, { id: 5 }]
-    out = musicShuffle(songs, 2)
-    assertEqual(out.Count(), 5)
-    assertEqual(out[0].id, 3)
-    seen = {}
-    for each s in out
-        seen[s.id.ToStr()] = true
-    end for
-    assertEqual(seen.Count(), 5, "every song once")
+    out = musicShuffle(songs, 2, takeFirst)
+    assertEqual(songIds(out), [3, 2, 4, 5, 1], "the rest dealt")
+    assertEqual(songIds(songs), [1, 2, 3, 4, 5], "the queue it was dealt from is left as it was")
 end sub
 
 sub testTheQueueGrowsWhenPlaybackNearsItsEnd()
@@ -119,7 +128,7 @@ end sub
 
 sub testAGrownQueueKeepsItsOrderWithoutShuffle()
     q = [{ id: 1 }, { id: 2 }]
-    musicGrow(q, q, false, [{ id: 3 }, { id: 4 }])
+    musicGrow(q, q, false, [{ id: 3 }, { id: 4 }], takeFirst)
     assertEqual(q.Count(), 4)
     assertEqual(q[3].id, 4)
 end sub
@@ -131,19 +140,12 @@ sub testAGrownShuffledQueueDealsTheBatchAfterWhatIsQueued()
     for i = 4 to 40
         batch.Push({ id: i })
     end for
-    musicGrow(queue, ordered, true, batch)
+    musicGrow(queue, ordered, true, batch, takeFirst)
     assertEqual(ordered.Count(), 40)
     assertEqual(ordered[39].id, 40, "the original order is kept for shuffle off")
     assertEqual(queue.Count(), 40)
     assertEqual([queue[0].id, queue[1].id, queue[2].id], [2, 3, 1], "what is queued does not move")
-    seen = {}
-    moved = false
-    for i = 3 to 39
-        seen[queue[i].id.ToStr()] = true
-        if queue[i].id <> i + 1 then moved = true
-    end for
-    assertEqual(seen.Count(), 37, "every new song once")
-    assertTrue(moved, "the batch is dealt at random")
+    assertEqual([queue[3].id, queue[38].id, queue[39].id], [5, 40, 4], "the batch is dealt")
 end sub
 
 sub testAlbumFactsAsTheBoardPrintsThem()

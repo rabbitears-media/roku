@@ -1008,14 +1008,19 @@ function libraryShuffle(items as object, series as dynamic, random as function) 
             rows.Push({ id: item.id, title: title })
         end if
     end for
-    for i = rows.Count() - 1 to 1 step -1
-        j = random(i + 1)
-        t = rows[i]
-        rows[i] = rows[j]
-        rows[j] = t
-    end for
+    libraryDeal(rows, random)
     return rows
 end function
+
+' Puts items in one random order, in place. random(n) answers 0 to n - 1.
+sub libraryDeal(items as object, random as function)
+    for i = items.Count() - 1 to 1 step -1
+        j = random(i + 1)
+        t = items[i]
+        items[i] = items[j]
+        items[j] = t
+    end for
+end sub
 
 function libraryDraw(n as integer) as integer
     return Rnd(n) - 1

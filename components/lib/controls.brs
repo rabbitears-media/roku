@@ -381,12 +381,7 @@ function controlsVideoShuffle(videos as object, random as function) as object
     for each v in videos
         rows.Push(v)
     end for
-    for i = rows.Count() - 1 to 1 step -1
-        j = random(i + 1)
-        t = rows[i]
-        rows[i] = rows[j]
-        rows[j] = t
-    end for
+    libraryDeal(rows, random)
     return rows
 end function
 

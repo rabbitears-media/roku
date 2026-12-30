@@ -72,7 +72,7 @@ sub onCommand(event as object)
         m.loadingMore = false
         m.shuffle = c.shuffle = true
         if m.shuffle
-            m.queue = musicShuffle(m.ordered, m.index)
+            m.queue = musicShuffle(m.ordered, m.index, libraryDraw)
             m.index = 0
         end if
         m.failures = 0
@@ -82,7 +82,7 @@ sub onCommand(event as object)
     else if c.op = "toggle" and m.heldMs <> invalid
         startSong()
     else if c.op = "toggle" and m.audio.state = "paused"
-        resume()
+        resumeSong()
     else if c.op = "toggle"
         m.resuming = false
         m.audio.control = "pause"
@@ -127,7 +127,7 @@ sub reorder(shuffle as boolean)
     song = m.queue[m.index]
     m.shuffle = shuffle
     if shuffle
-        m.queue = musicShuffle(m.queue, m.index)
+        m.queue = musicShuffle(m.queue, m.index, libraryDraw)
         m.index = 0
     else
         m.queue = m.ordered
@@ -175,7 +175,7 @@ sub onMore(event as object)
     if not r.ok then return
     m.more = r.rest
     m.entries = musicNumber(r.data, m.entries)
-    musicGrow(m.queue, m.ordered, m.shuffle, r.data)
+    musicGrow(m.queue, m.ordered, m.shuffle, r.data, libraryDraw)
     publish()
 end sub
 
@@ -352,7 +352,7 @@ end sub
 
 ' Plays on. After a long pause the server may have ended the session: where
 ' it is goes first, and a 404 for that starts a new session there.
-sub resume()
+sub resumeSong()
     if m.resuming then return
     if m.stream = invalid or not playerAsksFirst(m.pausedAt, Uptime(0))
         m.audio.control = "resume"

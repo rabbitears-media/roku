@@ -783,6 +783,19 @@ sub testShuffleOfNothingOrOneTitle()
     assertEqual(GetGlobalAA().draws, [], "nothing to draw")
 end sub
 
+sub testADealSwapsEachPlaceFromTheEndWithADrawnOneInPlace()
+    GetGlobalAA().draws = []
+    items = [1, 2, 3, 4]
+    libraryDeal(items, drawFirst)
+    assertEqual(items, [2, 3, 4, 1])
+    assertEqual(GetGlobalAA().draws, [4, 3, 2], "each place drawn from those not yet placed")
+    GetGlobalAA().draws = []
+    items = [7]
+    libraryDeal(items, drawFirst)
+    assertEqual(items, [7])
+    assertEqual(GetGlobalAA().draws, [], "nothing to draw")
+end sub
+
 sub testTheRealDrawStaysInRange()
     for i = 1 to 200
         j = libraryDraw(3)
