@@ -196,3 +196,28 @@ end sub
   assert.deepEqual(v.tileShow, { to: "player", item: { id: "e1", seasonNumber: 1 } }, "outside Search a show goes on as usual");
   assert.deepEqual(v.tileChannel, { to: "player", item: { id: "v1" } });
 });
+
+test("a failed search clears the last query's results and says it failed", () => {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  // SearchView's state showing one result for an earlier query.
+  writeFileSync(
+    join(root, "build/tests/search-failed-stub.brs"),
+    `function searchFailed() as object
+    m.states = {}
+    m.progress = {}
+    m.none = { text: "" }
+    m.results = {}
+    m.query = "dune"
+    show([{ title: "Movies", kind: "movies", items: [{ id: "m1", kind: "movie", parsedTitle: "Dune" }] }])
+    onFound({ getData: failedReply })
+    return { rows: m.results.content.getChildCount(), sections: m.sections.Count(), none: m.none.text }
+end function
+
+function failedReply() as object
+    return { ok: false, message: "timed out" }
+end function
+`,
+  );
+  const v = brsValues({ r: "searchFailed()" }, ["components/common/ui.brs", "components/common/sections.brs", "components/views/SearchView.brs", "build/tests/search-failed-stub.brs"]);
+  assert.deepEqual(v.r, { rows: 0, sections: 0, none: "Couldn't load: timed out" });
+});

@@ -67,7 +67,12 @@ end sub
 
 sub onFound(event as object)
     r = event.getData()
-    if not r.ok then return
+    if not r.ok
+        ' The last query's results would read as this one's.
+        show([])
+        m.none.text = uiListFailedText(r)
+        return
+    end if
     sections = searchSections(r.data)
     show(sections)
     if sections.Count() = 0 then m.none.text = "Nothing matches “" + m.query + "”."
