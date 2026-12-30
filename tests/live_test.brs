@@ -94,6 +94,30 @@ sub testBatchesHeldUnderThePlayerKeepEveryWatchChangeAndOneOfEachOtherKind()
     assertEqual(liveHeld(liveHeld(invalid, []), b), [], "whatever follows it")
 end sub
 
+sub testAWriteOfThisDeviceNamesWhatItMoved()
+    mark = { op: "putWatchState", params: { profileId: "p", itemId: "20" }, query: {}, body: {} }
+    assertEqual(liveWrote(mark, invalid), { kind: "watch", ids: { "20": true } })
+    assertEqual(liveWrote({ op: "dismissWatchState", params: { profileId: "p", itemId: "21" } }, invalid).ids, { "21": true })
+    assertEqual(liveWrote({ load: "markAll", args: { profileId: "p", itemIds: ["3", "4"], watched: true } }, {}), { kind: "watch", ids: { "3": true, "4": true } }, "a show, season, collection or playlist")
+    assertEqual(liveWrote({ op: "putYouTubeChannelWatchState", params: { profileId: "p", channelId: "c" } }, invalid).ids, { c: true })
+    assertEqual(liveWrote({ op: "putPlaylistProgress", params: { profileId: "p", playlistId: "5" } }, {}), { kind: "watch", ids: { "5": true } }, "a playlist's place is its watch state")
+    assertEqual(liveWrote({ op: "deleteCollectionProgress", params: { profileId: "p", collectionId: "6" } }, invalid), { kind: "watch", ids: { "6": true } })
+    assertEqual(liveWrote({ op: "addPlaylistEntry", params: { profileId: "p", playlistId: "7" } }, {}), { kind: "playlist", ids: { "7": true } })
+    assertEqual(liveWrote({ op: "createPlaylist", params: { profileId: "p" } }, { id: "8" }), { kind: "playlist", ids: { "8": true } })
+    assertEqual(liveWrote({ op: "putFavorite", params: { profileId: "p" } }, invalid), { kind: "state", ids: {} }, "a star, or an audience, may show anywhere")
+end sub
+
+sub testTheEchoOfAWriteOfThisDeviceIsNotToldAgain()
+    wrote = { "20": 100.0, "5": 100.0, "7": 100.0, "9": 60.0 }
+    echo = [{ kind: "watch_state", itemId: "20" }, { kind: "progress", playlistId: "5" }, { kind: "playlist", playlistId: "7" }]
+    assertEqual(liveUnechoed(echo, wrote, 105.0), invalid, "nothing left is no resync")
+    assertEqual(liveUnechoed(echo, wrote, 100.0 + limitSeconds("echo") + 1), echo, "too late to be its echo")
+    other = [{ kind: "watch_state", itemId: "21" }, { kind: "watch_state", itemId: "20" }, { kind: "station", stationId: "20" }, { kind: "playback", change: "ended", itemId: "20" }]
+    assertEqual(liveUnechoed(other, wrote, 105.0), [other[0], other[2], other[3]], "another title, another kind, and playback stay")
+    assertEqual(liveUnechoed([{ kind: "watch_state", itemId: "9" }], wrote, 105.0).Count(), 1, "a write long gone")
+    assertEqual(liveUnechoed([], wrote, 105.0), [], "a resync stays one")
+end sub
+
 sub testAScreenIsTouchedOnlyByAnItemItShows()
     change = liveWatched([{ kind: "watch_state", itemId: uid(20) }])
     shown = liveIds([{ id: uid(1), item: { id: uid(20), parentId: uid(2) } }, [{ id: uid(3), itemId: uid(4) }]])

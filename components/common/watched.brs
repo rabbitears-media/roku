@@ -8,7 +8,7 @@ function watchedControl(parent as object, watchStep as integer, small = false as
     return m.controls.watched
 end function
 
-' A mark has every view following the profile's state read it again.
-sub onMarked()
-    m.global.stateVersion = m.global.stateVersion + 1
+' A mark reaches the views that show what it marked.
+sub onMarked(event as object)
+    netWrote(event)
 end sub

@@ -63,7 +63,9 @@ test("a scan, a station or a playlist reaches the views that show it by its own 
 test("a watch change from elsewhere expires what is kept before the views it reaches read again", () => {
   const scene = readFileSync(join(root, "components/MainScene.brs"), "utf8");
   const subs = scene.split(/^end sub$/m).filter((s) => /m\.global\.watch = /.test(s));
-  assert.equal(subs.length, 1, "tell, which also tells what was held while the player was up");
+  assert.deepEqual(subs.map((s) => s.match(/^sub (\w+)/m)[1]), ["tell", "onWrote"], "tell also tells what was held while the player was up");
+  // A write of this device's expired what is kept as the server answered it,
+  // or waits in the queue, whose overlay the reads show.
   const tell = subs[0];
   const expired = tell.indexOf("m.global.cacheExpired = ");
   assert.ok(expired >= 0 && expired < tell.indexOf("m.global.watch = "), tell.match(/^sub \w+/m)[0]);
@@ -227,4 +229,22 @@ test("a read answers again only to a handler that draws it again", () => {
     if (/(menu|container|adding|batch)\.brs$|MainScene|PlayerView|MusicPlayer/.test(f)) assert.doesNotMatch(read(f), /\bnetDraw/, f);
   }
   assert.ok(drawn > 15, "the reads views draw again");
+});
+
+test("a write of this device's is told once, at once, and its echo is dropped", () => {
+  const read = (p) => readFileSync(join(root, p), "utf8");
+  const writers = { "components/common/watched.brs": "onMarked", "components/common/favorite.brs": "onFavorited", "components/common/menu.brs": "onItemMenuDone", "components/common/container.brs": "onContainerMoved", "components/common/adding.brs": "onAdded" };
+  for (const [f, handler] of Object.entries(writers)) {
+    const body = read(f).match(new RegExp(`^sub ${handler}\\([\\s\\S]*?^end sub$`, "m"))[0];
+    assert.match(body, /netWrote\(event\)/, `${f} ${handler}`);
+    assert.doesNotMatch(body, /Version = /, `${f} ${handler} raises no counter of its own`);
+  }
+  assert.match(read("components/common/adding.brs").match(/^sub onAddCreated\([\s\S]*?^end sub$/m)[0], /netWrote\(event\)/, "a new playlist shows even when adding to it fails");
+  const scene = read("components/MainScene.brs");
+  const tell = scene.match(/^sub tell\([\s\S]*?^end sub$/m)[0];
+  assert.ok(tell.indexOf("liveUnechoed(") >= 0 && tell.indexOf("liveUnechoed(") < tell.indexOf("m.global.live = "), "echoes are dropped before anything hears the batch");
+  assert.match(scene, /m\.global\.observeFieldScoped\("wrote", "onWrote"\)/);
+  const flush = read("components/tasks/QueueTask.brs").match(/^sub flush\(\)[\s\S]*?^end sub$/m)[0];
+  assert.match(flush, /if rejected then m\.global\.stateVersion = /, "only a refused write has the views read again");
+  assert.doesNotMatch(flush, /if removed\n[^\n]*stateVersion/);
 });

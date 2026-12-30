@@ -221,7 +221,7 @@ sub itemMenuFor(t as object, holder as object)
 end sub
 
 sub onItemMenuDone(event as object)
-    if event.getData().ok then m.global.stateVersion = m.global.stateVersion + 1
+    netWrote(event)
 end sub
 
 sub onItemMenuSeason(event as object)

@@ -27,5 +27,5 @@ sub onFavorited(event as object)
         parent.removeChild(old)
         if m.current = "favorite" and m.top.isInFocusChain() then uiFocus("favorite")
     end if
-    m.global.stateVersion = m.global.stateVersion + 1
+    netWrote(event)
 end sub

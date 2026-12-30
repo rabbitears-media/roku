@@ -31,6 +31,14 @@ sub netRun(request as object, handler as string)
     m.netTasks[handler] = task
 end sub
 
+' Hands the scene a write of this view's the server took, from its
+' handler's event: the views showing what it moved read again at once,
+' and the server's echo of it is not told again.
+sub netWrote(event as object)
+    r = event.getData()
+    if r.ok then m.global.wrote = { request: event.getRoSGNode().request, data: r.data }
+end sub
+
 ' The handler no longer receives the response of a call in flight, a read
 ' load in flight is stopped, and the session a playback load opens is ended.
 sub netDrop(handler as string)

@@ -81,6 +81,67 @@ function liveWatched(events as object) as dynamic
     return { ids: ids }
 end function
 
+' What a write this device made moves, from its request and the data the
+' server answered: { kind, ids }, "watch" for the watch state of the
+' titles, playlists, collections or channel named, "playlist" for a
+' playlist's entries, and "state" for anything else a view may show, as a
+' star or an audience.
+function liveWrote(request as object, data as dynamic) as object
+    op = request.op
+    p = request.params
+    id = invalid
+    kind = "watch"
+    if request.load = "markAll"
+        ids = {}
+        for each x in request.args.itemIds
+            ids[x] = true
+        end for
+        return { kind: kind, ids: ids }
+    else if op = "putWatchState" or op = "dismissWatchState"
+        id = p.itemId
+    else if op = "putYouTubeChannelWatchState"
+        id = p.channelId
+    else if op = "putPlaylistProgress" or op = "deletePlaylistProgress"
+        id = p.playlistId
+    else if op = "putCollectionProgress" or op = "deleteCollectionProgress"
+        id = p.collectionId
+    else if op = "addPlaylistEntry"
+        kind = "playlist"
+        id = p.playlistId
+    else if op = "createPlaylist"
+        kind = "playlist"
+        id = data.id
+    else
+        return { kind: "state", ids: {} }
+    end if
+    ids = {}
+    ids[id] = true
+    return { kind: kind, ids: ids }
+end function
+
+' A batch less the server's echoes of this device's writes, which were
+' told as they were made: a watch state, a place or a playlist naming an
+' id wrote holds, keyed to the second it was written, no longer than
+' limitSeconds("echo") before now. invalid when nothing is left, which is
+' no resync.
+function liveUnechoed(events as object, wrote as object, now as float) as dynamic
+    if events.Count() = 0 then return events
+    out = []
+    for each e in events
+        id = invalid
+        if e.kind = "watch_state"
+            id = e.itemId
+        else if e.kind = "progress" or e.kind = "playlist"
+            id = e.playlistId
+            if id = invalid then id = e.collectionId
+        end if
+        if id <> invalid then id = id.ToStr()
+        if id = invalid or not wrote.DoesExist(id) or now - wrote[id] > limitSeconds("echo") then out.Push(e)
+    end for
+    if out.Count() = 0 then return invalid
+    return out
+end function
+
 ' The ids of the titles, shows, playlists and collections a screen shows,
 ' by the id, itemId and showId of what its parts hold, however deep. Pass
 ' the parts that are shown, never a map of every state the profile has.

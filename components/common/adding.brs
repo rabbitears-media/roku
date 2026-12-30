@@ -72,6 +72,7 @@ sub onAddCreated(event as object)
         menuNotice("Couldn't make the playlist", r.message)
         return
     end if
+    netWrote(event)
     addEntry(r.data.id, m.addName)
 end sub
 
@@ -86,7 +87,7 @@ sub onAdded(event as object)
         menuNotice("Couldn't add", r.message)
         return
     end if
-    m.global.playlistVersion = m.global.playlistVersion + 1
+    netWrote(event)
     menuNotice("Added", "Added to " + m.addNamed + ".")
 end sub
 

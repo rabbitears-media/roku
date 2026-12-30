@@ -50,7 +50,9 @@ end function
 ' first on a resume after a pause of a minute or more; a list that follows
 ' watch changes reads again at most once a minute; whether an address's
 ' Health answered the server's id stands 15 seconds, and a search for a
-' lost server that found nothing 30.
+' lost server that found nothing 30; the server's event naming what this
+' device wrote is taken for its echo for 10 seconds, the queue's second
+' before it sends included; a later one is told again.
 function limitSeconds(name as string) as integer
     return {
         proof: 15
@@ -59,5 +61,6 @@ function limitSeconds(name as string) as integer
         report: 10
         pauseAsk: 60
         watchRead: 60
+        echo: 10
     }[name]
 end function

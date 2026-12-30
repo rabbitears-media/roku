@@ -121,6 +121,7 @@ sub flush()
     end if
     limit = queueBatchLimit()
     removed = false
+    rejected = false
     while m.state.entries.Count() > 0
         batch = queueBatch(m.state.entries, limit)
         out = queueAnswer(batch.actions, replay(batch))
@@ -130,6 +131,7 @@ sub flush()
         end if
         for each t in out.tell
             tell(t)
+            rejected = true
         end for
         if out.stop = enumQueueStops().single then limit = 1
         if out.stop = enumQueueStops().unsupported
@@ -139,10 +141,11 @@ sub flush()
         if out.stop = enumQueueStops().offline then schedule(30000)
         if out.stop <> enumQueueStops().done and out.stop <> enumQueueStops().single then exit while
     end while
-    if removed
-        m.global.cacheExpired = CreateObject("roDateTime").AsSeconds()
-        m.global.stateVersion = m.global.stateVersion + 1
-    end if
+    ' Reads now ask the server, as the overlay no longer stands in; the
+    ' views already show what it took, so only one it refused has them
+    ' read again.
+    if removed then m.global.cacheExpired = CreateObject("roDateTime").AsSeconds()
+    if rejected then m.global.stateVersion = m.global.stateVersion + 1
 end sub
 
 ' The server's answer to one batch.

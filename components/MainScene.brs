@@ -1,8 +1,9 @@
 sub init()
     m.top.backgroundURI = ""
     m.top.backgroundColor = uiColor("ground")
-    ' stateVersion rises whenever the profile's watch state may have moved
-    ' by its own doing, or on a resync; views that show it reload;
+    ' stateVersion rises on a resync, for a write of this device's that
+    ' moves no watch state nor a playlist, as a star, and for a queued one
+    ' the server refused; views that show the profile's state reload;
     ' shownVersion rises as a view is uncovered. locked holds while Who's watching shows.
     m.global.addFields({ server: "", serverName: "", token: "", discovered: false, me: {}, profileId: "", servers: [], decoder: {}, stateVersion: 0, shownVersion: 0, locked: false, signedOut: false })
     ' server is the base in use and trust how it is reached, as
@@ -32,8 +33,12 @@ sub init()
     m.global.addFields({ stationVersion: 0, playlistVersion: 0, libraryVersion: 0, hideVersion: 0 })
     m.global.addField("live", "assocarray", true)
     ' watch holds { ids } of the titles, playlists and collections whose
-    ' watch state moved, for the views that show them.
+    ' watch state moved, for the views that show them. A view sets wrote to
+    ' { request, data } of a write of its own the server took, as netWrote.
     m.global.addField("watch", "assocarray", true)
+    m.global.addField("wrote", "assocarray", true)
+    m.global.observeFieldScoped("wrote", "onWrote")
+    m.wrote = {}
     ' What ApiTask keeps: cacheExpired is the second of the last write the
     ' server answered.
     m.global.addFields({ cacheExpired: 0 })
@@ -312,6 +317,8 @@ end sub
 ' heard, as liveHeld keeps it.
 sub tell(events as object)
     if m.global.locked or m.global.me.device = invalid then return
+    events = liveUnechoed(events, m.wrote, UpTime(0))
+    if events = invalid then return
     m.global.live = { events: events }
     if m.stack.Peek().subtype() = "PlayerView"
         m.held = liveHeld(m.held, events)
@@ -327,6 +334,29 @@ sub tell(events as object)
     if liveNames(events, "library") then m.global.libraryVersion = m.global.libraryVersion + 1
     if liveNames(events, "household") then netCall("getMe", {}, {}, invalid, "onPreferences")
     if liveNames(events, "watch_together") then offersAsk()
+end sub
+
+' A write of this device's reaches the views that show what it moved at
+' once, and its echo from the server is dropped; one that moves no watch
+' state nor a playlist, as a star or an audience, has every view that
+' shows the profile's state read again.
+sub onWrote(event as object)
+    w = event.getData()
+    wrote = liveWrote(w.request, w.data)
+    now = UpTime(0)
+    for each id in m.wrote.Keys()
+        if now - m.wrote[id] > limitSeconds("echo") then m.wrote.Delete(id)
+    end for
+    for each id in wrote.ids
+        m.wrote[id] = now
+    end for
+    if wrote.kind = "watch"
+        m.global.watch = { ids: wrote.ids }
+    else if wrote.kind = "playlist"
+        m.global.playlistVersion = m.global.playlistVersion + 1
+    else
+        m.global.stateVersion = m.global.stateVersion + 1
+    end if
 end sub
 
 ' The Join banner over every view but the player: the newest Watch

@@ -56,7 +56,7 @@ sub onContainerMoved(event as object)
         menuNotice("Couldn't move", r.message)
         return
     end if
-    m.global.stateVersion = m.global.stateVersion + 1
+    netWrote(event)
     if route <> invalid then m.top.navigate = route
 end sub
 
