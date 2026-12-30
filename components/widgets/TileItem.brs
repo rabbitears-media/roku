@@ -12,63 +12,120 @@
 ' along the art's bottom trailing edge, stacking leftward; and more, true
 ' for the tile that ends a row and opens the whole list, drawn as See all
 ' on a raised block.
-sub draw()
-    uiClear(m.top)
-    c = m.top.itemContent
-    if c = invalid then return
+' Its nodes are made once; each content sets them, and only new art makes
+' a node.
+sub init()
     ' Inset by the room uiGridLayout and uiRowsAt give each tile for its ring.
-    g = m.top.CreateChild("Group")
-    g.translation = [uiRingReach(), uiRingReach()]
+    m.g = m.top.CreateChild("Group")
+    m.g.translation = [uiRingReach(), uiRingReach()]
+    g = m.g
+    m.block = uiShape(g, 16, 0, 0, 0, 0, uiColor("raised"))
+    ' Art over its placeholder, a block or for a round tile a disc; each box
+    ' ends in its art poster.
+    m.square = g.CreateChild("Group")
+    m.squareBack = uiRect(m.square, 0, 0, 0, 0, uiColor("raised"))
+    m.squareGlyph = uiImage(m.square, "", 0, 0, 0, 0, uiColor("muted"))
+    m.disc = g.CreateChild("MaskGroup")
+    m.disc.maskUri = "pkg:/images/disc.png"
+    m.discBack = uiImage(m.disc, "disc.png", 0, 0, 0, 0)
+    m.discGlyph = uiImage(m.disc, "", 0, 0, 0, 0, uiColor("muted"))
+    m.brand = uiImage(g, "brand.png", 0, 0, 0, 0)
+    m.seeAll = uiLabel(g, "See all", 30, true, "text", 0, 0)
+    m.seeAll.horizAlign = "center"
+    m.name = uiLabel(g, "", 30, true, "text", 16, 0)
+    m.name.horizAlign = "center"
+    m.track = uiRect(g, 0, 0, 0, 0, uiColor("track"))
+    m.bar = uiRect(g, 0, 0, 0, 0, uiColor("accent"))
+    m.playDisc = uiImage(g, "disc.png", 0, 0, 80, 80, uiColor("shade"))
+    m.playIcon = uiImage(g, "lucide-play-filled.png", 0, 0, 40, 40, uiColor("text"))
+    m.mark = uiImage(g, "", 0, 0, 0, 0, uiColor("accent"))
+    m.badges = []
+    for i = 0 to 1
+        m.badges.Push({ disc: uiImage(g, "disc.png", 0, 0, 40, 40, uiColor("shade")), icon: uiImage(g, "", 0, 0, 28, 28, uiColor("text")) })
+    end for
+    m.title = uiLabel(g, "", 26, true, "text", 0, 0)
+    m.caption = uiLabel(g, "", 24, false, "dim", 0, 0)
+    m.caption.maxLines = 1
+    m.caption2 = uiLabel(g, "", 24, false, "dim", 0, 0)
+    m.ring = uiRing(g, 0, 0, 0, 0)
+end sub
+
+sub draw()
+    c = m.top.itemContent
+    m.g.visible = c <> invalid
+    if c = invalid then return
     w = c.artWidth
     h = c.artHeight
-    if c.round <> invalid and c.round
+    round = c.round <> invalid and c.round
+    more = not round and c.more <> invalid and c.more
+    plain = not round and not more and c.plain <> invalid and c.plain
+    m.disc.visible = round
+    m.square.visible = not (round or more or plain)
+    m.block.visible = more or plain
+    m.seeAll.visible = more
+    m.brand.visible = plain
+    m.name.visible = plain
+    m.block.width = w
+    m.block.height = h
+    if round
         tint = ""
         if c.tint <> invalid then tint = c.tint
-        uiRound(g, c.itemId, 0, 0, w, c.glyph, c.hdPosterUrl, tint)
-    else if c.more <> invalid and c.more
-        uiShape(g, 16, 0, 0, w, h, uiColor("raised"))
-        label = uiLabel(g, "See all", 30, true, "text", 0, h \ 2 - 20)
-        label.width = w
-        label.horizAlign = "center"
-    else if c.plain <> invalid and c.plain
-        uiShape(g, 16, 0, 0, w, h, uiColor("raised"))
+        if tint = "" then tint = uiArtColor(c.itemId)
+        m.disc.maskSize = [w, w]
+        m.discBack.width = w
+        m.discBack.height = w
+        m.discBack.blendColor = tint
+        uiGlyphOn(m.discGlyph, c.glyph, w, w)
+        m.discArt = uiItemArt(m.disc, m.discArt, w, w, c.hdPosterUrl)
+        uiImageSet(m.ring, "disc-ring.png", -10, -10, w + 20, h + 20)
+    else
+        uiRingOn(m.ring, 0, 0, w, h)
+    end if
+    if more
+        m.seeAll.translation = [0, h \ 2 - 20]
+        m.seeAll.width = w
+    else if plain
         mark = h \ 4
-        uiImage(g, "brand.png", (w - mark) \ 2, h \ 2 - mark - 4, mark, mark)
-        name = uiLabel(g, c.title, 30, true, "text", 16, h \ 2 + 12)
-        name.width = w - 32
-        name.horizAlign = "center"
-    else
-        uiRect(g, 0, 0, w, h, uiArtColor(c.itemId))
-        uiGlyph(g, c.glyph, w, h)
-        uiArtPoster(g, w, h, c.hdPosterUrl)
+        uiImageSet(m.brand, "brand.png", (w - mark) \ 2, h \ 2 - mark - 4, mark, mark)
+        m.name.text = c.title
+        m.name.translation = [16, h \ 2 + 12]
+        m.name.width = w - 32
+    else if not round
+        m.squareBack.width = w
+        m.squareBack.height = h
+        m.squareBack.color = uiArtColor(c.itemId)
+        uiGlyphOn(m.squareGlyph, c.glyph, w, h)
+        m.squareArt = uiItemArt(m.square, m.squareArt, w, h, c.hdPosterUrl)
     end if
-    uiProgress(g, 0, h - 6, w, c.progress)
-    if c.plays <> invalid and c.plays
-        uiImage(g, "disc.png", (w - 80) \ 2, (h - 80) \ 2, 80, 80, uiColor("shade"))
-        uiImage(g, "lucide-play-filled.png", (w - 40) \ 2, (h - 40) \ 2, 40, 40, uiColor("text"))
-    end if
-    uiWatchMark(g, c.watchStep, 0, 0, w)
-    x = w - 54
-    for each icon in tileBadges(c.shared, c.smart)
-        uiImage(g, "disc.png", x, h - 54, 40, 40, uiColor("shade"))
-        uiImage(g, icon, x + 6, h - 48, 28, 28, uiColor("text"))
-        x = x - 46
+    uiProgressOn(m.track, m.bar, 0, h - 6, w, c.progress)
+    plays = c.plays <> invalid and c.plays
+    m.playDisc.visible = plays
+    m.playIcon.visible = plays
+    m.playDisc.translation = [(w - 80) \ 2, (h - 80) \ 2]
+    m.playIcon.translation = [(w - 40) \ 2, (h - 40) \ 2]
+    uiWatchMarkOn(m.mark, c.watchStep, 0, 0, w)
+    icons = tileBadges(c.shared, c.smart)
+    for i = 0 to m.badges.Count() - 1
+        b = m.badges[i]
+        b.disc.visible = i < icons.Count()
+        b.icon.visible = b.disc.visible
+        x = w - 54 - i * 46
+        b.disc.translation = [x, h - 54]
+        if b.icon.visible then uiImageSet(b.icon, icons[i], x + 6, h - 48, 28, 28)
     end for
-    title = uiLabel(g, c.title, 26, true, "text", 0, h + 12)
-    title.width = w
-    caption = uiLabel(g, c.shortDescriptionLine1, 24, false, "dim", 0, h + 46)
-    caption.width = w
-    caption.maxLines = 1
-    if c.shortDescriptionLine2 <> "" then uiLabel(g, c.shortDescriptionLine2, 24, false, "dim", 0, h + 78).width = w
-    if c.round <> invalid and c.round
-        m.ring = uiImage(g, "disc-ring.png", -10, -10, w + 20, h + 20, uiColor("accent"))
-        m.ring.visible = false
-    else
-        m.ring = uiRing(g, 0, 0, w, h)
-    end if
+    m.title.text = c.title
+    m.title.translation = [0, h + 12]
+    m.title.width = w
+    m.caption.text = c.shortDescriptionLine1
+    m.caption.translation = [0, h + 46]
+    m.caption.width = w
+    m.caption2.visible = c.shortDescriptionLine2 <> ""
+    m.caption2.text = c.shortDescriptionLine2
+    m.caption2.translation = [0, h + 78]
+    m.caption2.width = w
     onFocus()
 end sub
 
 sub onFocus()
-    if m.ring <> invalid then m.ring.visible = m.top.itemHasFocus and (m.top.gridHasFocus or m.top.rowListHasFocus)
+    m.ring.visible = m.top.itemHasFocus and (m.top.gridHasFocus or m.top.rowListHasFocus)
 end sub

@@ -62,13 +62,18 @@ end function
 
 function uiImage(parent as object, name as string, x as integer, y as integer, w as integer, h as integer, blend = "" as string) as object
     p = parent.CreateChild("Poster")
-    p.uri = "pkg:/images/" + name
-    p.translation = [x, y]
-    p.width = w
-    p.height = h
+    uiImageSet(p, name, x, y, w, h)
     if blend <> "" then p.blendColor = blend
     return p
 end function
+
+' An image of name; "" leaves the image as it is, as one an item sets later.
+sub uiImageSet(p as object, name as string, x as integer, y as integer, w as integer, h as integer)
+    if name <> "" then p.uri = "pkg:/images/" + name
+    p.translation = [x, y]
+    p.width = w
+    p.height = h
+end sub
 
 ' A rounded shape of radius 12, 14, 16 or 28, tinted to color.
 function uiShape(parent as object, radius as integer, x as integer, y as integer, w as integer, h as integer, color as string) as object
@@ -79,17 +84,36 @@ end function
 ' over a dim track, as libraryResumeFraction answers it; none for invalid.
 sub uiProgress(parent as object, x as integer, y as integer, w as integer, done as dynamic)
     if done = invalid then return
-    uiRect(parent, x, y, w, 6, uiColor("track"))
-    uiRect(parent, x, y, Int(w * done), 6, uiColor("accent"))
+    uiProgressOn(uiRect(parent, 0, 0, 0, 0, uiColor("track")), uiRect(parent, 0, 0, 0, 0, uiColor("accent")), x, y, w, done)
+end sub
+
+' The same bar on track and bar, rectangles made once; hidden for invalid.
+sub uiProgressOn(track as object, bar as object, x as integer, y as integer, w as integer, done as dynamic)
+    track.visible = done <> invalid
+    bar.visible = track.visible
+    if done = invalid then return
+    for each r in [track, bar]
+        r.translation = [x, y]
+        r.height = 6
+    end for
+    track.width = w
+    bar.width = Int(w * done)
 end sub
 
 ' The one focus ring: 5 px goldenrod, 5 px off the shape it marks.
 function uiRing(parent as object, x as integer, y as integer, w as integer, h as integer) as object
-    r = uiRingReach()
-    ring = uiImage(parent, "ring.9.png", x - r, y - r, w + 2 * r, h + 2 * r, uiColor("accent"))
+    ring = parent.CreateChild("Poster")
+    ring.blendColor = uiColor("accent")
     ring.visible = false
+    uiRingOn(ring, x, y, w, h)
     return ring
 end function
+
+' The same ring on ring, a Poster made once, around the shape at x, y.
+sub uiRingOn(ring as object, x as integer, y as integer, w as integer, h as integer)
+    r = uiRingReach()
+    uiImageSet(ring, "ring.9.png", x - r, y - r, w + 2 * r, h + 2 * r)
+end sub
 
 ' The screen every view lays out on, and the margin inside its edges.
 function uiScreenWidth() as integer
@@ -181,17 +205,32 @@ end function
 ' The icon of a kind, or of the plural a tab or section names, centered on a
 ' tile of w by h; none for a kind without one.
 sub uiGlyph(parent as object, kind as dynamic, w as integer, h as integer)
-    if type(kind) <> "roString" and type(kind) <> "String" then return
-    names = { movie: "lucide-film.png", movies: "lucide-film.png", show: "lucide-tv.png", shows: "lucide-tv.png", season: "lucide-tv.png", episode: "lucide-tv.png", episodes: "lucide-tv.png", album: "lucide-disc.png", albums: "lucide-disc.png", songs: "lucide-eighth-note.png", artist: "lucide-mic-vocal.png", artists: "lucide-mic-vocal.png", song: "lucide-eighth-note.png", channel: "lucide-tv-minimal-play.png", channels: "lucide-tv-minimal-play.png", video: "lucide-square-play.png", videos: "lucide-square-play.png", unwatched: "lucide-square-play.png", playlist: "lucide-list-music.png", playlists: "lucide-list-music.png", collection: "lucide-layers.png", collections: "lucide-layers.png", person: "lucide-user.png", people: "lucide-user.png", station: "lucide-radio.png", tv: "lucide-tv.png", music: "lucide-eighth-note.png" }
-    name = LCase(kind)
-    if not names.DoesExist(name) then return
+    if uiGlyphFile(kind) = "" then return
+    icon = parent.CreateChild("Poster")
+    icon.blendColor = uiColor("muted")
+    uiGlyphOn(icon, kind, w, h)
+end sub
+
+' The same icon on icon, a Poster made once; hidden for a kind without one.
+sub uiGlyphOn(icon as object, kind as dynamic, w as integer, h as integer)
+    file = uiGlyphFile(kind)
+    icon.visible = file <> ""
+    if file = "" then return
     side = w
     if h < side then side = h
     side = Int(side * 0.4)
     if side < 32 then side = 32
     if side > 96 then side = 96
-    uiImage(parent, names[name], (w - side) \ 2, (h - side) \ 2, side, side, uiColor("muted"))
+    uiImageSet(icon, file, (w - side) \ 2, (h - side) \ 2, side, side)
 end sub
+
+function uiGlyphFile(kind as dynamic) as string
+    if type(kind) <> "roString" and type(kind) <> "String" then return ""
+    names = { movie: "lucide-film.png", movies: "lucide-film.png", show: "lucide-tv.png", shows: "lucide-tv.png", season: "lucide-tv.png", episode: "lucide-tv.png", episodes: "lucide-tv.png", album: "lucide-disc.png", albums: "lucide-disc.png", songs: "lucide-eighth-note.png", artist: "lucide-mic-vocal.png", artists: "lucide-mic-vocal.png", song: "lucide-eighth-note.png", channel: "lucide-tv-minimal-play.png", channels: "lucide-tv-minimal-play.png", video: "lucide-square-play.png", videos: "lucide-square-play.png", unwatched: "lucide-square-play.png", playlist: "lucide-list-music.png", playlists: "lucide-list-music.png", collection: "lucide-layers.png", collections: "lucide-layers.png", person: "lucide-user.png", people: "lucide-user.png", station: "lucide-radio.png", tv: "lucide-tv.png", music: "lucide-eighth-note.png" }
+    name = LCase(kind)
+    if not names.DoesExist(name) then return ""
+    return names[name]
+end function
 
 ' A Poster for server artwork: clear until its image is ready, then faded
 ' in over the placeholder beneath it. One that fails stays clear.
@@ -212,6 +251,18 @@ function uiArtPoster(parent as object, w as integer, h as integer, url as string
     ' A texture already in memory may be ready at once, with no change to observe.
     if p.loadStatus = "ready" then p.opacity = 1
     return p
+end function
+
+' The art of a list item that is drawn again for other content: the poster
+' that ends the group art, showing what shown names, gives way to a new one
+' for another url or size, so nothing of the art before shows. Answers what
+' art shows.
+function uiItemArt(art as object, shown as dynamic, w as integer, h as integer, url as string) as string
+    key = url + " " + w.ToStr() + "x" + h.ToStr()
+    if key = shown then return key
+    if shown <> invalid then art.removeChildIndex(art.getChildCount() - 1)
+    uiArtPoster(art, w, h, url)
+    return key
 end function
 
 ' Shows server artwork at url in Poster p. The scene's HTTP agent fetches
@@ -331,8 +382,17 @@ end function
 ' The watch step's mark in the top right corner of art w wide at x, y, in
 ' amber, as formatWatchMark has it.
 sub uiWatchMark(parent as object, watchStep as integer, x as integer, y as integer, w as integer)
+    if formatWatchMark(watchStep) = "" then return
+    mark = parent.CreateChild("Poster")
+    mark.blendColor = uiColor("accent")
+    uiWatchMarkOn(mark, watchStep, x, y, w)
+end sub
+
+' The same mark on mark, a Poster made once; hidden for a step without one.
+sub uiWatchMarkOn(mark as object, watchStep as integer, x as integer, y as integer, w as integer)
     icon = formatWatchMark(watchStep)
-    if icon <> "" then uiImage(parent, icon, x + w - 36, y + 10, 26, 26, uiColor("accent"))
+    mark.visible = icon <> ""
+    if icon <> "" then uiImageSet(mark, icon, x + w - 36, y + 10, 26, 26)
 end sub
 
 ' A pill that is no control, as In sync with Helga: tone is a uiColor
