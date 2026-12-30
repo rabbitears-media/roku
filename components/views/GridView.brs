@@ -135,8 +135,35 @@ sub onGridStates(event as object)
     r = event.getData()
     if not r.ok then return
     m.data.Append(r.data)
-    if m.view = "library" then refill()
+    if m.view = "library" then restate()
 end sub
+
+' Titles listed as before and in the same order keep their tiles but for
+' those whose mark, bar or caption moved, which are made again; else the
+' grid fills anew.
+sub restate()
+    list = titles()
+    same = m.grid.content <> invalid and list.Count() = m.items.Count()
+    for i = 0 to list.Count() - 1
+        if not same then exit for
+        same = list[i].id = m.items[i].id
+    end for
+    if not same
+        refill()
+        return
+    end if
+    root = m.grid.content
+    for i = 0 to list.Count() - 1
+        c = root.getChild(i)
+        t = titleMarks(list[i])
+        if c.shortDescriptionLine1 <> t.caption or c.watchStep <> t.watchStep or not sameFraction(c.progress, t.progress) then root.replaceChild(titleTile(list[i]), i)
+    end for
+end sub
+
+function sameFraction(a as dynamic, b as dynamic) as boolean
+    if a = invalid or b = invalid then return a = invalid and b = invalid
+    return a = b
+end function
 
 ' Whether the filters need the titles loaded the other way: an adult who
 ' hides kids' content has the Kids filter's titles from the server, apart
@@ -233,6 +260,20 @@ sub fill()
     end if
     makeGrid(false)
     m.listed = ""
+    m.items = titles()
+    m.note = formatCountOf(m.items.Count(), m.top.params.kind)
+    if barOn() and m.count <> invalid then m.note = formatCountOfAll(m.items.Count(), m.count, m.top.params.kind, false)
+    drawBar()
+    root = CreateObject("roSGNode", "ContentNode")
+    for each item in m.items
+        root.appendChild(titleTile(item))
+    end for
+    m.grid.content = root
+    m.empty.text = uiPick(m.items.Count() = 0, libraryEmptyText(m.top.params.kind, m.view), "")
+end sub
+
+' The library's titles the filters keep, in the sort's order.
+function titles() as object
     list = libraryFilter(m.all, m.on, m.data.states, m.data.progress, m.data.favorites)
     if m.pick <> invalid and m.pick.id = m.genreOf
         kept = []
@@ -241,25 +282,24 @@ sub fill()
         end for
         list = kept
     end if
-    list = librarySort(list, m.sort, m.data.states, m.data.progress, m.reversed)
-    m.items = list
-    m.note = formatCountOf(list.Count(), m.top.params.kind)
-    if barOn() and m.count <> invalid then m.note = formatCountOfAll(list.Count(), m.count, m.top.params.kind, false)
-    drawBar()
-    root = CreateObject("roSGNode", "ContentNode")
-    h = m.artHeight
-    for each item in m.items
-        c = root.CreateChild("ContentNode")
-        c.title = itemTitle(item)
-        c.shortDescriptionLine1 = libraryCaption(item, m.data.progress)
-        c.hdPosterUrl = uiArtUrl(item, "poster")
-        c.addFields({ itemId: item.id, artWidth: m.width, artHeight: h, watchStep: libraryTileStep(item, m.data.states, m.data.progress), glyph: item.kind })
-        done = libraryResumeFraction({ item: item, state: m.data.states[item.id.ToStr()], video: false })
-        if done <> invalid then c.addFields({ progress: done })
-    end for
-    m.grid.content = root
-    m.empty.text = uiPick(m.items.Count() = 0, libraryEmptyText(m.top.params.kind, m.view), "")
-end sub
+    return librarySort(list, m.sort, m.data.states, m.data.progress, m.reversed)
+end function
+
+function titleTile(item as object) as object
+    t = titleMarks(item)
+    c = CreateObject("roSGNode", "ContentNode")
+    c.title = itemTitle(item)
+    c.shortDescriptionLine1 = t.caption
+    c.hdPosterUrl = uiArtUrl(item, "poster")
+    c.addFields({ itemId: item.id, artWidth: m.width, artHeight: m.artHeight, watchStep: t.watchStep, glyph: item.kind })
+    if t.progress <> invalid then c.addFields({ progress: t.progress })
+    return c
+end function
+
+' What of a title's tile follows its watch state.
+function titleMarks(item as object) as object
+    return { caption: libraryCaption(item, m.data.progress), watchStep: libraryTileStep(item, m.data.states, m.data.progress), progress: libraryResumeFraction({ item: item, state: m.data.states[item.id.ToStr()], video: false }) }
+end function
 
 ' The profile's playlists of this tab's kind or the collections it may see,
 ' as posters, or this tab's kind of stations, as wide tiles.
