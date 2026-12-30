@@ -241,3 +241,23 @@ sub testPreviousAndNextAreButtonsAndNoArrowChangesTrackOrSeeks()
         end for
     end for
 end sub
+
+sub testNowPlayingRedrawsOnlyForWhatItShows()
+    was = { song: { id: 1 }, from: "Low Tide", upNext: [{ id: 2 }], playing: true, shuffle: false, repeat: "off", audio: { source: { codec: "flac" } } }
+    assertEqual(musicNowMoved(invalid, was), "all", "the first")
+    paused = {}
+    paused.Append(was)
+    paused.playing = false
+    assertEqual(musicNowMoved(was, paused), "", "a pause it does not show")
+    stream = {}
+    stream.Append(paused)
+    stream.audio = { source: { codec: "flac" }, delivered: { verdict: "direct" } }
+    assertEqual(musicNowMoved(paused, stream), "audio", "the stream's details")
+    for each field in ["song", "upNext", "shuffle", "repeat", "station", "lines"]
+        moved = {}
+        moved.Append(stream)
+        moved[field] = "other"
+        assertEqual(musicNowMoved(stream, moved), "all", field)
+    end for
+    assertEqual(musicNowMoved(was, {}), "all", "nothing playing")
+end sub

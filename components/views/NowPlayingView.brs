@@ -24,6 +24,8 @@ sub init()
     m.clock = invalid
     m.knob = invalid
     m.drawn = false
+    m.shown = invalid
+    m.art = invalid
     m.groups = []
     m.details = false
 end sub
@@ -43,7 +45,15 @@ end sub
 
 sub onNow()
     if gone() then return
-    draw()
+    now = m.music.now
+    moved = musicNowMoved(m.shown, now)
+    if moved = "all"
+        draw()
+    else if moved = "audio" and m.art <> invalid
+        m.shown = now
+        drawArt(now)
+        hint()
+    end if
 end sub
 
 sub onPosition()
@@ -94,6 +104,7 @@ sub draw()
         return
     end if
     m.drawn = true
+    m.shown = now
     song = now.song
     ' Read before the redraw removes the focused control.
     focused = m.top.isInFocusChain()
@@ -103,6 +114,7 @@ sub draw()
     m.clock = invalid
     m.knob = invalid
     m.hint = invalid
+    m.art = invalid
     m.layout = [["previous", "next", "shuffle", "repeat", "favorite", "stop"], ["seek"]]
     m.list = []
     if now.station <> invalid then m.layout = [["stop"]]
@@ -114,12 +126,8 @@ sub draw()
     tint = uiRect(m.top, 0, 0, uiScreenWidth(), uiScreenHeight(), uiArtColor(song.albumId))
     tint.opacity = 0.25
     uiImage(m.top, "fade.png", 0, 0, uiScreenWidth(), uiScreenHeight())
-    m.groups = musicDetails(now.audio)
-    if m.details and m.groups.Count() > 0
-        detailsPanel(m.groups)
-    else
-        uiArt(m.top, { id: song.albumId }, "poster", uiMargin(), 225, 500, 500, uiArtUrl(song, "poster"), "album")
-    end if
+    m.art = m.top.CreateChild("Group")
+    drawArt(now)
     x = 652
     if now.station <> invalid
         uiLabel(m.top, "Station · " + now.station, 26, false, "sub", x, 358)
@@ -191,27 +199,38 @@ sub oneLine(text as dynamic, size as integer, bold as boolean, x as integer, y a
     uiLabel(m.top, text, size, bold, "accent", x, y, 480).maxLines = 1
 end sub
 
+' The song's art, or with details its file details in the art's place.
+sub drawArt(now as object)
+    uiClear(m.art)
+    m.groups = musicDetails(now.audio)
+    if m.details and m.groups.Count() > 0
+        detailsPanel(m.groups)
+    else
+        uiArt(m.art, { id: now.song.albumId }, "poster", uiMargin(), 225, 500, 500, uiArtUrl(now.song, "poster"), "album")
+    end if
+end sub
+
 ' The file details in the art's place, 500 x 500: each group's title over
 ' its rows, a dim label at the left and the value at the right edge, the
 ' whole centered.
 sub detailsPanel(groups as object)
-    uiShape(m.top, 16, uiMargin(), 225, 500, 500, uiColor("raised"))
+    uiShape(m.art, 16, uiMargin(), 225, 500, 500, uiColor("raised"))
     height = 24 * (groups.Count() - 1)
     for each g in groups
         height = height + 34 + 38 * g.rows.Count()
     end for
     y = 225 + (500 - height) \ 2
     for each g in groups
-        uiLabel(m.top, g.title, 24, true, "sub", 128, y)
+        uiLabel(m.art, g.title, 24, true, "sub", 128, y)
         y = y + 34
         for each r in g.rows
-            uiLabel(m.top, r.label, 26, false, "dim", 128, y)
-            v = uiLabel(m.top, r.value, 26, false, r.tone, 0, y)
+            uiLabel(m.art, r.label, 26, false, "dim", 128, y)
+            v = uiLabel(m.art, r.value, 26, false, r.tone, 0, y)
             right = 564 - Int(v.boundingRect().width)
             v.translation = [right, y]
             if r.tag <> ""
-                chip = uiShape(m.top, 12, 0, y + 1, 0, 30, uiColor("tag"))
-                l = uiLabel(m.top, r.tag, 22, true, "text", 0, y + 4)
+                chip = uiShape(m.art, 12, 0, y + 1, 0, 30, uiColor("tag"))
+                l = uiLabel(m.art, r.tag, 22, true, "text", 0, y + 4)
                 chip.width = l.boundingRect().width + 20
                 chip.translation = [right - 10 - chip.width, y + 1]
                 l.translation = [right - chip.width, y + 4]
@@ -329,7 +348,8 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
     if key = "options" and now.song <> invalid and m.groups.Count() > 0
         m.details = not m.details
-        draw()
+        drawArt(now)
+        hint()
         return true
     end if
     if key = "OK" and m.current = "stop"

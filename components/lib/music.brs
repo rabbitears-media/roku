@@ -231,3 +231,21 @@ function musicSongNumber(song as object, index as integer) as string
     if song.trackNumber <> invalid then return song.trackNumber.ToStr()
     return (index + 1).ToStr()
 end function
+
+' What a new now of the music player moves on Now playing, from was, the
+' one it drew: "all" for another song, up next, shuffle, repeat or
+' station; "audio" for the file details alone; "" for what it does not
+' show, as a pause or a resume.
+function musicNowMoved(was as dynamic, now as object) as string
+    if was = invalid or musicNowShown(was) <> musicNowShown(now) then return "all"
+    if FormatJson({ audio: was.audio }) <> FormatJson({ audio: now.audio }) then return "audio"
+    return ""
+end function
+
+function musicNowShown(now as object) as string
+    shown = {}
+    shown.Append(now)
+    shown.Delete("playing")
+    shown.Delete("audio")
+    return FormatJson(shown)
+end function
