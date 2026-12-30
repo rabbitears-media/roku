@@ -224,3 +224,45 @@ sub testAListFollowsWatchChangesWhereItsTilesShowWatchState()
         assertTrue(not liveListFollows(view, invalid), view)
     end for
 end sub
+
+' A map of each of keys to its value in values, true when none is given.
+function keyed(keys as object, values = invalid as dynamic) as object
+    out = {}
+    for i = 0 to keys.Count() - 1
+        out[keys[i]] = true
+        if values <> invalid then out[keys[i]] = values[i]
+    end for
+    return out
+end function
+
+sub testAListAddsTheIdsOfTheRowsItAppends()
+    shown = liveIds([[{ id: uid(1) }]])
+    liveCollect([{ id: uid(2), showId: uid(9) }], shown)
+    assertTrue(liveTouches({ ids: keyed([uid(2)]) }, shown), "a row appended")
+    assertTrue(liveTouches({ ids: keyed([uid(9)]) }, shown), "its show")
+    assertTrue(liveTouches({ ids: keyed([uid(1)]) }, shown), "a row loaded first")
+end sub
+
+sub testAWatchChangeReadsOnlyTheTitlesItTouched()
+    titles = [{ id: uid(1), kind: "movie" }, { id: uid(2), kind: "show" }, { id: uid(3), kind: "episode", showId: uid(2) }, { id: uid(4), kind: "episode", showId: uid(8) }]
+    assertEqual(liveDecorAsk(titles, keyed([uid(1), uid(7)])), { items: [uid(1)], shows: [] }, "a movie's state; what it does not show, nothing")
+    assertEqual(liveDecorAsk(titles, keyed([uid(2)])), { items: [uid(3)], shows: [uid(2)] }, "a show's progress and the state of its episode")
+    assertEqual(liveDecorAsk(titles, keyed([uid(8)])), { items: [uid(4)], shows: [] }, "an episode by its show alone")
+    many = []
+    touched = {}
+    for i = 1 to 11
+        many.Push({ id: uid(i), kind: "movie" })
+        touched[uid(i)] = true
+    end for
+    assertEqual(liveDecorAsk(many, touched), invalid, "past ten, every state")
+    many.Pop()
+    assertEqual(liveDecorAsk(many, touched).items.Count(), 10)
+end sub
+
+sub testAReadOfSomeStatesReplacesOnlyThose()
+    held = keyed([uid(1), uid(2), uid(3)], [{ watched: true }, { watched: false }, { watched: false }])
+    merged = liveMerged(held, keyed([uid(2)], [{ watched: true }]), [uid(2), uid(3)])
+    assertEqual(merged, keyed([uid(1), uid(2)], [{ watched: true }, { watched: true }]), "one read, one with none now")
+    every = keyed([uid(5)], [{ watched: true }])
+    assertEqual(liveMerged(merged, every, invalid), every, "a read of every state is all there is")
+end sub

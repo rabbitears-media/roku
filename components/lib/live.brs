@@ -180,6 +180,34 @@ function liveTouches(change as dynamic, shown as object) as boolean
     return false
 end function
 
+' What a list of titles reads after watch changes to touched, ids as
+' liveIds gives them: { items, shows }, the titles whose watch states and
+' the shows whose progress to read, an episode by its show too; invalid
+' past ten, for reading every state and every show's progress instead.
+function liveDecorAsk(titles as object, touched as object) as dynamic
+    ask = { items: [], shows: [] }
+    for each t in titles
+        id = t.id.ToStr()
+        if touched.DoesExist(id) or (t.showId <> invalid and touched.DoesExist(t.showId.ToStr()))
+            if t.kind = enumKinds().show then ask.shows.Push(id) else ask.items.Push(id)
+        end if
+    end for
+    if ask.items.Count() + ask.shows.Count() > 10 then return invalid
+    return ask
+end function
+
+' held, states or progress keyed by id, with each of asked taken from read,
+' a read of those alone, as none when read lacks it; read itself when
+' asked is invalid, a read of every one.
+function liveMerged(held as object, read as object, asked as dynamic) as object
+    if asked = invalid then return read
+    for each id in asked
+        held.Delete(id)
+        if read.DoesExist(id) then held[id] = read[id]
+    end for
+    return held
+end function
+
 ' Whether a list in view, sorted by sort, follows a watch change that names
 ' none of its tiles: its tiles show watched marks, resume bars or unwatched
 ' counts, its rows their counts, or Popular orders it by plays.

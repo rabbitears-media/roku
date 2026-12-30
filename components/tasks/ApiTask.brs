@@ -68,7 +68,7 @@ function answer(r as object) as object
         if a.statesFor <> invalid and result.ok then result.states = decorStates(a.statesFor)
         if a.progressFor <> invalid and result.ok then result.progress = decorProgress(a.progressFor)
     else if r.load = "decor"
-        result = done({ states: decorStates(a.profileId), progress: decorProgress(a.profileId) })
+        result = loadDecor(a)
     else if r.load = "rest"
         result = sendAll(a.op, a.params, a.query, 0, a.offset)
     else if r.load = "playOrder"
@@ -186,6 +186,25 @@ function decorProgress(profileId as string) as object
     r = progressById(profileId)
     if r.ok then return r.data
     return {}
+end function
+
+' The profile's watch states and each show's progress that decorate a
+' screen, every one, or with a.items and a.shows, as liveDecorAsk gives
+' them, only those titles' states and those shows' progress, named back as
+' items and shows for liveMerged.
+function loadDecor(a as object) as object
+    if a.items = invalid then return done({ states: decorStates(a.profileId), progress: decorProgress(a.profileId) })
+    d = { states: {}, progress: {}, items: a.items, shows: a.shows }
+    ' A 404 is a title with none yet; any other failure keeps what is shown.
+    for each id in a.items
+        r = send("getWatchState", { profileId: a.profileId, itemId: id })
+        if r.ok then d.states[id] = r.data else if r.status <> 404 then return r
+    end for
+    for each id in a.shows
+        r = send("getShowProgress", { profileId: a.profileId, showId: id })
+        if r.ok then d.progress[id] = r.data else if r.status <> 404 then return r
+    end for
+    return done(d)
 end function
 
 function done(data as object) as object

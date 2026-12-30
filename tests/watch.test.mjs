@@ -221,7 +221,7 @@ test("a read answers again only to a handler that draws it again", () => {
   assert.match(task, /if cacheRefresh\(m\.cache\) and apiAnswersAgain\(r\) then m\.top\.response = answer\(r\)/);
   assert.doesNotMatch(read("components/MainScene.brs"), /cacheVersion/);
   const files = ["components/MainScene.brs", "components/MusicPlayer.brs", ...["components/common", "components/views"].flatMap((d) => readdirSync(join(root, d)).filter((f) => f.endsWith(".brs")).map((f) => `${d}/${f}`))];
-  const once = ["onEntries", "onItems", "onTitles", "onAllSongs", "onOrder", "onDeepItem", "onContainerRows", "onAddLists", "batchOnRows"];
+  const once = ["onEntries", "onAllSongs", "onOrder", "onDeepItem", "onContainerRows", "onAddLists", "batchOnRows"];
   let drawn = 0;
   for (const f of files) {
     for (const m of read(f).matchAll(/\bnetDraw(?:Call)?\([^\n]*"(\w+)"\)$/gm)) {
@@ -330,4 +330,100 @@ end function
 test("an artist's Popular reads again for a change to its songs at once, for any other once a minute", () => {
   const artist = views.find((v) => v.name === "ArtistView.xml").source;
   assert.match(artist.match(/^sub onWatch\([\s\S]*?^end sub$/m)[0], /then owe\("watch"\) else watchedList\(true\)/);
+});
+
+// decor.brs: a list of titles reads, for watch changes alone, only the
+// states and progress they touched, as liveDecorAsk picks them.
+test("a list of titles reads only what a watch change touched, every state for a change of the profile's", () => {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  writeFileSync(
+    join(root, "build/tests/decor-stub.brs"),
+    `function decorReads(owed as object, inFlight as boolean) as object
+    m.global = { profileId: "p1" }
+    m.titles = [{ id: "m1", kind: "movie" }, { id: "s1", kind: "show" }, { id: "m2", kind: "movie" }]
+    m.ids = liveIds([m.titles])
+    m.netTasks = {}
+    if inFlight then m.netTasks.decorOnRead = {}
+    m.asked = invalid
+    m.owedNames = []
+    m.touched = invalid
+    decorWatched({ ids: { m1: true, elsewhere: true } })
+    decorWatched({ ids: { s1: true } })
+    decorWatched({ ids: { elsewhere: true } })
+    decorRead(owed)
+    return { asked: m.asked, owed: m.owedNames, touched: m.touched }
+end function
+
+function decorMerges() as object
+    m.states = { m1: { positionMs: 1 }, m2: { positionMs: 2 } }
+    m.progress = { s1: { watchStep: 50 } }
+    decorOnRead({ getData: function() as object
+        return { ok: true, data: { states: {}, progress: { s1: { watchStep: 100 } }, items: ["m1"], shows: ["s1"] } }
+    end function })
+    return { states: m.states, progress: m.progress, drawn: m.drawn }
+end function
+
+sub owe(what as string)
+    if m.owedNames = invalid then m.owedNames = []
+    m.owedNames.Push(what)
+end sub
+
+sub netDraw(name as string, args as object, handler as string)
+    m.asked = { name: name, args: args, handler: handler }
+end sub
+
+sub decorDrawn()
+    m.drawn = true
+end sub
+`,
+  );
+  const v = brsValues(
+    { watch: "decorReads({ watch: true }, false)", state: "decorReads({ watch: true, stateVersion: true }, false)", busy: "decorReads({ watch: true }, true)", merged: "decorMerges()" },
+    ["components/common/decor.brs", "build/tests/decor-stub.brs"],
+  );
+  assert.deepEqual(v.watch.owed, ["watch", "watch"], "only changes to a title shown are owed");
+  assert.deepEqual(v.watch.asked, { name: "decor", args: { profileId: "p1", items: ["m1"], shows: ["s1"] }, handler: "decorOnRead" });
+  assert.deepEqual(v.watch.touched, {}, "what was read is no longer kept");
+  assert.deepEqual(v.state.asked.args, { profileId: "p1" }, "a change to the profile's state reads every state");
+  assert.deepEqual(v.busy.asked.args, { profileId: "p1" }, "a read it drops has it read every state");
+  assert.deepEqual(v.merged, { states: { m2: { positionMs: 2 } }, progress: { s1: { watchStep: 100 } }, drawn: true });
+  for (const name of ["OccasionView", "PersonView"]) {
+    const source = views.find((x) => x.name === `${name}.xml`).source;
+    assert.match(source.match(/^sub onWatch\([\s\S]*?^end sub$/m)[0], /decorWatched\(event\.getData\(\)\)/, name);
+    assert.match(source.match(/^sub onOwed\([\s\S]*?^end sub$/m)[0], /decorRead\(owed\)/, name);
+  }
+});
+
+test("a read of some titles' states asks each alone, a 404 as none and any other failure as the read's", () => {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  const task = readFileSync(join(root, "components/tasks/ApiTask.brs"), "utf8");
+  // The loader runs alone over a fake server: brs cannot parse the task's try.
+  writeFileSync(
+    join(root, "build/tests/decor-task-stub.brs"),
+    `${task.match(/^function loadDecor\([\s\S]*?^end function$/m)[0]}
+
+function send(op as string, params = {} as object, query = {} as object, body = invalid as dynamic) as object
+    GetGlobalAA().calls.Push(op)
+    id = params.itemId
+    if id = invalid then id = params.showId
+    if id = "none" then return { ok: false, status: 404 }
+    if id = "down" then return { ok: false, status: 503 }
+    return { ok: true, status: 200, data: { id: id } }
+end function
+
+function done(data as object) as object
+    return { ok: true, data: data }
+end function
+
+function decorTask(items as object, shows as object) as object
+    GetGlobalAA().calls = []
+    r = loadDecor({ profileId: "p1", items: items, shows: shows })
+    return { ok: r.ok, data: r.data, calls: GetGlobalAA().calls }
+end function
+`,
+  );
+  const v = brsValues({ some: 'decorTask(["m1", "none"], ["s1"])', down: 'decorTask(["down"], [])' }, ["build/tests/decor-task-stub.brs"]);
+  assert.deepEqual(v.some.calls, ["getWatchState", "getWatchState", "getShowProgress"]);
+  assert.deepEqual(v.some.data, { states: { m1: { id: "m1" } }, progress: { s1: { id: "s1" } }, items: ["m1", "none"], shows: ["s1"] });
+  assert.equal(v.down.ok, false, "a failure keeps what is shown");
 });

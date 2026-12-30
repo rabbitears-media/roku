@@ -25,20 +25,35 @@ sub load()
     name.maxLines = 2
     m.below = 110 + Int(name.boundingRect().height) + 20
     m.note = uiLabel(m.top, "", 30, false, "dim", 296, m.below)
-    netLoad("list", { op: "listItems", params: {}, query: { personId: p.id }, statesFor: m.global.profileId, progressFor: m.global.profileId }, "onItems")
+    netDraw("list", { op: "listItems", params: {}, query: { personId: p.id }, statesFor: m.global.profileId, progressFor: m.global.profileId }, "onItems")
 end sub
 
+' A second answer, the server's after a kept one, draws the titles again,
+' keeping the focus.
 sub onItems(event as object)
     r = event.getData()
+    focused = m.top.isInFocusChain()
+    at = 0
+    if m.controls.grid <> invalid
+        at = m.controls.grid.itemFocused
+        m.top.removeChild(m.controls.grid)
+        m.controls.grid = invalid
+    end if
+    batchStop()
+    m.titles = invalid
     if not r.ok
         m.note.text = uiLoadFailedText(r)
+        ' The focused control is gone; the view keeps focus so Back still works.
+        if focused then m.top.setFocus(true)
         return
     end if
-    m.items = r.data
+    m.titles = r.data
+    m.ids = liveIds([m.titles])
     m.progress = r.progress
     m.states = r.states
-    if m.items.Count() = 0
-        m.note.text = formatCountOf(0, "title")
+    m.note.text = formatCountOf(m.titles.Count(), "title", r.rest <> invalid)
+    if m.titles.Count() = 0
+        if focused then m.top.setFocus(true)
         return
     end if
     ' The library grid's seven posters across.
@@ -55,21 +70,23 @@ sub onItems(event as object)
     grid.observeFieldScoped("itemSelected", "onPick")
     m.controls.grid = grid
     m.layout = [["grid"]]
-    grid.content = CreateObject("roSGNode", "ContentNode")
+    root = CreateObject("roSGNode", "ContentNode")
+    addTiles(root, m.titles)
+    grid.content = root
     batchStart(grid, r.rest)
-    addTiles(m.items)
+    if at > 0 and at < m.titles.Count() then grid.jumpToItem = at
     m.current = "grid"
-    if m.top.isInFocusChain() then uiFocus(m.current)
+    if focused then uiFocus(m.current)
 end sub
 
 sub batchRows(rows as object)
-    m.items.Append(rows)
-    addTiles(rows)
+    m.titles.Append(rows)
+    liveCollect(rows, m.ids)
+    m.note.text = formatCountOf(m.titles.Count(), "title", batchMore())
+    addTiles(m.controls.grid.content, rows)
 end sub
 
-sub addTiles(items as object)
-    m.note.text = formatCountOf(m.items.Count(), "title", batchMore())
-    root = m.controls.grid.content
+sub addTiles(root as object, items as object)
     for each item in items
         c = root.CreateChild("ContentNode")
         c.title = itemTitle(item)
@@ -82,14 +99,14 @@ sub addTiles(items as object)
 end sub
 
 sub onPick(event as object)
-    m.top.navigate = { to: "details", item: m.items[event.getData()] }
+    m.top.navigate = { to: "details", item: m.titles[event.getData()] }
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press or m.controls.grid = invalid then return false
     if itemMenuKey(key) then return true
-    if (key = "options" or key = "play") and m.current = "grid" and m.items.Count() > 0
-        t = itemMenuTitle(m.items[m.controls.grid.itemFocused], m.states, m.progress)
+    if (key = "options" or key = "play") and m.current = "grid" and m.titles.Count() > 0
+        t = itemMenuTitle(m.titles[m.controls.grid.itemFocused], m.states, m.progress)
         if key = "play" then return itemMenuPlay(t)
         itemMenu(t)
         return true
@@ -98,27 +115,22 @@ function onKeyEvent(key as string, press as boolean) as boolean
 end function
 
 ' Resume bars follow the profile's state and the watch changes they show.
-sub onOwed(_owed as object)
-    if m.controls.grid <> invalid then netDraw("decor", { profileId: m.global.profileId }, "onDecor")
+sub onOwed(owed as object)
+    if m.controls.grid <> invalid then decorRead(owed)
 end sub
 
 ' The rows drawn again with the states read, keeping the one in focus.
-sub onDecor(event as object)
-    r = event.getData()
-    if not r.ok then return
-    m.states = r.data.states
-    m.progress = r.data.progress
-    list = m.controls.grid
-    at = list.itemFocused
+sub decorDrawn()
+    grid = m.controls.grid
+    at = grid.itemFocused
     root = CreateObject("roSGNode", "ContentNode")
-    list.content = root
-    addTiles(m.items)
-    list.content = root
-    if at > 0 then list.jumpToItem = at
+    addTiles(root, m.titles)
+    grid.content = root
+    if at > 0 then grid.jumpToItem = at
 end sub
 
 ' Only a change to a title of the person reads the states again.
 sub onWatch(event as object)
     if uiDropped(m.global, "watch") or m.controls.grid = invalid then return
-    if liveTouches(event.getData(), liveIds([m.items])) then owe("watch")
+    decorWatched(event.getData())
 end sub

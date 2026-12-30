@@ -22,7 +22,7 @@ end function
 sub load()
     o = m.top.params.occasion
     wash(libraryWash(o.colors, o.wash))
-    netLoad("list", { op: "listItems", params: {}, query: { occasionId: o.id }, statesFor: m.global.profileId, progressFor: m.global.profileId }, "onTitles")
+    netDraw("list", { op: "listItems", params: {}, query: { occasionId: o.id }, statesFor: m.global.profileId, progressFor: m.global.profileId }, "onTitles")
 end sub
 
 ' Static, and drawn first so every control sits over it.
@@ -33,23 +33,37 @@ sub wash(glows as object)
     end for
 end sub
 
+' A second answer, the server's after a kept one, draws the titles again
+' over the wash, keeping the focus.
 sub onTitles(event as object)
     r = event.getData()
+    focused = m.top.isInFocusChain()
+    at = 0
+    if m.controls.titles <> invalid then at = m.controls.titles.itemFocused
+    if m.body <> invalid then m.top.removeChild(m.body)
+    m.body = m.top.CreateChild("Group")
+    m.controls = {}
+    m.titles = invalid
+    batchStop()
     if not r.ok
-        uiLoadFailed(m.top, r)
+        uiLoadFailed(m.body, r)
+        ' The focused control is gone; the view keeps focus so Back still works.
+        if focused then m.top.setFocus(true)
         return
     end if
     o = m.top.params.occasion
     m.titles = r.data
+    m.ids = liveIds([m.titles])
     m.states = r.states
     m.progress = r.progress
-    title = uiLabel(m.top, o.name, 60, true, "text", uiMargin(), uiMargin(), 560)
+    title = uiLabel(m.body, o.name, 60, true, "text", uiMargin(), uiMargin(), 560)
     title.maxLines = 2
     if m.titles.Count() = 0
-        uiLabel(m.top, "Nothing in this occasion yet.", 28, false, "dim", 704, 196)
+        uiLabel(m.body, "Nothing in this occasion yet.", 28, false, "dim", 704, 196)
+        if focused then m.top.setFocus(true)
         return
     end if
-    list = m.top.CreateChild("MarkupList")
+    list = m.body.CreateChild("MarkupList")
     list.itemComponentName = "EntryItem"
     uiGridLayout(list, 704, 196, 1128, 96, 0, 6)
     list.numRows = 8
@@ -62,12 +76,14 @@ sub onTitles(event as object)
     addRows(root, m.titles)
     list.content = root
     batchStart(list, r.rest)
+    if at > 0 and at < m.titles.Count() then list.jumpToItem = at
     m.current = "titles"
-    if m.top.isInFocusChain() then uiFocus(m.current)
+    if focused then uiFocus(m.current)
 end sub
 
 sub batchRows(rows as object)
     m.titles.Append(rows)
+    liveCollect(rows, m.ids)
     addRows(m.controls.titles.content, rows)
 end sub
 
@@ -100,16 +116,12 @@ sub onTitle(event as object)
 end sub
 
 ' Resume bars follow the profile's state and the watch changes they show.
-sub onOwed(_owed as object)
-    if m.controls.titles <> invalid then netDraw("decor", { profileId: m.global.profileId }, "onDecor")
+sub onOwed(owed as object)
+    if m.controls.titles <> invalid then decorRead(owed)
 end sub
 
 ' The rows drawn again with the states read, keeping the one in focus.
-sub onDecor(event as object)
-    r = event.getData()
-    if not r.ok then return
-    m.states = r.data.states
-    m.progress = r.data.progress
+sub decorDrawn()
     list = m.controls.titles
     at = list.itemFocused
     root = CreateObject("roSGNode", "ContentNode")
@@ -121,5 +133,5 @@ end sub
 ' Only a change to a title of the occasion reads the states again.
 sub onWatch(event as object)
     if uiDropped(m.global, "watch") or m.controls.titles = invalid then return
-    if liveTouches(event.getData(), liveIds([m.titles])) then owe("watch")
+    decorWatched(event.getData())
 end sub
