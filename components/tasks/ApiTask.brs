@@ -95,6 +95,8 @@ function answer(r as object) as object
         result = done({ on: favoriteOf(a.profileId, a.itemId) })
     else if r.load = "container"
         result = loadContainer(a)
+    else if r.load = "containerPlay"
+        result = loadContainerPlay(a)
     else
         reportError("No load is named " + r.load + ".", "")
         result = apiUnsupported()
@@ -738,6 +740,31 @@ function loadContainer(a as object) as object
         if not entries.ok then return entries
         d.entries = entries.data
         d.rest = apiNextBatch("listPlaylistEntries", params, {}, entries.nextOffset)
+    end if
+    return done(d)
+end function
+
+' What containerPlay plays from: the rows and progress of a playlist of
+' movies, tv or YouTube or of a collection, as loadContainer reads them, and
+' states, the watch state of the movie a collection's Play starts, at its
+' place or with a.restart its first, whose edition it resumes in.
+function loadContainerPlay(a as object) as object
+    if a.kind = enumKinds().playlist
+        rows = sendAll("listPlaylistPlayOrder", { profileId: a.profileId, playlistId: a.id }, {})
+        p = send("getPlaylistProgress", { profileId: a.profileId, playlistId: a.id })
+    else
+        rows = sendAll("listCollectionMovies", { collectionId: a.id }, {})
+        p = send("getCollectionProgress", { profileId: a.profileId, collectionId: a.id })
+    end if
+    if not rows.ok then return rows
+    d = { rows: rows.data, progress: invalid, states: {} }
+    if p.ok then d.progress = p.data
+    place = controlsContainerPlay(d.progress, d.rows)
+    if a.kind = enumKinds().collection and place <> invalid
+        movie = d.rows[place.index]
+        if a.restart then movie = d.rows[0]
+        state = stateOf(a.profileId, movie.id)
+        if state <> invalid then d.states[movie.id.ToStr()] = state
     end if
     return done(d)
 end function

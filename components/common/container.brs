@@ -8,7 +8,7 @@
 sub containerPlay(c as object, restart as boolean)
     m.container = c
     m.containerRestart = restart
-    netLoad("container", { kind: c.kind, id: c.id, profileId: m.global.profileId, music: false }, "onContainerRows")
+    netLoad("containerPlay", { kind: c.kind, id: c.id, profileId: m.global.profileId, restart: restart }, "onContainerRows")
 end sub
 
 sub onContainerRows(event as object)

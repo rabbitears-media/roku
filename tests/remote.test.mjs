@@ -848,3 +848,74 @@ end function
   assert.equal(v.page.index, 0, "from its first");
   assert.ok(read("components/views/ArtistView.brs").includes('query: { artistId: m.artist.id, sort: "released" }'), "oldest album first");
 });
+
+test("Play on a playlist or collection reads only its rows, its place and the edition the movie it starts resumes in", () => {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  const tasks = read("components/tasks/ApiTask.brs");
+  writeFileSync(
+    join(root, "build/tests/remote-container-stub.brs"),
+    `${body(tasks, "loadContainerPlay")}
+
+${body(tasks, "stateOf")}
+
+' Collection c1 holds m1 and m2, its place at m2, which was left in edition ed2.
+function send(op as string, params = {} as object, query = {} as object, body = invalid as dynamic) as object
+    GetGlobalAA().calls.Push(op)
+    if op = "getWatchState" and params.itemId = "m2" then return { ok: true, data: { itemId: "m2", positionMs: 9000, watched: false, editionId: "ed2" } }
+    if op = "getWatchState" then return { ok: false }
+    return { ok: true, data: { status: "next", index: 1, itemId: "m2" } }
+end function
+
+function sendAll(op as string, params as object, query as object, max = 0 as integer, offset = 0 as dynamic) as object
+    GetGlobalAA().calls.Push(op)
+    if op = "listCollectionMovies" then return { ok: true, data: [{ id: "m1", kind: "movie", parsedTitle: "One" }, { id: "m2", kind: "movie", parsedTitle: "Two" }] }
+    return { ok: true, data: [{ kind: "movie", entryId: "r1", itemId: "m1", item: { id: "m1", kind: "movie", parsedTitle: "One" } }, { kind: "movie", entryId: "r2", itemId: "m2", item: { id: "m2", kind: "movie", parsedTitle: "Two" } }] }
+end function
+
+function done(data as object) as object
+    return { ok: true, data: data }
+end function
+
+' The load runs at once over the fake server.
+sub netLoad(name as string, args as object, callback as string)
+    GetGlobalAA().loaded = { name: name, args: args }
+    GetGlobalAA().answered = loadContainerPlay(args)
+    if callback = "onContainerRows" then onContainerRows({ getData: function() as object
+        return GetGlobalAA().answered
+    end function })
+end sub
+
+sub netCall(op as string, params as object, query as object, body as dynamic, callback as string)
+    GetGlobalAA().calls.Push(op)
+end sub
+
+' Play, or Start over with restart, on kind c1, then where it goes.
+function containerStart(kind as string, restart as boolean) as object
+    m.global = { profileId: "p1" }
+    m.top = {}
+    m.containerRoute = invalid
+    GetGlobalAA().calls = []
+    containerPlay({ kind: kind, id: "c1", name: "Saga", progress: invalid }, restart)
+    return { loaded: GetGlobalAA().loaded, calls: GetGlobalAA().calls, navigate: m.top.navigate, route: m.containerRoute }
+end function
+`,
+  );
+  const v = brsValues(
+    {
+      collection: 'containerStart("collection", false)',
+      restart: 'containerStart("collection", true)',
+      playlist: 'containerStart("playlist", false)',
+    },
+    ["components/common/container.brs", "build/tests/remote-container-stub.brs"],
+  );
+  assert.deepEqual(v.collection.loaded, { name: "containerPlay", args: { kind: "collection", id: "c1", profileId: "p1", restart: false } });
+  assert.deepEqual(v.collection.calls, ["listCollectionMovies", "getCollectionProgress", "getWatchState"], "no favorite, holder or every watch state");
+  assert.equal(v.collection.navigate.item.id, "m2", "from its place");
+  assert.equal(v.collection.navigate.editionId, "ed2", "in the edition the movie was left in");
+  assert.equal(v.restart.route.item.id, "m1", "Start over from its first");
+  assert.equal(v.restart.route.editionId, undefined, "whose own state names no edition");
+  assert.deepEqual(v.restart.calls, ["listCollectionMovies", "getCollectionProgress", "getWatchState", "putCollectionProgress"]);
+  assert.deepEqual(v.playlist.calls, ["listPlaylistPlayOrder", "getPlaylistProgress"], "a playlist reads no state");
+  assert.equal(v.playlist.navigate.item.id, "m2");
+  assert.equal(v.playlist.navigate.playlistId, "c1");
+});
