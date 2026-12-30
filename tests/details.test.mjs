@@ -163,3 +163,53 @@ test("a details answer like the one drawn redraws nothing", () => {
   assert.match(on, /answer = FormatJson\(r\.data\)\s+if answer <> "" and answer = m\.answer then return\s+m\.answer = answer\s+m\.d = r\.data\s+redraw\(\)/);
   assert.match(on, /if not r\.ok\s+m\.answer = invalid/, "a failure clears the page, so the next answer draws");
 });
+
+test("a redraw keeps each list's place, over the place the draw jumps to", async () => {
+  const { mkdirSync, writeFileSync } = await import("node:fs");
+  const { brsValues } = await import("./brs-eval.mjs");
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  // As SeasonView's draw: a list of six that jumps to its Play target, 4,
+  // and a related shelf of three. brs has no MarkupList or RowList.
+  writeFileSync(
+    join(root, "build/tests/details-stub.brs"),
+    `sub draw()
+    list = CreateObject("roSGNode", "Node")
+    list.addFields({ itemFocused: 0, jumpToItem: -1, content: shelf(6) })
+    list.jumpToItem = 4
+    m.controls.list = list
+    rows = CreateObject("roSGNode", "Node")
+    content = CreateObject("roSGNode", "ContentNode")
+    content.appendChild(shelf(3))
+    rows.addFields({ rowItemFocused: [0, 0], jumpToRowItem: [], content: content })
+    m.controls.related0 = rows
+    m.current = "list"
+end sub
+
+function shelf(n as integer) as object
+    c = CreateObject("roSGNode", "ContentNode")
+    for i = 1 to n
+        c.CreateChild("ContentNode")
+    end for
+    return c
+end function
+
+function redrawnAt(item as integer, row as object) as object
+    m.top = CreateObject("roSGNode", "Group")
+    m.controls = invalid
+    redraw()
+    m.controls.list.itemFocused = item
+    m.controls.related0.rowItemFocused = row
+    redraw()
+    return { item: m.controls.list.jumpToItem, row: m.controls.related0.jumpToRowItem }
+end function
+`,
+  );
+  const v = brsValues({ moved: "redrawnAt(1, [0, 2])", top: "redrawnAt(0, [0, 0])", gone: "redrawnAt(9, [0, 5])" }, [
+    "components/common/ui.brs",
+    "components/common/details.brs",
+    "build/tests/details-stub.brs",
+  ]);
+  assert.deepEqual(v.moved, { item: 1, row: [0, 2] });
+  assert.deepEqual(v.top.item, 0, "the top of the list is a place too");
+  assert.deepEqual(v.gone, { item: 4, row: [] }, "a place the new list lacks leaves the draw's");
+});

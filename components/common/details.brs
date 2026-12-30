@@ -36,8 +36,10 @@ sub onDetails(event as object)
     redraw()
 end sub
 
-' Draws m.d again, keeping focus on the same control while it exists.
+' Draws m.d again, keeping focus on the same control while it exists, and
+' each list's place over the one draw jumps to.
 sub redraw()
+    places = listPlaces()
     m.controls = {}
     m.rings = {}
     keep = m.current
@@ -46,8 +48,37 @@ sub redraw()
     focused = m.top.isInFocusChain()
     uiClear(m.top)
     draw()
+    for each id in places
+        listJump(m.controls[id], places[id])
+    end for
     if keep <> invalid and m.controls[keep] <> invalid then m.current = keep
     if focused then uiFocus(m.current)
+end sub
+
+' The focused item of each MarkupList, [row, item] of each RowList, by id.
+function listPlaces() as object
+    places = {}
+    if m.controls = invalid then return places
+    for each id in m.controls
+        c = m.controls[id]
+        if c.hasField("rowItemFocused")
+            places[id] = c.rowItemFocused
+        else if c.hasField("itemFocused")
+            places[id] = c.itemFocused
+        end if
+    end for
+    return places
+end function
+
+sub listJump(list as dynamic, place as dynamic)
+    if list = invalid or list.content = invalid then return
+    if Type(place) = "roArray"
+        if not list.hasField("jumpToRowItem") or place.Count() < 2 or place[0] < 0 or place[1] < 0 then return
+        row = list.content.getChild(place[0])
+        if row <> invalid and place[1] < row.getChildCount() then list.jumpToRowItem = place
+    else if list.hasField("jumpToItem") and place >= 0 and place < list.content.getChildCount()
+        list.jumpToItem = place
+    end if
 end sub
 
 sub factsLine(parts as object, x as integer, y as integer)
