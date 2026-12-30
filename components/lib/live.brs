@@ -87,17 +87,19 @@ end function
 ' playlist's entries, and "state" for anything else a view may show, as a
 ' star or an audience.
 function liveWrote(request as object, data as dynamic) as object
-    op = request.op
-    p = request.params
-    id = invalid
     kind = "watch"
-    if request.load = "markAll"
+    if request.load <> invalid
         ids = {}
+        if request.load <> "markAll" then return { kind: "state", ids: ids }
         for each x in request.args.itemIds
             ids[x] = true
         end for
         return { kind: kind, ids: ids }
-    else if op = "putWatchState" or op = "dismissWatchState"
+    end if
+    op = request.op
+    p = request.params
+    id = invalid
+    if op = "putWatchState" or op = "dismissWatchState"
         id = p.itemId
     else if op = "putYouTubeChannelWatchState"
         id = p.channelId

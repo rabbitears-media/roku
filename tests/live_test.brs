@@ -105,6 +105,7 @@ sub testAWriteOfThisDeviceNamesWhatItMoved()
     assertEqual(liveWrote({ op: "addPlaylistEntry", params: { profileId: "p", playlistId: "7" } }, {}), { kind: "playlist", ids: { "7": true } })
     assertEqual(liveWrote({ op: "createPlaylist", params: { profileId: "p" } }, { id: "8" }), { kind: "playlist", ids: { "8": true } })
     assertEqual(liveWrote({ op: "putFavorite", params: { profileId: "p" } }, invalid), { kind: "state", ids: {} }, "a star, or an audience, may show anywhere")
+    assertEqual(liveWrote({ load: "update", args: {} }, {}), { kind: "state", ids: {} })
 end sub
 
 sub testTheEchoOfAWriteOfThisDeviceIsNotToldAgain()
