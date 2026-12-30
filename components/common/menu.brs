@@ -138,8 +138,7 @@ function menuAct(id as string, t as object) as boolean
     else if id = "play" and t.kind = enumKinds().song
         m.global.music.command = { op: "play", songs: [t.item], index: 0, from: t.item.albumTitle, shuffle: false, playlistId: invalid, more: invalid }
     else if id = "play" and t.kind = enumKinds().album
-        netLoad("album", { albumId: itemId, profileId: profileId }, "onItemMenuAlbum")
-        m.menuShuffle = false
+        menuAlbum(t, false)
     else if id = "play" and t.kind = enumKinds().artist
         m.menuFrom = t.item.name
         netLoad("rest", { op: "listMusicSongs", params: {}, query: { artistId: itemId, sort: "album" }, offset: 0 }, "onItemMenuSongs")
@@ -151,8 +150,7 @@ function menuAct(id as string, t as object) as boolean
         m.menuPlaylistId = itemId
         netLoad("playOrder", { profileId: profileId, playlistId: itemId }, "onItemMenuOrder")
     else if id = "shuffle"
-        netLoad("album", { albumId: itemId, profileId: profileId }, "onItemMenuAlbum")
-        m.menuShuffle = true
+        menuAlbum(t, true)
     else if id = "play"
         m.top.navigate = t.play
     else if id = "start"
@@ -229,14 +227,21 @@ sub onItemMenuSeason(event as object)
     if r.ok and r.data.parentId <> invalid then m.top.navigate = { to: "details", item: { id: r.data.parentId, kind: enumKinds().show } }
 end sub
 
+' Reads album t's songs, in disc then track order, to play.
+sub menuAlbum(t as object, shuffled as boolean)
+    m.menuFrom = t.item.title
+    m.menuShuffle = shuffled
+    netLoad("rest", { op: "listMusicSongs", params: {}, query: { albumId: t.item.id }, offset: 0 }, "onItemMenuAlbum")
+end sub
+
 ' An album plays from its first song, or shuffled from a random one.
 sub onItemMenuAlbum(event as object)
     r = event.getData()
-    if not r.ok or r.data.songs.Count() = 0 then return
-    songs = r.data.songs
+    if not r.ok or r.data.Count() = 0 then return
+    songs = r.data
     index = 0
     if m.menuShuffle then index = Rnd(songs.Count()) - 1
-    m.global.music.command = { op: "play", songs: songs, index: index, from: r.data.album.title, shuffle: m.menuShuffle, playlistId: invalid, more: invalid }
+    m.global.music.command = { op: "play", songs: songs, index: index, from: m.menuFrom, shuffle: m.menuShuffle, playlistId: invalid, more: invalid }
 end sub
 
 ' An artist's songs play from the first, in the order its page's Play

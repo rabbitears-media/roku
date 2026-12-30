@@ -204,7 +204,19 @@ function menuAnswer(t as object, data as object) as object
     handler = m.top.callback
     if handler = "onItemMenuSongs" then onItemMenuSongs({ getData: answer })
     if handler = "onItemMenuOrder" then onItemMenuOrder({ getData: answer })
+    if handler = "onItemMenuAlbum" then onItemMenuAlbum({ getData: answer })
     return m.global.music.command
+end function
+
+' An album's Shuffle row, then its one song as the server answers it.
+function albumShuffle(t as object) as object
+    m.global.music = {}
+    m.top = {}
+    menuAct("shuffle", t)
+    args = m.top.args
+    GetGlobalAA().answerData = [{ id: "s1" }]
+    onItemMenuAlbum({ getData: answer })
+    return { args: args, music: m.global.music.command }
 end function
 
 function answer() as object
@@ -243,6 +255,8 @@ end sub
       none: "menuPlay(invalid)",
       artistSongs: 'menuAnswer(itemMenuContainer({ id: "a1", name: "A" }, "artist"), songsAnswer())',
       mixSongs: 'menuAnswer(itemMenuContainer({ id: "p1", name: "Mix", kind: "music" }, "playlist"), orderAnswer())',
+      albumSongs: 'menuAnswer(itemMenuAlbum({ id: "b1", title: "Album", artistId: "a1", artistName: "A" }), songsAnswer())',
+      albumShuffle: 'albumShuffle(itemMenuAlbum({ id: "b1", title: "Album", artistId: "a1", artistName: "A" }))',
     },
     ["components/common/ui.brs", "components/common/menu.brs", "build/tests/remote-menu-stub.brs"],
   );
@@ -252,7 +266,9 @@ end sub
   assert.deepEqual(v.show.loaded, "details", "a show reads its episodes, as its page does");
   assert.equal(v.song.music.op, "play");
   assert.equal(v.song.music.songs[0].id, "s1");
-  assert.equal(v.album.loaded, "album");
+  const albumSongs = { op: "listMusicSongs", params: {}, query: { albumId: "b1" }, offset: 0 };
+  assert.equal(v.album.loaded, "rest");
+  assert.deepEqual(v.album.args, albumSongs, "its songs alone, in disc then track order, and no favorites");
   assert.deepEqual(v.collection.navigate, { to: "container", id: "c1" });
   assert.equal(v.artist.taken, true, "an artist's menu plays its songs, as Android TV's and tvOS's do");
   assert.deepEqual(v.artist.args, { op: "listMusicSongs", params: {}, query: { artistId: "a1", sort: "album" }, offset: 0 }, "in the order the artist's Play plays them");
@@ -263,6 +279,8 @@ end sub
   assert.equal(v.channelEmpty, null, "a channel with no videos has no Play");
   assert.deepEqual(v.none, { taken: false, navigate: null, music: null, loaded: null, args: null });
   assert.deepEqual(v.artistSongs, { op: "play", songs: [{ id: "s1", albumId: "b1", year: 1990 }, { id: "s2", albumId: "b2", year: 2004 }], index: 0, from: "A", shuffle: false, playlistId: null, more: null }, "its albums oldest first");
+  assert.deepEqual(v.albumSongs, { op: "play", songs: [{ id: "s2", albumId: "b2", year: 2004 }, { id: "s1", albumId: "b1", year: 1990 }], index: 0, from: "Album", shuffle: false, playlistId: null, more: null }, "as the server lists them, from the album");
+  assert.deepEqual(v.albumShuffle, { args: albumSongs, music: { op: "play", songs: [{ id: "s1" }], index: 0, from: "Album", shuffle: true, playlistId: null, more: null } });
   assert.deepEqual(v.mixSongs, { op: "play", songs: [{ id: "s1" }, { id: "s2" }], index: 0, from: "Mix", shuffle: false, playlistId: "p1", more: null });
 });
 
@@ -576,7 +594,7 @@ end sub
   const artist = on("ArtistView", {
     album: 'playOn({ page: {}, artist: { id: "a1", name: "A" }, current: "albums", albums: [{ id: "b1", title: "Low Tide", artistId: "a1", artistName: "A" }], controls: { albums: { rowItemFocused: [0, 0] } } })',
   });
-  assert.deepEqual(artist.album, { taken: true, navigate: null, called: "album" }, "an artist's album loads its songs to play");
+  assert.deepEqual(artist.album, { taken: true, navigate: null, called: "rest" }, "an artist's album loads its songs to play");
 });
 
 test("a channel's Play, on its page or its tile, resumes its video in progress, else plays its newest", () => {
