@@ -19,6 +19,7 @@ end sub
 sub onDetails(event as object)
     r = event.getData()
     if not r.ok
+        m.answer = invalid
         focused = m.top.isInFocusChain()
         uiClear(m.top)
         uiLoadFailed(m.top, r)
@@ -26,6 +27,11 @@ sub onDetails(event as object)
         if focused then m.top.setFocus(true)
         return
     end if
+    ' An answer like the one drawn leaves the page as it is; one FormatJson
+    ' cannot write, "", is drawn.
+    answer = FormatJson(r.data)
+    if answer <> "" and answer = m.answer then return
+    m.answer = answer
     m.d = r.data
     redraw()
 end sub

@@ -157,3 +157,9 @@ test("a video's neighbors are the server's, read in one request on every load", 
   assert.match(load, /related = send\("getYouTubeVideoRelated", \{ videoId: a\.videoId \}\)\n\s+if related\.ok then d\.related = related\.data/);
   assert.doesNotMatch(load, /sendAll\(/);
 });
+
+test("a details answer like the one drawn redraws nothing", () => {
+  const on = body(read("components/common/details.brs"), "onDetails");
+  assert.match(on, /answer = FormatJson\(r\.data\)\s+if answer <> "" and answer = m\.answer then return\s+m\.answer = answer\s+m\.d = r\.data\s+redraw\(\)/);
+  assert.match(on, /if not r\.ok\s+m\.answer = invalid/, "a failure clears the page, so the next answer draws");
+});
