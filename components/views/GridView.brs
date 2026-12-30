@@ -7,9 +7,6 @@ sub init()
     m.view = "library"
     m.on = {}
     m.pick = invalid
-    m.genreIds = invalid
-    m.genreOf = ""
-    m.genreAsk = ""
     m.count = invalid
     m.note = ""
     m.all = []
@@ -95,13 +92,7 @@ end sub
 
 sub load()
     m.asked = libraryKidsOnly(m.on, profileHidesKids(m.global.me.profiles, m.global.profileId))
-    m.askedGenre = ""
-    args = { kind: m.top.params.kind, profileId: m.global.profileId, kidsOnly: m.asked }
-    if m.pick <> invalid
-        args.genreId = m.pick.id
-        m.askedGenre = m.pick.id
-    end if
-    netDraw("grid", args, "onGrid")
+    netDraw("grid", { kind: m.top.params.kind, profileId: m.global.profileId, kidsOnly: m.asked }, "onGrid")
 end sub
 
 sub reloadStates()
@@ -211,16 +202,8 @@ function barPicks() as object
     return m.data.genres
 end function
 
-' A genre not yet asked loads its ids first.
 sub barFiltered()
-    if rescoped()
-        load()
-    else if m.pick <> invalid and m.pick.id <> m.genreOf
-        m.genreAsk = m.pick.id
-        netDraw("genre", { kind: m.top.params.kind, genreId: m.pick.id, kidsOnly: m.kidsOnly }, "onGenreItems")
-    else
-        fill()
-    end if
+    if rescoped() then load() else fill()
 end sub
 
 sub onGrid(event as object)
@@ -235,8 +218,6 @@ sub onGrid(event as object)
     m.data = r.data
     m.kidsOnly = m.asked
     if not m.asked then m.count = r.data.items.Count()
-    m.genreIds = r.data.genreIds
-    m.genreOf = m.askedGenre
     m.all = r.data.items
     refill()
 end sub
@@ -275,13 +256,7 @@ end sub
 ' The library's titles the filters keep, in the sort's order.
 function titles() as object
     list = libraryFilter(m.all, m.on, m.data.states, m.data.progress, m.data.favorites)
-    if m.pick <> invalid and m.pick.id = m.genreOf
-        kept = []
-        for each item in list
-            if m.genreIds.DoesExist(item.id.ToStr()) then kept.Push(item)
-        end for
-        list = kept
-    end if
+    if m.pick <> invalid then list = libraryOfGenre(list, m.pick.id)
     return librarySort(list, m.sort, m.data.states, m.data.progress, m.reversed)
 end function
 
@@ -378,17 +353,6 @@ sub onPick(event as object)
     else
         m.top.navigate = libraryTileRoute(m.view, x)
     end if
-end sub
-
-sub onGenreItems(event as object)
-    r = event.getData()
-    if r.ok
-        m.genreIds = r.data
-        m.genreOf = m.genreAsk
-    else if m.pick <> invalid and m.pick.id = m.genreAsk
-        m.pick = invalid
-    end if
-    fill()
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean

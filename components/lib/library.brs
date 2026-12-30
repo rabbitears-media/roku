@@ -713,6 +713,40 @@ function libraryFilter(items as object, on as object, states as object, progress
     return out
 end function
 
+' The genres the titles carry, once each by id, by name.
+function libraryGenres(items as object) as object
+    byId = {}
+    out = []
+    for each item in items
+        if item.genres <> invalid
+            for each g in item.genres
+                if not byId.DoesExist(g.id)
+                    byId[g.id] = true
+                    out.Push(g)
+                end if
+            end for
+        end if
+    end for
+    out.SortBy("name", "i")
+    return out
+end function
+
+' The titles that carry the genre of genreId, in their order.
+function libraryOfGenre(items as object, genreId as string) as object
+    out = []
+    for each item in items
+        if item.genres <> invalid
+            for each g in item.genres
+                if g.id = genreId
+                    out.Push(item)
+                    exit for
+                end if
+            end for
+        end if
+    end for
+    return out
+end function
+
 ' Whether the For choice loads its titles from the server: an adult who
 ' hides kids' content has none of Kids in the unfiltered listing.
 function libraryKidsOnly(on as object, hides as boolean) as boolean

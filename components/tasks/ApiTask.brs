@@ -37,8 +37,6 @@ function answer(r as object) as object
         result = loadGrid(a)
     else if r.load = "gridStates"
         result = loadGridStates(a)
-    else if r.load = "genre"
-        result = loadGenre(a)
     else if r.load = "details"
         result = loadDetails(a)
     else if r.load = "play"
@@ -241,9 +239,9 @@ function progressById(profileId as string) as object
 end function
 
 ' A library's titles with what its filters, badges and captions read: watch
-' states, each show's progress, and the genres of the titles' libraries by
-' name. With kidsOnly, the titles are only kids' content, which an adult who
-' hides it is otherwise not listed; a chosen genreId comes with its ids.
+' states, each show's progress, and the genres the titles carry. With
+' kidsOnly, the titles are only kids' content, which an adult who hides it
+' is otherwise not listed.
 function loadGrid(a as object) as object
     q = { kind: a.kind }
     if a.kidsOnly = true then q.AddReplace("kidsContent", true)
@@ -253,13 +251,7 @@ function loadGrid(a as object) as object
     if not r.ok then return r
     data = r.data
     data.items = items.data
-    data.genreIds = invalid
-    if a.genreId <> invalid
-        ids = loadGenre(a)
-        if not ids.ok then return ids
-        data.genreIds = ids.data
-    end if
-    data.genres = genresOf(items.data)
+    data.genres = libraryGenres(items.data)
     return done(data)
 end function
 
@@ -298,20 +290,6 @@ function genresOf(items as object) as object
     end for
     genres.SortBy("name")
     return genres
-end function
-
-' The ids of a library's titles in one genre, as a set keyed by id.
-function loadGenre(a as object) as object
-    q = { kind: a.kind }
-    if a.genreId <> invalid then q.AddReplace("genreId", a.genreId)
-    if a.kidsOnly = true then q.AddReplace("kidsContent", true)
-    r = sendAll("listItems", {}, q)
-    if not r.ok then return r
-    ids = {}
-    for each i in r.data
-        ids[i.id.ToStr()] = true
-    end for
-    return done(ids)
 end function
 
 ' Every edition's files of the item; empty when they fail to load.

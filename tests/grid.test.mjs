@@ -95,3 +95,18 @@ end function
   ]);
   for (const k of ["library", "stations"]) assert.deepEqual(v[k], { totals: { playlists: 1 }, rows: 1, batching: false }, k);
 });
+
+// libraryGenres and libraryOfGenre are library_test's.
+test("a grid's Genre menu and filter read the genres its titles carry, with no request of their own", async () => {
+  const { readFileSync } = await import("node:fs");
+  const read = (p) => readFileSync(join(root, p), "utf8");
+  const body = (source, name) => new RegExp(`^(?:sub|function) ${name}\\(.*?^end (?:sub|function)`, "ms").exec(source)?.[0] ?? "";
+  const task = read("components/tasks/ApiTask.brs");
+  const load = body(task, "loadGrid");
+  assert.match(load, /data\.genres = libraryGenres\(items\.data\)/);
+  assert.doesNotMatch(load, /genresOf|listGenres|genreId/);
+  assert.doesNotMatch(task, /r\.load = "genre"/);
+  const grid = read("components/views/GridView.brs");
+  assert.match(body(grid, "titles"), /libraryOfGenre\(list, m\.pick\.id\)/);
+  assert.doesNotMatch(grid, /netDraw\("genre"|genreId/);
+});

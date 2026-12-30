@@ -1030,6 +1030,18 @@ sub testLibrariesOfSkipItemsWithoutOne()
     assertEqual(libraryIdsOf([{ id: "station" }]), [])
 end sub
 
+sub testTheGenreMenuListsTheGenresTheTitlesCarryOnce()
+    items = [{ id: "1", genres: [{ id: "g2", name: "drama" }, { id: "g1", name: "Comedy" }] }, { id: "2" }, { id: "3", genres: [{ id: "g1", name: "Comedy" }, { id: "g3", name: "Action" }] }, { id: "4", genres: [] }]
+    assertEqual(libraryGenres(items), [{ id: "g3", name: "Action" }, { id: "g1", name: "Comedy" }, { id: "g2", name: "drama" }], "by name, case aside; a title without genres adds none")
+    assertEqual(libraryGenres([]), [])
+end sub
+
+sub testAPickedGenreKeepsTheTitlesThatCarryIt()
+    items = [{ id: "1", genres: [{ id: "g2", name: "Drama" }, { id: "g1", name: "Comedy" }] }, { id: "2" }, { id: "3", genres: [{ id: "g1", name: "Comedy" }] }, { id: "4", genres: [{ id: "g3", name: "Comedy" }] }]
+    assertEqual(ids(libraryOfGenre(items, "g1")), ["1", "3"], "by the genre's id, in the list's order")
+    assertEqual(ids(libraryOfGenre(items, "g9")), [])
+end sub
+
 sub testOnlyTheSpecsItemKindsAreKnown()
     for each kind in ["movie", "show", "season", "episode"]
         assertTrue(libraryKnownItemKind(kind), kind)
