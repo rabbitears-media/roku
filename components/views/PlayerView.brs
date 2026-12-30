@@ -903,9 +903,9 @@ sub onAutoplaySaved(event as object)
     r = event.getData()
     if not r.ok then return
     who = m.global.me
-    for each p in who.profiles
-        if p.id = m.global.profileId then p.AddReplace("autoplay", m.autoplay)
-    end for
+    body = {}
+    body.AddReplace("autoplay", m.autoplay)
+    profileSaved(who.profiles, m.global.profileId, body)
     m.global.me = who
 end sub
 
@@ -1195,13 +1195,11 @@ function scrubBadge(b as object, x as integer, text as string, amber as boolean,
     return x + right + 20 + 12
 end function
 
+' A press reads the profile kept at the start, not Me.
 function skipFor(way as integer) as integer
-    profile = invalid
-    for each p in m.global.me.profiles
-        if p.id = m.global.profileId then profile = p
-    end for
-    if way < 0 then return playerSkipBack(profile)
-    return playerSkipForward(profile)
+    if m.skipProfile = invalid then m.skipProfile = profileActive(m.global.me, m.global.profileId)
+    if way < 0 then return playerSkipBack(m.skipProfile)
+    return playerSkipForward(m.skipProfile)
 end function
 
 ' A press of an arrow, Rewind or Fast forward moves the scrub at once by

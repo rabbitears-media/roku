@@ -29,5 +29,5 @@ test("Settings is a view the profile menu pushes, and Back from it reopens the m
 });
 
 test("a saved hide reloads the tabs through hideVersion, as one saved elsewhere does", () => {
-  assert.match(body(prefs, "onHideSaved"), /p\.AddReplace\("hideKidsContent", m\.hide\)[\s\S]*?m\.global\.hideVersion = m\.global\.hideVersion \+ 1/);
+  assert.match(body(prefs, "onHideSaved"), /body\.AddReplace\("hideKidsContent", m\.hide\)\n\s+profileSaved\(who\.profiles, m\.profile\.id, body\)[\s\S]*?m\.global\.hideVersion = m\.global\.hideVersion \+ 1/);
 });

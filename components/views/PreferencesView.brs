@@ -260,9 +260,9 @@ sub onHideSaved(event as object)
         return
     end if
     who = m.global.me
-    for each p in who.profiles
-        if p.id = m.profile.id then p.AddReplace("hideKidsContent", m.hide)
-    end for
+    body = {}
+    body.AddReplace("hideKidsContent", m.hide)
+    profileSaved(who.profiles, m.profile.id, body)
     m.global.me = who
     m.global.hideVersion = m.global.hideVersion + 1
 end sub
@@ -274,9 +274,9 @@ sub onAutoplaySaved(event as object)
     m.errors.Delete("Autoplay")
     if r.ok
         who = m.global.me
-        for each p in who.profiles
-            if p.id = m.profile.id then p.AddReplace("autoplay", m.auto)
-        end for
+        body = {}
+        body.AddReplace("autoplay", m.auto)
+        profileSaved(who.profiles, m.profile.id, body)
         m.global.me = who
     else
         m.errors["Autoplay"] = r.message

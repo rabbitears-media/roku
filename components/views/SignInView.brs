@@ -345,7 +345,7 @@ sub onSelect(id as string)
 end sub
 
 ' Checks the address entered before anything else goes to it, then does
-' what was asked of it: "signin", "code", or "" for the form.
+' what was asked of it: "signin" for the form, anything else a link code.
 sub check(after as string)
     m.after = after
     m.base = ""
