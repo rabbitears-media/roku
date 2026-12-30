@@ -126,24 +126,25 @@ sub testTheQueueGrowsWhenPlaybackNearsItsEnd()
     assertTrue(not musicMoreDue(1999, 2000, invalid, false), "the list is exhausted")
 end sub
 
-' Play in a list that pages hands the queue up to 200 songs either side of
-' the one played, and the list goes on from the last of them.
-sub testAQueueFromAPagedListTakesTheSongsAroundTheOnePlayed()
+' Play in a list that pages hands the queue every song before the one played,
+' for Previous and Repeat all, and up to 200 after it, and the list goes on
+' from the last of them.
+sub testAQueueFromAPagedListTakesTheSongsUpToTheOnePlayedAndSomeAfter()
     songs = []
     for i = 0 to 999
         songs.Push({ id: i })
     end for
     more = { op: "listMusicSongs", params: {}, query: { sort: "title" }, offset: 1000 }
     w = musicWindow(songs, 500, more)
-    assertEqual(w.songs.Count(), 400)
+    assertEqual(w.songs.Count(), 700)
     assertEqual(w.songs[w.index].id, 500, "the song played")
-    assertEqual(w.songs[0].id, 300, "200 before it, for Previous")
+    assertEqual(w.songs[0].id, 0, "every song before it, for Previous and Repeat all")
     assertEqual(w.more, { op: "listMusicSongs", params: {}, query: { sort: "title" }, offset: 700 }, "on right after the last handed")
     assertEqual(more.offset, 1000, "the caller's args are left as they were")
     w = musicWindow(songs, 10, more)
     assertEqual([w.songs[0].id, w.songs.Count(), w.index, w.more.offset], [0, 210, 10, 210])
     w = musicWindow(songs, 990, more)
-    assertEqual([w.songs[0].id, w.songs.Count(), w.index, w.more.offset], [790, 210, 200, 1000], "near the end of what is loaded")
+    assertEqual([w.songs[0].id, w.songs.Count(), w.index, w.more.offset], [0, 1000, 990, 1000], "near the end of what is loaded")
     w = musicWindow([{ id: 1 }, { id: 2 }], 1, invalid)
     assertEqual([songIds(w.songs), w.index, w.more], [[1, 2], 1, invalid], "a list that cannot page goes whole")
 end sub
