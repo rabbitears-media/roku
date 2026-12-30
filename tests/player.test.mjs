@@ -106,3 +106,12 @@ test("the Skip control gives way to a scrub, the strip, a menu, Up next and the 
   assert.match(body("offerUpNext"), /showSkip\(invalid\)\s+drawUpNext\(\)\s+uiFocus\("upPlay"\)/);
   assert.match(body("onState"), /else if state = "finished"\s+showSkip\(invalid\)/);
 });
+
+// Back closes a StandardMessageDialog without a button, which would leave a
+// black player behind it.
+test("Back on the player's error dialog leaves the player as OK does", () => {
+  const fail = body("fail");
+  assert.ok(fail.includes('d.observeFieldScoped("buttonSelected", "onFailClosed")'));
+  assert.ok(fail.includes('d.observeFieldScoped("wasClosed", "onFailClosed")'));
+  assert.match(body("onFailClosed"), /event\.getRoSGNode\(\)\.close = true\s+leave\("back"\)/);
+});

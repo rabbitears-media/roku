@@ -1004,11 +1004,13 @@ sub fail(message as string)
     d.message = [message]
     d.buttons = ["OK"]
     d.observeFieldScoped("buttonSelected", "onFailClosed")
+    ' Back on the dialog is OK.
+    d.observeFieldScoped("wasClosed", "onFailClosed")
     m.top.getScene().dialog = d
 end sub
 
-sub onFailClosed()
-    m.top.getScene().dialog.close = true
+sub onFailClosed(event as object)
+    event.getRoSGNode().close = true
     leave("back")
 end sub
 
