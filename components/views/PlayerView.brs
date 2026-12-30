@@ -85,7 +85,7 @@ sub init()
     m.scanStage = 0
     m.scan = uiTimer(0.25, true, "onScan")
     m.quickGone = uiTimer(0.6, false, "onQuickGone")
-    m.hide = uiTimer(5, false, "onHide")
+    m.hide = uiTimer(3, false, "onHide")
     m.report = uiTimer(limitSeconds("report"), true, "onReport")
     ' The uptime second playback paused, and where a resume that asked the
     ' server first plays from; invalid for none.

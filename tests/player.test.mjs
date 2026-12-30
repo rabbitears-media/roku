@@ -15,6 +15,11 @@ test("controls left up by a pause fade again once the stream plays", () => {
   assert.match(playing, /if m\.overlay\.visible\s+m\.hide\.control = "stop"\s+m\.hide\.control = "start"/);
 });
 
+// Apple TV and Android TV hide theirs 3 seconds after the last key too.
+test("the controls hide 3 seconds after the last key", () => {
+  assert.match(player, /m\.hide = uiTimer\(3, false, "onHide"\)/);
+});
+
 test("the player reads the file's facts, and starts subtitles by the profile's language", () => {
   const api = read("../components/tasks/ApiTask.brs");
   assert.ok(api.includes("p.Append(libraryFileFacts(file))"));
