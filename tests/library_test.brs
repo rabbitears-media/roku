@@ -570,7 +570,7 @@ sub testTheAudioMenuListsTheFilesTracksWithTheOnePlayingChecked()
     assertEqual(tracks, [english, french])
     assertEqual(libraryAudioTracks(invalid), [], "no file")
     options = libraryAudioOptions(tracks, french)
-    assertEqual(labels(options), ["English · Dolby Digital Plus 5.1", "French · AAC Stereo"])
+    assertEqual(labels(options), ["English · 5.1", "French · Stereo"])
     assertEqual([options[0].checked, options[1].checked], [false, true])
     assertEqual(libraryAudioOptions(tracks, invalid)[0].checked, false, "none known playing")
 end sub

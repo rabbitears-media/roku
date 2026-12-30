@@ -73,7 +73,7 @@ sub testADetailsFileReadsAsAudioSubtitlesAndVideoWithThisDevicesVerdict()
     english = { id: uid(5), kind: "audio", language: "eng", codec: "eac3", channels: 6 }
     file = { tracks: [{ kind: "video", codec: "h264", width: 1920, height: 1080 }, english, { kind: "subtitle", language: "eng" }] }
     rows = qualityMediaRows(file, english, { verdict: "remux" })
-    assertEqual(rows, [["Audio", "English · Dolby Digital Plus 5.1"], ["Subtitles", "English"], ["Video", "1080p · H.264 · ", "Remux", "accent"]])
+    assertEqual(rows, [["Audio", "English · 5.1"], ["Subtitles", "English"], ["Video", "1080p · H.264 · ", "Remux", "accent"]])
     assertEqual(qualityMediaRows(file, english, { verdict: "direct_play" })[2], ["Video", "1080p · H.264 · ", "Direct play", "ok"])
     assertEqual(qualityMediaRows(file, invalid, invalid), [["Audio", ""], ["Subtitles", "English"], ["Video", "1080p · H.264", invalid, "ok"]], "no track known playing, no verdict")
     assertEqual(qualityMediaRows(invalid, english, invalid), [["Audio", ""], ["Subtitles", ""], ["Video", "", invalid, "ok"]], "no file")

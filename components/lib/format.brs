@@ -120,20 +120,16 @@ function formatCodec(codec as dynamic) as string
     return name
 end function
 
-' English · Dolby Atmos 7.1: the track's title when it has one, else its
-' codec and channels. A track with no language is only that title, or its
-' channels (Stereo), or its codec.
+' English · 5.1: the language and the channels, named or as 3 ch, else the
+' codec. A track with no language is only its channels.
 function formatAudio(track as object) as string
-    language = formatAudioLanguage(track.language)
-    detail = track.title
-    channels = { "1": "Mono", "2": "Stereo", "6": "5.1", "8": "7.1" }[apiText(track.channels)]
-    if detail = invalid or detail = ""
-        detail = formatCodec(track.codec)
-        if channels <> invalid
-            if language = "" then detail = channels else detail = detail + " " + channels
-        end if
+    if track.channels <> invalid
+        sound = { "1": "Mono", "2": "Stereo", "6": "5.1", "8": "7.1" }[track.channels.ToStr()]
+        if sound = invalid then sound = track.channels.ToStr() + " ch"
+    else
+        sound = UCase(apiText(track.codec))
     end if
-    return formatParts([language, detail])
+    return formatParts([formatAudioLanguage(track.language), sound])
 end function
 
 ' The language's name, or "" when the track has none.
@@ -142,9 +138,17 @@ function formatAudioLanguage(code as dynamic) as string
     return formatLanguage(code)
 end function
 
+' English SDH: the language and the track's title, or the title alone when it
+' names the language; (forced) on a forced track.
 function formatSubtitle(track as object) as string
     name = formatLanguage(track.language)
-    if track.title <> invalid and Instr(1, UCase(track.title), "SDH") > 0 then name = name + " SDH"
+    title = apiText(track.title)
+    if Instr(1, LCase(title), LCase(name)) > 0
+        name = title
+    else if title <> ""
+        name = name + " " + title
+    end if
+    if track.forced = true then name = name + " (forced)"
     return name
 end function
 
@@ -465,7 +469,7 @@ function formatPlayResolution(width as dynamic, height as dynamic) as string
 end function
 
 ' The default audio track as English · 5.1 · Atmos; the first when none is
-' default. Atmos only when the track's title or profile says so.
+' default. Atmos only when the track's profile says so.
 function formatPlayAudio(file as object) as string
     chosen = invalid
     for each t in file.tracks
@@ -478,38 +482,35 @@ function formatPlayAudio(file as object) as string
         end if
     end for
     if chosen = invalid then return ""
-    language = formatAudioLanguage(chosen.language)
-    layout = ""
-    if chosen.channelLayout <> invalid
-        layout = chosen.channelLayout
-    else if chosen.channels <> invalid
-        named = { "1": "Mono", "2": "Stereo", "6": "5.1", "8": "7.1" }[chosen.channels.ToStr()]
-        if named <> invalid then layout = named
-    end if
     atmos = ""
-    described = ""
-    if chosen.title <> invalid then described = described + " " + chosen.title
-    if chosen.profile <> invalid then described = described + " " + chosen.profile
-    if Instr(1, UCase(described), "ATMOS") > 0 then atmos = "Atmos"
-    return formatParts([language, layout, atmos])
+    if Instr(1, UCase(apiText(chosen.profile)), "ATMOS") > 0 then atmos = "Atmos"
+    return formatParts([formatAudio(chosen), atmos])
 end function
 
 ' Sub-line 2, what Play will use, as [{ icon, text }] in the order screen,
-' sun, speaker, subtitles with the missing ones left out.
+' sun, speaker, subtitle languages with the missing ones left out.
 function formatFormatLine(file as dynamic) as object
     out = []
     if file = invalid then return out
     for each t in file.tracks
         if t.kind = "video"
-            out.Push({ icon: "lucide-monitor.png", text: formatPlayResolution(t.width, t.height) })
+            if t.height <> invalid and t.height > 0 then out.Push({ icon: "lucide-monitor.png", text: formatPlayResolution(t.width, t.height) })
             if t.hdrFormat <> invalid then out.Push({ icon: "lucide-sun.png", text: formatHdr(t.hdrFormat) })
             exit for
         end if
     end for
     audio = formatPlayAudio(file)
     if audio <> "" then out.Push({ icon: "lucide-volume-2.png", text: audio })
-    subs = formatSubtitles(file.tracks)
-    if subs <> "" then out.Push({ icon: "lucide-captions.png", text: subs })
+    languages = []
+    seen = {}
+    for each t in file.tracks
+        name = formatLanguage(t.language)
+        if t.kind = "subtitle" and not seen.DoesExist(name)
+            seen.AddReplace(name, true)
+            languages.Push(name)
+        end if
+    end for
+    if languages.Count() > 0 then out.Push({ icon: "lucide-captions.png", text: languages.Join(", ") })
     return out
 end function
 

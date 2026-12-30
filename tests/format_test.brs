@@ -80,19 +80,27 @@ sub testLanguage()
     assertEqual(formatLanguage(invalid), "Unknown")
 end sub
 
-sub testAudioTrack()
-    assertEqual(formatAudio({ language: "eng", title: "Dolby Atmos 7.1", codec: "truehd", channels: 8 }), "English · Dolby Atmos 7.1")
-    assertEqual(formatAudio({ language: "eng", codec: "eac3", channels: 6 }), "English · Dolby Digital Plus 5.1")
-    assertEqual(formatAudio({ language: "fre", codec: "aac", channels: 2 }), "French · AAC Stereo")
+sub testAudioTrackIsItsLanguageAndChannels()
+    assertEqual(formatAudio({ language: "eng", title: "Dolby Atmos 7.1", codec: "truehd", channels: 8 }), "English · 7.1", "never the title")
+    assertEqual(formatAudio({ language: "eng", codec: "eac3", channels: 6 }), "English · 5.1", "never the codec beside channels")
+    assertEqual(formatAudio({ language: "fre", codec: "aac", channels: 2 }), "French · Stereo")
+    assertEqual(formatAudio({ language: "ger", codec: "aac", channels: 1 }), "German · Mono")
+    assertEqual(formatAudio({ language: "jpn", codec: "dts", channels: 3 }), "Japanese · 3 ch", "a count with no name")
     assertEqual(formatAudio({ language: "und", codec: "aac", channels: 2 }), "Stereo", "no language shows the sound type alone")
     assertEqual(formatAudio({ codec: "eac3", channels: 6 }), "5.1")
-    assertEqual(formatAudio({ language: "", title: "Commentary", codec: "aac", channels: 2 }), "Commentary")
-    assertEqual(formatAudio({ codec: "aac" }), "AAC", "a sound type the app has no name for falls back to the codec")
+    assertEqual(formatAudio({ language: "", title: "Commentary", codec: "aac", channels: 2 }), "Stereo")
+    assertEqual(formatAudio({ language: "spa", codec: "eac3" }), "Spanish · EAC3", "no channels: the codec")
 end sub
 
-sub testSubtitleTrack()
-    assertEqual(formatSubtitle({ language: "eng", title: "English SDH" }), "English SDH")
+sub testSubtitleTrackIsItsLanguageAndTitle()
+    assertEqual(formatSubtitle({ language: "eng", title: "English SDH" }), "English SDH", "a title naming the language stands alone")
+    assertEqual(formatSubtitle({ language: "eng", title: "english (CC)" }), "english (CC)", "in any case")
+    assertEqual(formatSubtitle({ language: "eng", title: "SDH" }), "English SDH")
+    assertEqual(formatSubtitle({ language: "spa", title: "Signs" }), "Spanish Signs")
     assertEqual(formatSubtitle({ language: "spa" }), "Spanish")
+    assertEqual(formatSubtitle({ language: "spa", title: "" }), "Spanish")
+    assertEqual(formatSubtitle({ language: "fre", forced: true }), "French (forced)")
+    assertEqual(formatSubtitle({ language: "fre", title: "Signs", forced: true }), "French Signs (forced)")
 end sub
 
 function subs(specs as object) as object
@@ -333,11 +341,12 @@ end function
 
 sub testFormatLineOrderAndIcons()
     file = fileOf([
-        { kind: "audio", isDefault: false, language: "fre", channelLayout: "stereo" },
+        { kind: "audio", isDefault: false, language: "fre", channels: 2, channelLayout: "stereo" },
         { kind: "video", height: 2160, hdrFormat: "dolby_vision" },
-        { kind: "audio", isDefault: true, language: "eng", channelLayout: "7.1", title: "Dolby Atmos" },
+        { kind: "audio", isDefault: true, language: "eng", channels: 8, channelLayout: "7.1", profile: "Dolby TrueHD + Dolby Atmos" },
         { kind: "subtitle", language: "eng" },
-        { kind: "subtitle", language: "spa" }
+        { kind: "subtitle", language: "eng", title: "SDH" },
+        { kind: "subtitle", language: "spa", forced: true }
     ])
     assertEqual(formatFormatLine(file), [
         { icon: "lucide-monitor.png", text: "4K" },
@@ -353,8 +362,13 @@ sub testFormatLineDropsMissingParts()
     assertEqual(formatFormatLine(fileOf([{ kind: "video", height: 720 }])), [{ icon: "lucide-monitor.png", text: "720p" }])
     audio = formatFormatLine(fileOf([{ kind: "audio", isDefault: false, language: "jpn", channels: 2 }]))
     assertEqual(audio, [{ icon: "lucide-volume-2.png", text: "Japanese · Stereo" }], "first audio when none is default; layout from the channel count")
-    audio = formatFormatLine(fileOf([{ kind: "audio", isDefault: true, language: "und", channelLayout: "stereo" }]))
-    assertEqual(audio, [{ icon: "lucide-volume-2.png", text: "stereo" }], "an undetermined language leaves only the sound type")
+    audio = formatFormatLine(fileOf([{ kind: "audio", isDefault: true, language: "und", channels: 6, channelLayout: "5.1(side)" }]))
+    assertEqual(audio, [{ icon: "lucide-volume-2.png", text: "5.1" }], "an undetermined language leaves only the sound type, never the raw layout")
+    audio = formatFormatLine(fileOf([{ kind: "audio", isDefault: true, language: "eng", channels: 8, title: "Dolby Atmos" }]))
+    assertEqual(audio, [{ icon: "lucide-volume-2.png", text: "English · 7.1" }], "Atmos only from the profile")
+    assertEqual(formatFormatLine(fileOf([{ kind: "video", width: 1920, hdrFormat: "hdr10" }])), [{ icon: "lucide-sun.png", text: "HDR10" }], "no resolution without a height")
+    subtitles = fileOf([{ kind: "subtitle", language: "eng" }, { kind: "subtitle", language: "spa" }, { kind: "subtitle", language: "fre" }, { kind: "subtitle", language: "ger" }, { kind: "subtitle", language: "spa", title: "SDH" }])
+    assertEqual(formatFormatLine(subtitles), [{ icon: "lucide-captions.png", text: "English, Spanish, French, German" }], "every language once, never summed up")
 end sub
 
 sub testFormatLineResolutionBands()
