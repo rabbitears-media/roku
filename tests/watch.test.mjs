@@ -58,6 +58,8 @@ test("a scan, a station or a playlist reaches the views that show it by its own 
       assert.match(v.source, new RegExp(`unobserveFieldScoped\\("${counter}"\\)`), `${v.name} ${counter} in close`);
     }
   }
+  const home = views.find((x) => x.name === "HomeView.xml").source.match(/^sub onOwed\([\s\S]*?^end sub$/m)[0];
+  assert.match(home, /owed\.stationVersion = true and not showsStations\(\) then return/, "a station's next program reads Home only while it shows stations");
 });
 
 test("a watch change from elsewhere expires what is kept before the views it reaches read again", () => {

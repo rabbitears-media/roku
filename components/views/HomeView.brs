@@ -38,11 +38,21 @@ sub onWatch(event as object)
     end if
 end sub
 
-' Home reads whole once for whatever it owes.
-sub onOwed(_owed as object)
+' Home reads whole once for whatever it owes; for a station's next
+' program only while a row shows stations.
+sub onOwed(owed as object)
+    if owed.Count() = 1 and owed.stationVersion = true and not showsStations() then return
     watchedNow()
     load()
 end sub
+
+function showsStations() as boolean
+    if m.model = invalid then return true
+    for each group in m.model.rows
+        if group.tiles = "station" then return true
+    end for
+    return false
+end function
 
 sub onWatchRead()
     load()
