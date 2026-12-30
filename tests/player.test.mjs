@@ -115,3 +115,15 @@ test("Back on the player's error dialog leaves the player as OK does", () => {
   assert.ok(fail.includes('d.observeFieldScoped("wasClosed", "onFailClosed")'));
   assert.match(body("onFailClosed"), /event\.getRoSGNode\(\)\.close = true\s+leave\("back"\)/);
 });
+
+// A timer left armed would run the sync, the Up next countdown or a station's
+// next tune on a dropped player.
+test("close stops every timer the player and its sync start", () => {
+  const close = player.match(/^function close\(\)[\s\S]*?^end function/m)?.[0] ?? "";
+  assert.match(close, /for each child in m\.top\.getChildren\(-1, 0\)\s+if child\.subtype\(\) = "Timer" then child\.control = "stop"/);
+  // Only uiTimer, which makes each a child of m.top, makes them.
+  const scripts = player + read("../components/common/togethersync.brs");
+  assert.ok(scripts.includes("uiTimer("));
+  assert.doesNotMatch(scripts, /"Timer"\)/);
+  assert.match(read("../components/common/ui.brs"), /^function uiTimer\([^)]*\) as object\s+t = m\.top\.CreateChild\("Timer"\)/m);
+});

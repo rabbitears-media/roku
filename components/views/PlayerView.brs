@@ -1031,12 +1031,14 @@ function close() as dynamic
     m.global.unobserveFieldScoped("server")
     at = nowMs()
     if m.video.state = "finished" then at = Int(m.video.duration * 1000)
-    m.report.control = "stop"
+    ' Every timer of the player and its sync is a child made by uiTimer.
+    for each child in m.top.getChildren(-1, 0)
+        if child.subtype() = "Timer" then child.control = "stop"
+    end for
     m.watch.active = false
     m.video.control = "stop"
     ' A closed player leaves no BIF or frame in RAM-backed tmp:.
     if m.bifSession <> invalid then netLoad("dropBif", { sessionId: m.bifSession }, "onReported")
-    if m.tg <> invalid then m.sync.control = "stop"
     return playerHeld(at, m.stream, m.tg)
 end function
 
