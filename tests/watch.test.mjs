@@ -530,3 +530,27 @@ end function
   assert.deepEqual(v.whole.calls, ["getYouTubeChannel", "listYouTubeVideos", "listYouTubeVideos 400"]);
   assert.equal(v.whole.rest, true, "the rest comes in batches as focus nears them");
 });
+
+// A long list's ids are gathered as its rows load, not walked per event.
+test("a list view tests a watch change against the ids it gathered as its rows loaded", () => {
+  for (const name of ["ChannelView", "PlaylistView", "CollectionView", "OccasionView", "PersonView"]) {
+    const source = views.find((x) => x.name === `${name}.xml`).source;
+    assert.doesNotMatch(source.match(/^sub onWatch\([\s\S]*?^end sub$/m)[0], /liveIds\(/, name);
+    // A playlist's ids are its play order's, read whole on every load.
+    const batch = source.match(/^sub batchRows\([\s\S]*?^end sub$/m);
+    if (batch && name !== "PlaylistView") assert.match(batch[0], /liveCollect\(rows, m\.ids\)|indexVideos\(/, `${name} gathers the ids of a batch`);
+  }
+});
+
+// netDraw answers a handler twice when the server's answer differs from
+// the kept one: each starts from a clean page, and builds its list detached.
+test("a page drawn from a refreshed kept answer clears what the first answer drew", () => {
+  const read = (p) => readFileSync(join(root, p), "utf8");
+  const handlers = { AlbumView: ["onAlbum", /uiClear\(m\.top\)/], ArtistView: ["onArtist", /m\.top\.removeChild\(m\.page\)/], PersonView: ["onItems", /m\.top\.removeChild\(m\.controls\.grid\)/], OccasionView: ["onTitles", /m\.top\.removeChild\(m\.body\)/], PlaylistView: ["draw", /uiClear\(m\.top\)/] };
+  for (const [view, [name, clears]] of Object.entries(handlers)) {
+    const source = read(`components/views/${view}.brs`);
+    const on = source.match(new RegExp(`^sub ${name}\\([\\s\\S]*?^end sub$`, "m"))[0];
+    assert.match(on, clears, view);
+    assert.doesNotMatch(on, /\.content = CreateObject/, `${view} assigns its list's content once, built`);
+  }
+});
