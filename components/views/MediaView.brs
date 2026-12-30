@@ -100,6 +100,9 @@ sub onMedia(event as object)
     r = event.getData()
     if not r.ok
         m.items = []
+        ' drawBar drops an empty grid from the layout, out of reach but not out of sight.
+        if m.grid <> invalid then m.grid.content = invalid
+        m.empty.text = ""
         m.note = uiListFailedText(r)
         drawBar()
         return

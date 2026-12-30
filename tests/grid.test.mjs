@@ -110,3 +110,29 @@ test("a grid's Genre menu and filter read the genres its titles carry, with no r
   assert.match(body(grid, "titles"), /libraryOfGenre\(list, m\.pick\.id\)/);
   assert.doesNotMatch(grid, /netDraw\("genre"|genreId/);
 });
+
+test("a failed Music or YouTube reload leaves no tiles of the last listing", () => {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  // MediaView's state with a listing drawn; drawBar is bar.brs's.
+  writeFileSync(
+    join(root, "build/tests/media-failed-stub.brs"),
+    `function mediaFailed() as object
+    m.items = [{ id: "v1" }]
+    m.grid = { content: CreateObject("roSGNode", "ContentNode") }
+    m.empty = { text: "No videos" }
+    m.note = "1 video"
+    onMedia({ getData: failedReply })
+    return { items: m.items.Count(), tiles: m.grid.content <> invalid, empty: m.empty.text, note: m.note }
+end function
+
+function failedReply() as object
+    return { ok: false, message: "timed out" }
+end function
+
+sub drawBar()
+end sub
+`,
+  );
+  const v = brsValues({ r: "mediaFailed()" }, ["components/common/ui.brs", "components/views/MediaView.brs", "build/tests/media-failed-stub.brs"]);
+  assert.deepEqual(v.r, { items: 0, tiles: false, empty: "", note: "Couldn't load: timed out" });
+});
