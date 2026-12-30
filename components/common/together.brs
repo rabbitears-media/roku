@@ -2,28 +2,41 @@
 ' Join or Leave, the lobby, or the in-sync chip. The view calls
 ' togetherStart when it draws its title, lays out its button row with
 ' togetherRow, hands OK to togetherSelect, plays with togetherPlay, and
-' defines redraw(), which a change of stage calls. It polls every 5
-' seconds until this TV is in one, then holds a poll for each change; any
-' member's Play together opens the player here.
+' defines redraw(), which a change of stage calls. It asks as it opens,
+' as it shows again and on each live watch_together event until this TV is
+' in one, then holds a poll for each change; any member's Play together
+' opens the player here.
 
 sub togetherStart(item as object)
     ' A redraw clears the view's children, the timer with them; it goes back.
     if m.tgTimer <> invalid and m.tgTimer.getParent() = invalid
         m.top.appendChild(m.tgTimer)
-        m.tgTimer.control = "start"
+        togetherPace()
     end if
     if m.tgItem <> invalid then return
     m.tgItem = item
     m.tg = invalid
     m.tgKey = "none"
     m.tgSince = CreateObject("roTimespan")
-    m.tgTicks = 0
     m.tgBusy = false
     ' The view's own child, so it goes with the view; a popped view stops it.
     m.tgTimer = uiTimer(1, true, "togetherTick")
-    m.tgTimer.control = "start"
     m.global.observeFieldScoped("live", "togetherHeard")
+    m.top.observeFieldScoped("visible", "togetherShown")
     togetherPoll()
+end sub
+
+' Covered, the view stops asking; shown again, it asks what it missed.
+sub togetherShown()
+    togetherPace()
+    if m.top.visible then togetherPoll()
+end sub
+
+' The timer runs only while the view shows and this TV is in its Watch
+' together, keeping a poll held for each change; any other is heard of by
+' the live events.
+sub togetherPace()
+    if m.top.visible and togetherMine() then m.tgTimer.control = "start" else m.tgTimer.control = "stop"
 end sub
 
 ' One opened or ended shows as the server says so, not at the next poll.
@@ -43,6 +56,7 @@ function togetherHeld() as dynamic
     if n = invalid then return invalid
     m.tg = invalid
     m.tgAsk = "left"
+    togetherPace()
     return n
 end function
 
@@ -57,9 +71,7 @@ sub togetherTick()
         m.tgTimer.control = "stop"
         return
     end if
-    if not m.top.visible then return
-    m.tgTicks = m.tgTicks + 1
-    if togetherMine() or m.tgTicks mod 5 = 0 then togetherPoll()
+    if m.top.visible and togetherMine() then togetherPoll()
 end sub
 
 sub togetherPoll()
@@ -110,6 +122,7 @@ sub togetherTake(now as dynamic)
     if now <> invalid and togetherStale(m.tg, now) then return
     was = m.tg
     m.tg = now
+    togetherPace()
     m.tgSince.Mark()
     ' Not while the player is on top: a held poll may answer then.
     if now <> invalid and togetherStarts(was, now, m.global.profileId) and m.top.visible then togetherOpen(invalid)

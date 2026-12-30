@@ -146,3 +146,19 @@ test("a failed sync poll waits as the lib backs off before the next", () => {
   assert.ok(calls(body(player, "onSync"), "m.tgRetryMs = togetherRetryMs(m.tgRetryMs, r.ok)"));
   assert.ok(calls(body(player, "onSyncTick"), "if m.syncWait and not m.syncBusy and m.tgSent.TotalMilliseconds() >= m.tgRetryMs then syncPoll()"));
 });
+
+// The live events carry watch_together, so a details page asks only as it
+// opens, as it shows again and when one is heard; its 1 s timer keeps this
+// TV's own held poll going and wakes nothing while the page is covered.
+test("details ask about Watch Together by the live events, and tick only for this TV's own while shown", () => {
+  assert.match(body(details, "togetherStart"), /m\.top\.observeFieldScoped\("visible", "togetherShown"\)\s+togetherPoll\(\)/);
+  assert.match(body(details, "togetherHeard"), /m\.top\.visible and not togetherMine\(\) and liveNames\(m\.global\.live\.events, "watch_together"\)\s+togetherPoll\(\)/);
+  assert.match(body(details, "togetherShown"), /togetherPace\(\)\s+if m\.top\.visible then togetherPoll\(\)/);
+  assert.ok(calls(body(details, "togetherPace"), 'if m.top.visible and togetherMine() then m.tgTimer.control = "start" else m.tgTimer.control = "stop"'));
+  for (const name of ["togetherTake", "togetherHeld", "togetherStart"]) assert.ok(calls(body(details, name), "togetherPace()"), name);
+  const tick = body(details, "togetherTick");
+  assert.ok(calls(tick, "if m.top.visible and togetherMine() then togetherPoll()"));
+  assert.doesNotMatch(tick, /mod/);
+  // Only togetherPace starts the timer.
+  assert.equal(details.match(/m\.tgTimer\.control = "start"/g).length, 1);
+});
