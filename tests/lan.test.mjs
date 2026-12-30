@@ -42,6 +42,8 @@ test("every reply is judged by the server's Health before the request answers, a
   assert.match(body(queue, "handle"), /else if field = "rediscovered" and data\.found = true\s+schedule\(0\)/, "writes kept while the server was lost go once it is found");
   assert.match(body(scene, "onRediscover"), /if not trustRuns\(event\.getData\(\)\.since, m\.global\.rediscovered\.gen, m\.finding\) then return\s+m\.finding = true/);
   assert.ok(body(scene, "onFound").includes("m.finding = false"));
+  assert.match(body(transport, "rediscover"), /if trustAsks\(since, found, CreateObject\("roDateTime"\)\.AsSeconds\(\)\)/, "a search that found nothing stands a while");
+  assert.match(body(scene, "onFound"), /m\.global\.rediscovered = \{ gen: [^}]*, at: CreateObject\("roDateTime"\)\.AsSeconds\(\) \}/);
 });
 
 // Wait(0) waits forever, so a deadline's time left is read once and checked

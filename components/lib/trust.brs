@@ -183,6 +183,16 @@ function trustRuns(since as integer, gen as integer, running as boolean) as bool
     return not running and since = gen
 end function
 
+' Whether a request that found the server lost, begun when rediscovery had
+' run since times, asks the scene for a run, given the last, { gen, found,
+' at }, at second now: none ran since it began, and the last did not find
+' nothing within limitSeconds("search"), as a server gone stays gone a while
+' and every run holds the requests waiting on it.
+function trustAsks(since as integer, last as object, now as integer) as boolean
+    if last.gen <> since then return false
+    return last.found or last.at = invalid or now - last.at >= limitSeconds("search")
+end function
+
 ' What queued writes, kept answers and known sections are filed under: the
 ' server's id once known, so a new address keeps them; else its base.
 function trustIdentity(server as string, serverId as string) as string

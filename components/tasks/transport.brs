@@ -193,14 +193,13 @@ function keptTrust() as object
     return { cert: m.global.serverCert, proofs: m.global.proofs }
 end function
 
-' Asks the scene to find the server by its id unless a search ran since
-' the request began at since, and waits for the one running or just run:
-' whether it found the server.
+' Asks the scene to find the server by its id when trustAsks says so, and
+' waits for the one running or just run: whether it found the server.
 function rediscover(since as integer) as boolean
     port = CreateObject("roMessagePort")
     m.global.observeFieldScoped("rediscovered", port)
     found = m.global.rediscovered
-    if found.gen = since
+    if trustAsks(since, found, CreateObject("roDateTime").AsSeconds())
         m.global.rediscover = { since: since }
         msg = Wait(limitWaitMs("rediscover"), port)
         while msg <> invalid and msg.getData().gen = since

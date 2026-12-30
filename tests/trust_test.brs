@@ -240,6 +240,16 @@ sub testRediscoveryRunsOnceForTheRequestsAWaitFailed()
     assertTrue(not trustRuns(3, 4, false), "one ran since: its answer stands, no loop")
 end sub
 
+' A server gone stays gone a while, and every search holds the requests
+' that wait on it, so one that found nothing stands 30 seconds.
+sub testARequestAsksForASearchUnlessOneRanOrLatelyFoundNothing()
+    assertTrue(trustAsks(3, { gen: 3, found: false }, 1000), "none ran yet")
+    assertTrue(not trustAsks(3, { gen: 4, found: true, at: 990 }, 1000), "one ran since the request began: its answer stands")
+    assertTrue(trustAsks(3, { gen: 3, found: true, at: 990 }, 1000), "the last found the server, which is lost again")
+    assertTrue(not trustAsks(3, { gen: 3, found: false, at: 971 }, 1000), "the last found nothing 29 seconds ago")
+    assertTrue(trustAsks(3, { gen: 3, found: false, at: 970 }, 1000), "30 seconds on, a search runs again")
+end sub
+
 sub testQueuedWritesFollowTheServerNotItsAddress()
     assertEqual(trustIdentity("https://192.168.1.20:8477", uid(9)), uid(9))
     assertEqual(trustIdentity("https://media.example.com", ""), "https://media.example.com", "before its id is known")

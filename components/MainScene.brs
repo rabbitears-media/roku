@@ -11,7 +11,7 @@ sub init()
     ' serverCert are its key. proofs is what ApiTasks keep of each base's
     ' Health, as trustProved reads it. An ApiTask that finds the server
     ' lost sets rediscover to { since }, and the scene answers each search
-    ' it runs on rediscovered, { gen, found }.
+    ' it runs on rediscovered, { gen, found, at }, at the second it ended.
     m.global.addFields({ trust: enumTrustModes().stock, hint: "", serverId: "", serverCert: "", proofs: {} })
     m.global.addField("rediscover", "assocarray", true)
     m.global.addField("rediscovered", "assocarray", true)
@@ -169,7 +169,7 @@ sub onFound(event as object)
         sessionMove(base, enumTrustModes().pin)
         if not public then sessionStore()
     end if
-    m.global.rediscovered = { gen: m.global.rediscovered.gen + 1, found: base <> "" }
+    m.global.rediscovered = { gen: m.global.rediscovered.gen + 1, found: base <> "", at: CreateObject("roDateTime").AsSeconds() }
 end sub
 
 sub meAsk()

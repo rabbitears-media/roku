@@ -49,10 +49,12 @@ end function
 ' player reports its position or throughput every 10 seconds, and asks
 ' first on a resume after a pause of a minute or more; a list that follows
 ' watch changes reads again at most once a minute; whether an address's
-' Health answered the server's id stands 15 seconds.
+' Health answered the server's id stands 15 seconds, and a search for a
+' lost server that found nothing 30.
 function limitSeconds(name as string) as integer
     return {
         proof: 15
+        search: 30
         localCheck: 600
         report: 10
         pauseAsk: 60
