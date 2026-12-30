@@ -8,8 +8,10 @@ end sub
 ' reads, is reported and answers as an unreadable reply.
 sub work()
     try
-        m.top.response = answer(m.top.request)
-        refresh()
+        r = m.top.request
+        m.top.response = answer(r)
+        ' The second answer reads what the refresh just kept.
+        if cacheRefresh(m.cache) and apiAnswersAgain(r) then m.top.response = answer(r)
     catch e
         reportError(e.message, reportTrace(e))
         if m.top.response = invalid or m.top.response.Count() = 0 then m.top.response = apiUnreadable(200)
@@ -95,12 +97,6 @@ function answer(r as object) as object
     end if
     return result
 end function
-
-' Asks the server behind the answers read from what is kept; the scene has
-' views read again when any changed.
-sub refresh()
-    if cacheRefresh(m.cache) then m.global.cacheVersion = m.global.cacheVersion + 1
-end sub
 
 ' Whether a.base is a Rabbit Ears server, asked before the address is
 ' chosen, for no longer than 5 seconds, in a.trust's mode, the stock

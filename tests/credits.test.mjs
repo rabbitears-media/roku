@@ -36,7 +36,7 @@ test("the app reads every package the build writes, with its license text whole"
 
 test("Credits loads the server's sources, shows the packages the package carries, and opens a license in place", () => {
   const view = readSource("../components/views/CreditsView.brs");
-  assert.match(body(view, "init"), /m\.packages = creditsRead\(\)[\s\S]*?netCall\("getCredits", \{\}, \{\}, invalid, "onCredits"\)/);
+  assert.match(body(view, "init"), /m\.packages = creditsRead\(\)[\s\S]*?netDrawCall\("getCredits", \{\}, \{\}, "onCredits"\)/);
   assert.match(body(view, "onCredits"), /m\.sources = r\.data\.sources/);
   assert.match(body(view, "onChosen"), /row\.key = "package"[\s\S]*?showLicense\(m\.packages\[row\.index\]\)/);
   assert.match(body(view, "onKeyEvent"), /key = "back"[\s\S]*?hideLicense\(\)/);

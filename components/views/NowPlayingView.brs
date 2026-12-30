@@ -66,7 +66,7 @@ end sub
 
 sub loadFavorite()
     if gone() or m.favoriteOf = "" then return
-    netLoad("favorite", { profileId: m.global.profileId, itemId: m.favoriteOf }, "onFavoriteState")
+    netDraw("favorite", { profileId: m.global.profileId, itemId: m.favoriteOf }, "onFavoriteState")
 end sub
 
 ' Asks whether the song is starred whenever the song changes; until the

@@ -429,6 +429,17 @@ function apiLoadReads(name as string) as boolean
     return not apiLoadWrites().DoesExist(name)
 end function
 
+' Whether a request answers again when the server's answer differs from
+' the kept one it was first answered with: only one a view draws from, as
+' netDraw marks it, and only a read, so that no handler that opens a view,
+' plays or writes hears twice.
+function apiAnswersAgain(request as object) as boolean
+    if request.again <> true then return false
+    if request.load <> invalid then return apiLoadReads(request.load)
+    op = apiOperations()[request.op]
+    return op <> invalid and op[0] = "GET"
+end function
+
 ' Whether the composite load name starts a session, which a caller that
 ' drops it ends.
 function apiLoadStartsSession(name as string) as boolean

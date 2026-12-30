@@ -31,7 +31,7 @@ end function
 sub load()
     list = m.top.params.list
     m.music = list.kind = enumLibraries().music
-    netLoad("container", { kind: enumKinds().playlist, id: list.id, profileId: m.global.profileId, music: m.music }, "onContainer")
+    netDraw("container", { kind: enumKinds().playlist, id: list.id, profileId: m.global.profileId, music: m.music }, "onContainer")
 end sub
 
 ' The place, its star and the states come first: the entries are drawn over them.
@@ -287,7 +287,7 @@ sub onWatch(event as object)
 end sub
 
 sub onWatchRead()
-    netLoad("container", { kind: enumKinds().playlist, id: m.top.params.list.id, profileId: m.global.profileId, music: m.music }, "onContainer")
+    netDraw("container", { kind: enumKinds().playlist, id: m.top.params.list.id, profileId: m.global.profileId, music: m.music }, "onContainer")
 end sub
 
 sub onUncovered()

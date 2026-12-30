@@ -101,13 +101,13 @@ sub load()
         args.genreId = m.pick.id
         m.askedGenre = m.pick.id
     end if
-    netLoad("grid", args, "onGrid")
+    netDraw("grid", args, "onGrid")
     if m.view = "stations" then loadStations()
 end sub
 
 ' A reload after playback refreshes what the stations have on, too.
 sub reloadStates()
-    netLoad("gridStates", { kind: m.top.params.kind, profileId: m.global.profileId }, "onGridStates")
+    netDraw("gridStates", { kind: m.top.params.kind, profileId: m.global.profileId }, "onGridStates")
     if m.view = "stations" then loadStations()
 end sub
 
@@ -122,7 +122,7 @@ sub onWatchRead()
         loadPlaylists()
         loadShared()
     else if m.view = "collections"
-        netLoad("list", { op: "listCollections", params: {}, query: {} }, "onCollections")
+        netDraw("list", { op: "listCollections", params: {}, query: {} }, "onCollections")
     else
         reloadStates()
     end if
@@ -151,11 +151,11 @@ end function
 
 sub loadPlaylists()
     kind = libraryKindOf(m.top.params.kind)
-    netLoad("list", { op: "listPlaylists", params: { profileId: m.global.profileId }, query: { kind: kind } }, "onPlaylists")
+    netDraw("list", { op: "listPlaylists", params: { profileId: m.global.profileId }, query: { kind: kind } }, "onPlaylists")
 end sub
 
 sub loadStations()
-    netLoad("list", { op: "listStations", params: {}, query: { kind: libraryKindOf(m.top.params.kind) } }, "onStations")
+    netDraw("list", { op: "listStations", params: {}, query: { kind: libraryKindOf(m.top.params.kind) } }, "onStations")
 end sub
 
 function barSorts() as object
@@ -193,7 +193,7 @@ sub barFiltered()
         load()
     else if m.pick <> invalid and m.pick.id <> m.genreOf
         m.genreAsk = m.pick.id
-        netLoad("genre", { kind: m.top.params.kind, genreId: m.pick.id, kidsOnly: m.kidsOnly }, "onGenreItems")
+        netDraw("genre", { kind: m.top.params.kind, genreId: m.pick.id, kidsOnly: m.kidsOnly }, "onGenreItems")
     else
         fill()
     end if
@@ -367,7 +367,7 @@ sub choose(view as string)
     batchStop()
     m.view = view
     if m.view = "playlists" then loadPlaylists()
-    if m.view = "collections" then netLoad("list", { op: "listCollections", params: {}, query: {} }, "onCollections")
+    if m.view = "collections" then netDraw("list", { op: "listCollections", params: {}, query: {} }, "onCollections")
     if m.view = "stations" then loadStations()
     fill()
 end sub

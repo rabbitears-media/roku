@@ -24,7 +24,7 @@ function close() as dynamic
 end function
 
 sub load()
-    netLoad("container", { kind: enumKinds().collection, id: m.top.params.collection.id, profileId: m.global.profileId, music: false }, "onContainer")
+    netDraw("container", { kind: enumKinds().collection, id: m.top.params.collection.id, profileId: m.global.profileId, music: false }, "onContainer")
 end sub
 
 sub onContainer(event as object)

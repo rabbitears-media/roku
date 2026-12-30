@@ -8,7 +8,7 @@ sub init()
     m.keyboard.translation = [uiMargin(), 200]
     m.keyboard.observeFieldScoped("text", "onText")
     sectionsInit(680, 1240, "Search")
-    netLoad("decor", { profileId: m.global.profileId }, "onStates")
+    netDraw("decor", { profileId: m.global.profileId }, "onStates")
     m.global.observeFieldScoped("stateVersion", "onVersion")
     m.global.observeFieldScoped("watch", "onWatch")
     m.global.observeFieldScoped("shownVersion", "onUncovered")
@@ -29,7 +29,7 @@ end function
 
 ' Results already shown follow the profile's state.
 sub onOwed(_owed as object)
-    netLoad("decor", { profileId: m.global.profileId }, "onStates")
+    netDraw("decor", { profileId: m.global.profileId }, "onStates")
 end sub
 
 sub onUncovered()
@@ -61,7 +61,7 @@ sub onWait()
         return
     end if
     m.query = q
-    netCall("search", {}, { q: q, limit: 20 }, invalid, "onFound")
+    netDrawCall("search", {}, { q: q, limit: 20 }, "onFound")
 end sub
 
 sub onFound(event as object)

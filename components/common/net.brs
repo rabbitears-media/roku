@@ -12,6 +12,16 @@ sub netLoad(name as string, args as object, handler as string)
     netRun({ load: name, args: args }, handler)
 end sub
 
+' A read the handler draws: when what is kept answered it and the server
+' then answers differently, the handler hears the server's answer too.
+sub netDraw(name as string, args as object, handler as string)
+    netRun({ load: name, args: args, again: true }, handler)
+end sub
+
+sub netDrawCall(op as string, params as object, query as object, handler as string)
+    netRun({ op: op, params: params, query: query, body: invalid, again: true }, handler)
+end sub
+
 sub netRun(request as object, handler as string)
     netDrop(handler)
     task = CreateObject("roSGNode", "ApiTask")

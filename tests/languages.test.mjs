@@ -10,7 +10,7 @@ const prefs = read("components/views/PreferencesView.brs");
 const details = read("components/views/DetailsView.brs");
 
 test("Preferences asks for the library's languages once and draws again with them", () => {
-  assert.match(body(prefs, "init"), /netCall\("listTrackLanguages", \{\}, \{\}, invalid, "onLanguages"\)/);
+  assert.match(body(prefs, "init"), /netDrawCall\("listTrackLanguages", \{\}, \{\}, "onLanguages"\)/);
   const heard = body(prefs, "onLanguages");
   assert.match(heard, /if r\.ok then m\.languages = r\.data/);
   assert.match(heard, /draw\(\)/);

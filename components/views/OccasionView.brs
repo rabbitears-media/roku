@@ -100,7 +100,7 @@ end sub
 
 ' Resume bars follow the profile's state, as after playback.
 sub onOwed(_owed as object)
-    if m.controls.titles <> invalid then netLoad("decor", { profileId: m.global.profileId }, "onDecor")
+    if m.controls.titles <> invalid then netDraw("decor", { profileId: m.global.profileId }, "onDecor")
 end sub
 
 ' The rows drawn again with the states read, keeping the one in focus.

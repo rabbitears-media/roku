@@ -31,7 +31,7 @@ function leaveTogether() as dynamic
 end function
 
 sub load()
-    netLoad("video", { videoId: m.top.params.video.id, profileId: m.global.profileId }, "onVideo")
+    netDraw("video", { videoId: m.top.params.video.id, profileId: m.global.profileId }, "onVideo")
 end sub
 
 sub onVideo(event as object)

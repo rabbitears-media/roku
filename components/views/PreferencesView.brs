@@ -20,7 +20,7 @@ sub init()
     m.left.observeFieldScoped("focused", "onLeftFocused")
     m.right = column("onRightChosen")
     draw()
-    netCall("listTrackLanguages", {}, {}, invalid, "onLanguages")
+    netDrawCall("listTrackLanguages", {}, {}, "onLanguages")
 end sub
 
 ' The router drops the view: an observer left on m.global would keep it alive.

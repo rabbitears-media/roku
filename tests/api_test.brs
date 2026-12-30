@@ -24,6 +24,17 @@ sub testOnlyReadingLoadsMayBeCancelled()
     assertTrue(not apiLoadReads("checked"), "checked may sign in")
 end sub
 
+sub testOnlyAReadAViewDrawsAnswersAgain()
+    assertTrue(apiAnswersAgain({ load: "grid", args: {}, again: true }), "a read load drawn")
+    assertTrue(apiAnswersAgain({ op: "listPlaylists", params: {}, query: {}, again: true }), "a GET drawn")
+    assertTrue(not apiAnswersAgain({ load: "grid", args: {} }), "a read whose handler acts")
+    assertTrue(not apiAnswersAgain({ op: "listPlaylists", params: {}, query: {} }))
+    assertTrue(not apiAnswersAgain({ load: "markAll", args: {}, again: true }), "a load that writes")
+    assertTrue(not apiAnswersAgain({ load: "play", args: {}, again: true }), "a load that starts a session")
+    assertTrue(not apiAnswersAgain({ op: "putWatchState", params: {}, query: {}, again: true }), "a write")
+    assertTrue(not apiAnswersAgain({ op: "noSuchOperation", params: {}, query: {}, again: true }))
+end sub
+
 sub testOnlyPlaybackLoadsStartASession()
     for each name in ["play", "song", "station"]
         assertTrue(apiLoadStartsSession(name), name)

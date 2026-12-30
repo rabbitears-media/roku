@@ -92,7 +92,7 @@ sub load()
     batchStop()
     args = { kind: m.top.params.kind, chip: m.view, sort: m.sorts[m.view], reversed: barReversed(), profileId: m.global.profileId, genres: m.genres.Count() = 0, on: m.on }
     if m.pick <> invalid then args.filterId = m.pick.id
-    netLoad("media", args, "onMedia")
+    netDraw("media", args, "onMedia")
 end sub
 
 sub onMedia(event as object)

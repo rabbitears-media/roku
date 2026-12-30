@@ -35,11 +35,10 @@ sub init()
     ' watch state moved, for the views that show them.
     m.global.addField("watch", "assocarray", true)
     ' What ApiTask keeps: cacheExpired is the second of the last write the
-    ' server answered, and cacheVersion rises when a refresh changed a kept answer.
-    m.global.addFields({ cacheExpired: 0, cacheVersion: 0 })
+    ' server answered.
+    m.global.addFields({ cacheExpired: 0 })
     ' The last local check, as lib/localcheck.brs reads it.
     m.global.addFields({ home: { url: "", at: 0 } })
-    m.global.observeFieldScoped("cacheVersion", "onCached")
     ' HomeView says each answer of the server's Home as it draws it.
     m.global.addField("homeLoaded", "boolean", true)
     m.global.observeFieldScoped("homeLoaded", "onHomeLoaded")
@@ -473,11 +472,6 @@ end sub
 
 ' A report is sent once, whatever the answer.
 sub onErrorsSent()
-end sub
-
-' Views read again what a refresh changed, as on a resync.
-sub onCached()
-    tell([])
 end sub
 
 ' A line over whatever is up for a few seconds, as Moved to Living Room.

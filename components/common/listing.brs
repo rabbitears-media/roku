@@ -22,7 +22,7 @@ end function
 ' A kid has Playlists once one of the tab's kind is shared with them.
 sub loadShared()
     if profileIsAdult(m.global.me.profiles, m.global.profileId) then return
-    netCall("listPlaylists", { profileId: m.global.profileId }, { kind: listingLibraryKind(), limit: 1 }, invalid, "onShared")
+    netDrawCall("listPlaylists", { profileId: m.global.profileId }, { kind: listingLibraryKind(), limit: 1 }, "onShared")
 end sub
 
 sub onShared(event as object)

@@ -198,3 +198,23 @@ end sub
   assert.deepEqual(v.shown, { paidAtOnce: 0, started: true, paid: once }, "read after the batch, by the timer, once");
   assert.deepEqual(v.hidden, { paidAtOnce: 0, started: false, paid: once }, "nothing while hidden, then once");
 });
+
+// A refreshed kept answer reaches only the handler that drew it, never as a
+// reload of every view, and never a handler that acts or draws only once.
+test("a read answers again only to a handler that draws it again", () => {
+  const read = (p) => readFileSync(join(root, p), "utf8");
+  const task = read("components/tasks/ApiTask.brs");
+  assert.match(task, /if cacheRefresh\(m\.cache\) and apiAnswersAgain\(r\) then m\.top\.response = answer\(r\)/);
+  assert.doesNotMatch(read("components/MainScene.brs"), /cacheVersion/);
+  const files = ["components/MainScene.brs", "components/MusicPlayer.brs", ...["components/common", "components/views"].flatMap((d) => readdirSync(join(root, d)).filter((f) => f.endsWith(".brs")).map((f) => `${d}/${f}`))];
+  const once = ["onEntries", "onAlbum", "onArtist", "onItems", "onTitles", "onAllSongs", "onOrder", "onDeepItem", "onContainerRows", "onAddLists", "batchOnRows"];
+  let drawn = 0;
+  for (const f of files) {
+    for (const m of read(f).matchAll(/\bnetDraw(?:Call)?\([^\n]*"(\w+)"\)$/gm)) {
+      drawn++;
+      assert.ok(!once.includes(m[1]) && !m[1].startsWith("onItemMenu"), `${f} ${m[1]} draws once or acts`);
+    }
+    if (/(menu|container|adding|batch)\.brs$|MainScene|PlayerView|MusicPlayer/.test(f)) assert.doesNotMatch(read(f), /\bnetDraw/, f);
+  }
+  assert.ok(drawn > 15, "the reads views draw again");
+});

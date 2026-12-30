@@ -24,7 +24,7 @@ sub onOwed(_owed as object)
 end sub
 
 sub load()
-    netLoad("channel", { channelId: m.top.params.channel.id, profileId: m.global.profileId }, "onChannel")
+    netDraw("channel", { channelId: m.top.params.channel.id, profileId: m.global.profileId }, "onChannel")
 end sub
 
 sub onChannel(event as object)

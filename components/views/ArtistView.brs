@@ -168,7 +168,7 @@ sub onWatch(event as object)
 end sub
 
 sub onOwed(_owed as object)
-    netCall("listMusicSongs", {}, { artistId: m.artist.id, sort: "popular", limit: 5 }, invalid, "onPopular")
+    netDrawCall("listMusicSongs", {}, { artistId: m.artist.id, sort: "popular", limit: 5 }, "onPopular")
 end sub
 
 sub onPopular(event as object)

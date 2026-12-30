@@ -80,7 +80,7 @@ test("a watch-state change has only the grid on screen read its states again, no
   assert.match(grid, /m\.global\.observeFieldScoped\("stateVersion", "onVersion"\)/);
   assert.doesNotMatch(grid, /m\.top\.visible/);
   const reload = body(grid, "reloadStates");
-  assert.match(reload, /netLoad\("gridStates"/);
+  assert.match(reload, /netDraw\("gridStates"/);
   assert.match(tasks, /r\.load = "gridStates"\s+result = loadGridStates\(a\)/);
   const load = body(tasks, "loadGridStates");
   assert.ok(load);

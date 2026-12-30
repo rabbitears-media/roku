@@ -38,7 +38,7 @@ sub drop(v as object)
 end sub
 
 sub loadLibraries()
-    netLoad("list", { op: "listLibraries", params: {}, query: {} }, "onLibraries")
+    netDraw("list", { op: "listLibraries", params: {}, query: {} }, "onLibraries")
 end sub
 
 ' A failed answer keeps the tabs as they are. The tab shown stays unless its

@@ -14,7 +14,7 @@ sub init()
     m.error = ""
     m.package = invalid
     draw()
-    netCall("getCredits", {}, {}, invalid, "onCredits")
+    netDrawCall("getCredits", {}, {}, "onCredits")
 end sub
 
 sub onFocus()

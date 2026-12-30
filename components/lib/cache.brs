@@ -1,7 +1,7 @@
 ' The server's answers to this device's reads, kept as files by active
 ' profile, server and request. A read is answered at once from what is
 ' kept, of any age, while the server is asked behind it; a changed or
-' refused answer is taken and views read again. After a write the server
+' refused answer is taken, and a read a view draws answers again. After a write the server
 ' answered, the next read of each kept answer waits on the server. Kept
 ' answers stand in while the server is unreachable or failing.
 
@@ -58,7 +58,8 @@ end function
 
 ' Asks the server for each answer read from what is kept, taking a changed
 ' one and dropping one it refused; true when any of either happened, for
-' views to read again. A changed answer is read once more without asking.
+' the read to answer again. A changed answer is read once more without
+' asking.
 function cacheRefresh(ctx as object) as boolean
     fetch = ctx.fetch
     changed = false

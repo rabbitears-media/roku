@@ -2,7 +2,7 @@
 ' watched, play and shuffle actions.
 
 sub load()
-    netLoad("details", { itemId: m.top.params.item.id, profileId: m.global.profileId }, "onDetails")
+    netDraw("details", { itemId: m.top.params.item.id, profileId: m.global.profileId }, "onDetails")
 end sub
 
 sub onOwed(_owed as object)
