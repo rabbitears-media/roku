@@ -205,7 +205,7 @@ end sub
 
 sub onPopular(event as object)
     r = event.getData()
-    if not r.ok then return
+    if not r.ok or m.list = invalid then return
     m.popular = r.data.items
     drawSongs()
 end sub
