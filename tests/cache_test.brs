@@ -255,16 +255,16 @@ sub testPastItsBudgetWhatWasKeptGoes()
     assertTrue(ReadAsciiFile("tmp:/r-written").ToInt() > first, "and adds up")
 
     WriteAsciiFile("tmp:/r-written", (cacheBudget() - 10).ToStr())
-    states = { method: "GET", path: "/api/v2/profiles/1/watch-state" }
-    cacheServes(states.path, cacheMovies(5))
-    cacheGet(cacheFresh(), "listWatchStates", states)
-    for each path in [genres.path, states.path, "/api/v2/items"]
+    shelves = { method: "GET", path: "/api/v2/collections" }
+    cacheServes(shelves.path, cacheMovies(5))
+    cacheGet(cacheFresh(), "listCollections", shelves)
+    for each path in [genres.path, shelves.path, "/api/v2/items"]
         cacheServes(path, "", -28, "")
     end for
     ctx = cacheFresh()
     assertEqual(cacheList(ctx), -28, "what was kept before is gone")
     assertEqual(cacheGet(ctx, "listGenres", genres).code, -28)
-    assertEqual(cacheGet(ctx, "listWatchStates", states).code, 200, "the answer that passed the budget is kept")
+    assertEqual(cacheGet(ctx, "listCollections", shelves).code, 200, "the answer that passed the budget is kept")
     assertTrue(ReadAsciiFile("tmp:/r-written").ToInt() < 200, "and counted alone")
 end sub
 
