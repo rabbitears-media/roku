@@ -179,6 +179,7 @@ sub barMenu(heading as string, back as boolean, options as object, start as inte
         m.menu.translation = [x, 240 + at.translation[1]]
         m.menu.observeFieldScoped("chosen", "onBarChosen")
         m.menu.observeFieldScoped("cancelled", "onBarBack")
+        m.filtersMoved = false
     end if
     m.options = options
     m.menu.heading = heading
@@ -188,8 +189,8 @@ sub barMenu(heading as string, back as boolean, options as object, start as inte
     m.menu.setFocus(true)
 end sub
 
-' A filter toggles and the menu stays, so several go on in a row; a sort
-' closes it.
+' A filter toggles and the menu stays, so several go on in a row, applied
+' together as it closes; a sort closes it.
 sub onBarChosen(event as object)
     i = event.getData()
     o = m.options[i]
@@ -221,8 +222,7 @@ sub onBarChosen(event as object)
         m.on[o.id] = true
     end if
     openFilter(i)
-    barFiltered()
-    drawBar()
+    m.filtersMoved = true
 end sub
 
 sub onBarBack()
@@ -234,4 +234,5 @@ sub closeMenu()
     m.top.removeChild(m.menu)
     m.menu = invalid
     uiFocus(m.current)
+    if m.filtersMoved then barFiltered()
 end sub
