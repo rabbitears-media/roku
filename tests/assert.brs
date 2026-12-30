@@ -2,7 +2,12 @@
 sub assertEqual(actual as dynamic, expected as dynamic, label = "" as string)
     a = FormatJson({ v: actual })
     e = FormatJson({ v: expected })
-    if a <> e then print "FAIL " + GetGlobalAA().test + " " + label + ": got " + a + ", want " + e
+    ' FormatJson gives "" for a value it cannot serialize, whatever the value.
+    if a = "" or e = "" then
+        print "FAIL " + GetGlobalAA().test + " " + label + ": cannot compare a value brs cannot serialize"
+    else if a <> e then
+        print "FAIL " + GetGlobalAA().test + " " + label + ": got " + a + ", want " + e
+    end if
 end sub
 
 sub assertTrue(actual as boolean, label = "" as string)
