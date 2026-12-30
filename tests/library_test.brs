@@ -292,9 +292,9 @@ sub testVideosHaveNoOldestSinceItIsNewestReversed()
 end sub
 
 sub testAReversedListingLoadsWholeUnlessTheServerSortsItThatWay()
-    assertEqual(libraryMediaQuery("newest", true, {}), { query: { sort: "oldest" }, reversed: false, max: 2000 }, "Newest reversed is the server's Oldest")
+    assertEqual(libraryMediaQuery("newest", true, {}), { query: { sort: "oldest" }, reversed: false, max: 400 }, "Newest reversed is the server's Oldest")
     assertEqual(libraryMediaQuery("title", true, {}), { query: { sort: "title" }, reversed: true, max: 0 })
-    assertEqual(libraryMediaQuery("newest", false, {}), { query: { sort: "newest" }, reversed: false, max: 2000 })
+    assertEqual(libraryMediaQuery("newest", false, {}), { query: { sort: "newest" }, reversed: false, max: 400 }, "two server pages first; scrolling loads the rest")
     assertEqual(libraryMediaQuery(invalid, false, {}).query, {}, "no sort")
 end sub
 
