@@ -324,3 +324,10 @@ end function
   assert.deepEqual(v.dropping.marked, ["run", []]);
   assert.deepEqual(v.releasing, { stale: 1, running: 1, done: 0, off: ["state"] }, "only the task named for its handler, once finished");
 });
+
+// A play of any of the artist's songs may move one into Popular, as Apple
+// reads it for; Roku holds only the five shown.
+test("an artist's Popular reads again for a change to its songs at once, for any other once a minute", () => {
+  const artist = views.find((v) => v.name === "ArtistView.xml").source;
+  assert.match(artist.match(/^sub onWatch\([\s\S]*?^end sub$/m)[0], /then owe\("watch"\) else watchedList\(true\)/);
+});

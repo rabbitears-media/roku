@@ -4,7 +4,7 @@ sub init()
     m.top.observeField("focusedChild", "uiRestore")
     m.global.music.observeFieldScoped("now", "onNow")
     m.global.observeFieldScoped("watch", "onWatch")
-    m.top.observeField("visible", "owedShown")
+    m.top.observeField("visible", "onUncovered")
     m.list = invalid
     m.shuffle = false
     m.controls = {}
@@ -160,15 +160,26 @@ function onKeyEvent(key as string, press as boolean) as boolean
     return moved
 end function
 
-' Popular follows the songs' play counts: it is read again only when a
-' change is to one of its songs.
+' Popular follows the songs' play counts: a change to one of its songs
+' reads it again at once, and any other, which may be a play of another of
+' the artist's songs that moves it in, under the once-a-minute rule.
 sub onWatch(event as object)
     if uiDropped(m.global, "watch") or m.list = invalid then return
-    if liveTouches(event.getData(), liveIds([m.popular])) then owe("watch")
+    if liveTouches(event.getData(), liveIds([m.popular])) then owe("watch") else watchedList(true)
 end sub
 
 sub onOwed(_owed as object)
+    watchedNow()
+    onWatchRead()
+end sub
+
+sub onWatchRead()
     netDrawCall("listMusicSongs", {}, { artistId: m.artist.id, sort: "popular", limit: 5 }, "onPopular")
+end sub
+
+sub onUncovered()
+    owedShown()
+    watchedShown()
 end sub
 
 sub onPopular(event as object)
