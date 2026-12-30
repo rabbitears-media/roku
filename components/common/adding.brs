@@ -9,7 +9,7 @@ sub addOpen(t as object, what as string)
     if what = "playlist"
         netLoad("list", { op: "listPlaylists", params: { profileId: m.global.profileId }, query: { kind: kind } }, "onAddLists")
     else
-        netLoad("list", { op: "listStations", params: {}, query: {} }, "onAddLists")
+        netLoad("list", { op: "listStations", params: {}, query: { kind: kind } }, "onAddLists")
     end if
 end sub
 

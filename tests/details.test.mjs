@@ -375,3 +375,7 @@ test("the page's bottom is measured once a draw, not on every arrow", () => {
   assert.doesNotMatch(body(neighbors, "lift"), /localBoundingRect/);
   assert.match(body(neighbors, "liftPageBottom"), /if m\.liftPage = invalid or not m\.liftPage\.first\.isSameNode\(first\)\n\s+page = m\.top\.localBoundingRect\(\)/);
 });
+
+test("Add to station asks only the stations of the item's kind", () => {
+  assert.match(body(read("components/common/adding.brs"), "addOpen"), /netLoad\("list", \{ op: "listStations", params: \{\}, query: \{ kind: kind \} \}, "onAddLists"\)/);
+});
