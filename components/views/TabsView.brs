@@ -54,6 +54,7 @@ sub onLibraries(event as object)
     sectionsSave(kinds)
     tabs = libraryTabs(kinds)
     if FormatJson(tabs) = FormatJson(m.tabs) then return
+    had = m.top.isInFocusChain()
     shown = m.tabs[m.tab]
     old = m.tabs.Count()
     m.tabs = tabs
@@ -66,6 +67,7 @@ sub onLibraries(event as object)
         if tabs[i] = shown then m.tab = i
     end for
     show(m.tab)
+    if not had then return
     if m.onBar then focusBar() else focusPage()
 end sub
 
@@ -235,12 +237,17 @@ end sub
 ' and the tabs follow the libraries as a scan changes them.
 sub onOwed(owed as object)
     if owed.hideVersion = true
+        had = m.top.isInFocusChain()
         for each name in m.views
             drop(m.views[name])
         end for
         m.views = {}
         show(m.tab)
-        if m.menu <> invalid then openProfile()
+        if m.menu <> invalid
+            openProfile()
+        else if had
+            if m.onBar then focusBar() else focusPage()
+        end if
     end if
     if owed.libraryVersion = true then loadLibraries()
 end sub
