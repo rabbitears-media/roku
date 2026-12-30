@@ -136,7 +136,9 @@ function menuAct(id as string, t as object) as boolean
     else if id = "play" and t.container <> invalid
         containerPlay(t.container, false)
     else if id = "play" and t.kind = enumKinds().song
-        m.global.music.command = { op: "play", songs: [t.item], index: 0, from: t.item.albumTitle, shuffle: false, playlistId: invalid, more: invalid }
+        from = t.from
+        if from = invalid then from = t.item.albumTitle
+        m.global.music.command = { op: "play", songs: [t.item], index: 0, from: from, shuffle: false, playlistId: invalid, more: invalid }
     else if id = "play" and t.kind = enumKinds().album
         menuAlbum(t, false)
     else if id = "play" and t.kind = enumKinds().artist

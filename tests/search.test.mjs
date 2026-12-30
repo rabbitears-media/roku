@@ -120,6 +120,8 @@ end sub
     v.playSong.music.songs.map((s) => s.id),
     ["s2"],
   );
+  assert.equal(v.okSong.music.from, "Search");
+  assert.equal(v.playSong.music.from, "Search", "from Search, as OK plays it, never from its album");
   assert.deepEqual(v.playMovie.navigate, { to: "player", item: { id: "m2", kind: "movie", title: "Film" }, alone: true }, "no queue of the other results, and nothing after it");
   assert.deepEqual(Object.keys(v.playEpisode.navigate).sort(), ["alone", "item", "to"]);
   assert.equal(v.playEpisode.navigate.alone, true, "never on to the next episode");

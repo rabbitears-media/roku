@@ -101,8 +101,11 @@ function sectionsMenuKey(key as string) as boolean
     t = itemMenuOf(s.kind, s.items[at[1]], m.states, m.progress)
     ' What Search plays, a title or a show's, season's or channel's one
     ' episode or video, plays alone, with no Up next; an album or artist
-    ' plays its own songs and nothing after.
-    if t <> invalid then t.alone = true
+    ' plays its own songs and nothing after; a song plays from Search.
+    if t <> invalid
+        t.alone = true
+        t.from = m.from
+    end if
     if t <> invalid and t.play <> invalid and t.play.to = "player" then t.play.AddReplace("alone", true)
     if key = "play" then return itemMenuPlay(t)
     if t <> invalid then itemMenu(t)
