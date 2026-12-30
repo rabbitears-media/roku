@@ -1,6 +1,8 @@
 sub init()
     m.top.observeField("focusedChild", "onFocus")
     m.global.observeFieldScoped("stateVersion", "onVersion")
+    m.global.observeFieldScoped("playlistVersion", "onVersion")
+    m.global.observeFieldScoped("libraryVersion", "onVersion")
     m.global.observeFieldScoped("stationVersion", "onVersion")
     m.global.observeFieldScoped("watch", "onWatch")
     m.global.observeFieldScoped("shownVersion", "onUncovered")
@@ -16,6 +18,8 @@ end sub
 ' The router drops the view: an observer left on m.global would keep it alive.
 function close() as dynamic
     m.global.unobserveFieldScoped("stateVersion")
+    m.global.unobserveFieldScoped("playlistVersion")
+    m.global.unobserveFieldScoped("libraryVersion")
     m.global.unobserveFieldScoped("stationVersion")
     m.global.unobserveFieldScoped("watch")
     m.global.unobserveFieldScoped("shownVersion")

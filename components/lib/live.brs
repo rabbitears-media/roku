@@ -28,16 +28,12 @@ function liveStep(state as object, r as object) as object
     return { state: { cursor: state.cursor, waitMs: longer }, events: invalid, waitMs: state.waitMs, done: r.status = 401 or (r.status = 403 and apiLocked(r)) }
 end function
 
-' Whether a batch changes what every browsing view shows: a resync, a scan,
-' a station or a playlist. Watch changes reach only the views they touch,
-' by liveWatched; nor does a household's change, which the app reads /me
-' for, nor Watch together, which details asks about.
+' Whether a batch changes what every browsing view shows: only a resync.
+' A scan, a station and a playlist reach the views by their own counters,
+' watch changes only the views they touch, by liveWatched; a household's
+' change the app reads /me for, and Watch together details asks about.
 function liveMoves(events as object) as boolean
-    if events.Count() = 0 then return true
-    for each e in events
-        if e.kind <> "watch_together" and e.kind <> "household" and not liveWatchKind(e.kind) then return true
-    end for
-    return false
+    return events.Count() = 0
 end function
 
 function liveWatchKind(kind as string) as boolean

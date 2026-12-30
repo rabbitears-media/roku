@@ -45,6 +45,21 @@ test("no view reloads on a watch change by stateVersion alone, which user action
   assert.match(scene, /m\.global\.watch = watched/);
 });
 
+test("a scan, a station or a playlist reaches the views that show it by its own counter", () => {
+  const shows = {
+    libraryVersion: ["Home", "Grid", "Media", "Tabs", "Details", "Season", "Channel", "Video", "Collection", "Playlist"],
+    stationVersion: ["Home", "Grid", "Media"],
+    playlistVersion: ["Home", "Grid", "Media", "Playlist"],
+  };
+  for (const [counter, names] of Object.entries(shows)) {
+    for (const name of names) {
+      const v = views.find((x) => x.name === `${name}View.xml`);
+      assert.match(v.source, new RegExp(`observeFieldScoped\\("${counter}", "onVersion"\\)`), `${v.name} ${counter}`);
+      assert.match(v.source, new RegExp(`unobserveFieldScoped\\("${counter}"\\)`), `${v.name} ${counter} in close`);
+    }
+  }
+});
+
 test("a watch change from elsewhere expires what is kept before the views it reaches read again", () => {
   const scene = readFileSync(join(root, "components/MainScene.brs"), "utf8");
   const subs = scene.split(/^end sub$/m).filter((s) => /m\.global\.watch = /.test(s));

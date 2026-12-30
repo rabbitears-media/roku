@@ -2,8 +2,8 @@ sub init()
     m.top.backgroundURI = ""
     m.top.backgroundColor = uiColor("ground")
     ' stateVersion rises whenever the profile's watch state may have moved
-    ' by its own doing, or the server says more than a watch change; views
-    ' that show it reload; shownVersion rises as a view is uncovered. locked holds while Who's watching shows.
+    ' by its own doing, or on a resync; views that show it reload;
+    ' shownVersion rises as a view is uncovered. locked holds while Who's watching shows.
     m.global.addFields({ server: "", serverName: "", token: "", discovered: false, me: {}, profileId: "", servers: [], decoder: {}, stateVersion: 0, shownVersion: 0, locked: false, signedOut: false })
     ' server is the base in use and trust how it is reached, as
     ' lib/trust.brs names the modes; hint is the base kept, which differs
@@ -25,9 +25,10 @@ sub init()
     m.global.observeFieldScoped("trust", "onTrust")
     m.global.observeFieldScoped("locked", "onLocked")
     m.global.observeFieldScoped("signedOut", "onSignedOutHere")
-    ' The server's live events: stationVersion and playlistVersion rise as
-    ' stateVersion does, and live holds each batch as { events }, for the
-    ' player and details to read their own from.
+    ' The server's live events: stationVersion, playlistVersion and
+    ' libraryVersion rise for a batch naming their kind, and with
+    ' stateVersion for a resync; live holds each batch as { events }, for
+    ' the player and details to read their own from.
     m.global.addFields({ stationVersion: 0, playlistVersion: 0, libraryVersion: 0, hideVersion: 0 })
     m.global.addField("live", "assocarray", true)
     ' watch holds { ids } of the titles, playlists and collections whose

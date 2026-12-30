@@ -54,19 +54,19 @@ sub testAPollAlsoAsksForFinishedScansHouseholdChangesAndContainerProgress()
     assertEqual(liveQuery(""), { kinds: ["library", "household", "progress"] })
     assertEqual(liveQuery("3.2"), { kinds: ["library", "household", "progress"], after: "3.2" })
     assertEqual(apiRequest("listEvents", {}, liveQuery("3.2")).path, "/api/v2/events?after=3.2&kinds=library&kinds=household&kinds=progress")
-    assertTrue(liveMoves([{ kind: "library", libraryId: 2 }]), "a scan reloads the views")
+    assertTrue(not liveMoves([{ kind: "library", libraryId: 2 }]), "a scan reaches the views by libraryVersion")
 end sub
 
-sub testABatchReloadsTheViewsOnlyForWhatIsNotAWatchChange()
+sub testABatchReloadsEveryViewOnlyOnAResync()
     assertTrue(liveMoves([]), "a resync")
-    assertTrue(liveMoves([{ kind: "station", stationId: 2 }]))
-    assertTrue(liveMoves([{ kind: "playlist", playlistId: 2 }]))
+    assertTrue(not liveMoves([{ kind: "station", stationId: 2 }]), "a station reaches the views by stationVersion")
+    assertTrue(not liveMoves([{ kind: "playlist", playlistId: 2 }]), "a playlist reaches the views by playlistVersion")
     assertTrue(not liveMoves([{ kind: "watch_state", itemId: 20 }]), "a watch state reaches the views by its item")
     assertTrue(not liveMoves([{ kind: "progress", playlistId: 5 }]), "a move of a playlist's place reaches the views by its id")
     assertTrue(not liveMoves([{ kind: "playback", change: "ended", sessionId: 8, deviceId: 9, itemId: 20 }]), "another device stopped")
     assertTrue(not liveMoves([{ kind: "playback", change: "started", sessionId: 8, deviceId: 9 }]), "a start moves no watch state")
     assertTrue(not liveMoves([{ kind: "watch_together", change: "opened", watchTogetherId: 5 }]), "details asks for those itself")
-    assertTrue(liveMoves([{ kind: "watch_state", itemId: 20 }, { kind: "station", stationId: 2 }]), "another kind in the batch still does")
+    assertTrue(not liveMoves([{ kind: "watch_state", itemId: 20 }, { kind: "station", stationId: 2 }, { kind: "library", libraryId: 2 }]), "each kind reaches the views by its own")
 end sub
 
 sub testAWatchChangeNamesTheItemsAndContainersThatMoved()
@@ -142,7 +142,6 @@ end sub
 
 sub testAHouseholdChangeDoesNotReloadTheViews()
     assertTrue(not liveMoves([{ kind: "household" }]), "the app reads /me and acts on a moved flag")
-    assertTrue(liveMoves([{ kind: "household" }, { kind: "station", stationId: 2 }]), "another kind in the batch still does")
     assertTrue(liveNames([{ kind: "household" }], "household"))
     assertTrue(liveNames([], "household"), "a resync reads /me again")
 end sub

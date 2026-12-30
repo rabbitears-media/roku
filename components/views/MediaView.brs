@@ -53,6 +53,7 @@ sub onParams()
     m.global.observeFieldScoped("playlistVersion", "onVersion")
     loadShared()
     m.global.observeFieldScoped("stateVersion", "onVersion")
+    m.global.observeFieldScoped("libraryVersion", "onVersion")
     m.global.observeFieldScoped("watch", "onWatch")
     m.global.observeFieldScoped("shownVersion", "onUncovered")
     m.top.observeField("visible", "onUncovered")
@@ -65,19 +66,20 @@ function close() as dynamic
     m.global.unobserveFieldScoped("stationVersion")
     m.global.unobserveFieldScoped("playlistVersion")
     m.global.unobserveFieldScoped("stateVersion")
+    m.global.unobserveFieldScoped("libraryVersion")
     m.global.unobserveFieldScoped("watch")
     m.global.unobserveFieldScoped("shownVersion")
     return invalid
 end function
 
-' The stations or playlists showing load again as the server says they
-' changed, keeping their place; unwatched dots follow playback, and
-' Favorites a star toggled.
+' A scan, or the stations or playlists showing, load again as the server
+' says they changed, keeping their place; unwatched dots follow playback,
+' and Favorites a star toggled.
 sub onOwed(owed as object)
     if owed.playlistVersion = true then loadShared()
     listing = { stations: "stationVersion", playlists: "playlistVersion" }[m.view]
-    if m.grid <> invalid and listing <> invalid and owed[listing] = true
-        m.keep = m.grid.itemFocused
+    if owed.libraryVersion = true or (listing <> invalid and owed[listing] = true)
+        if m.grid <> invalid then m.keep = m.grid.itemFocused
         load()
     else if owed.stateVersion = true and (not m.music or m.on.DoesExist("favorites"))
         load()
