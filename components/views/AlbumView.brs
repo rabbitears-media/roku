@@ -57,19 +57,22 @@ sub onAlbum(event as object)
     end if
     m.list = songList(704, 196, 1128, 11)
     m.controls.songs = m.list
+    m.layout = [["play", "shuffle", "favorite", "more", "songs"]]
     m.current = "play"
-    onNow()
+    drawSongs()
     if m.top.isInFocusChain() then uiFocus(m.current)
 end sub
 
 ' The playing song's row follows the queue.
 sub onNow()
     if uiDropped(m.global.music, "now") then return
-    if m.list = invalid then return
+    if m.list <> invalid and songMoved() then drawSongs()
+end sub
+
+sub drawSongs()
     at = m.list.itemFocused
     m.list.content = songRows(m.songs, true, m.songFavorites)
     if at > 0 then m.list.jumpToItem = at
-    m.layout = [["play", "shuffle", "favorite", "more", "songs"]]
 end sub
 
 sub onSong(event as object)

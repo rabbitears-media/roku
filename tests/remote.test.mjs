@@ -406,7 +406,7 @@ function moreRow(id as string) as object
     return chooseRow(t, id)
 end function
 
-sub onNow()
+sub drawSongs()
     m.redrawn = m.redrawn + 1
 end sub
 

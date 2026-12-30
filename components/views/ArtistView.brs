@@ -48,7 +48,7 @@ sub onArtist(event as object)
     m.favorite = r.data.favorite
     m.controls.more = uiButton(m.page, "more", "", "s", 0, 0, false, "lucide-ellipsis.png")
     uiRow([m.controls.play, m.controls.shuffle, favoriteControl(m.page), m.controls.more], 512, 250, 20)
-    m.rows = [["play", "shuffle", "favorite", "more"]]
+    m.layout = [["play", "shuffle", "favorite", "more"]]
     y = 360
     if a.overview <> invalid
         l = uiLabel(m.page, a.overview, 28, false, "sub", 512, y, 1100)
@@ -59,11 +59,11 @@ sub onArtist(event as object)
         uiLabel(m.page, "Popular", 30, true, "text", 512, y)
         m.list = songList(512, y + 44, 1100, 5)
         m.controls.songs = m.list
-        m.rows.Push(["songs"])
+        m.layout.Push(["songs"])
     end if
     if m.albums.Count() > 0 then albumRow()
     m.current = "play"
-    onNow()
+    if m.list <> invalid then drawSongs()
     if m.top.isInFocusChain() then uiFocus(m.current)
 end sub
 
@@ -94,19 +94,18 @@ sub albumRow()
     rows.content = content
     rows.observeFieldScoped("rowItemSelected", "onAlbum")
     m.controls.albums = rows
-    m.rows.Push(["albums"])
+    m.layout.Push(["albums"])
 end sub
 
 sub onNow()
     if uiDropped(m.global.music, "now") then return
-    if m.page = invalid then return
-    if m.list <> invalid
-        at = m.list.itemFocused
-        m.list.content = songRows(m.popular, false, m.songFavorites)
-        if at > 0 then m.list.jumpToItem = at
-    end if
-    m.layout = []
-    m.layout.Append(m.rows)
+    if m.list <> invalid and songMoved() then drawSongs()
+end sub
+
+sub drawSongs()
+    at = m.list.itemFocused
+    m.list.content = songRows(m.popular, false, m.songFavorites)
+    if at > 0 then m.list.jumpToItem = at
 end sub
 
 sub onSong(event as object)
@@ -176,5 +175,5 @@ sub onPopular(event as object)
     r = event.getData()
     if not r.ok then return
     m.popular = r.data.items
-    onNow()
+    drawSongs()
 end sub
