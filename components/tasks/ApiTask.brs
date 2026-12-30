@@ -378,12 +378,10 @@ function loadDetails(a as object) as object
             d.seasons = librarySpecialsLast(seasons.data)
         end if
         d.episodes = {}
-        all = []
         for each s in d.seasons
             eps = sendAll("listItems", {}, { parentId: s.id })
             if not eps.ok then return eps
             d.episodes[s.id.ToStr()] = eps.data
-            all.Append(eps.data)
         end for
         states = statesById(a.profileId, item.id)
         if not states.ok then return states
@@ -393,9 +391,6 @@ function loadDetails(a as object) as object
         showId = item.id
         if item.kind = enumKinds().season then showId = item.parentId
         d.progress = showProgressOf(a.profileId, showId)
-        d.next = invalid
-        n = libraryNextEpisode(all, d.states)
-        if n >= 0 then d.next = all[n]
     end if
     return done(d)
 end function

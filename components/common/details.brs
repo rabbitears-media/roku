@@ -13,7 +13,7 @@ end sub
 sub onWatch(event as object)
     if uiDropped(m.global, "watch") or m.d = invalid then return
     d = m.d
-    if liveTouches(event.getData(), liveIds([d.item, d.show, d.season, d.seasons, d.episodes, d.next, d.related])) then owe("watch")
+    if liveTouches(event.getData(), liveIds([d.item, d.show, d.season, d.seasons, d.episodes, d.related])) then owe("watch")
 end sub
 
 sub onDetails(event as object)
