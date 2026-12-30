@@ -14,7 +14,6 @@ sub init()
     ' it stay, their content replaced.
     m.page = m.top.CreateChild("Group")
     m.rows = invalid
-    m.onRows = false
     m.drawn = ""
     load()
 end sub
