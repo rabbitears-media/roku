@@ -5,8 +5,13 @@ sub load()
     netDraw("details", { itemId: m.top.params.item.id, profileId: m.global.profileId }, "onDetails")
 end sub
 
-sub onOwed(_owed as object)
-    load()
+' Watch changes alone read only the states, while the page shows a full
+' read and none is in flight, which the newer read would drop. A counter
+' can stand for a resync, so it reads everything again.
+sub onOwed(owed as object)
+    args = { itemId: m.top.params.item.id, profileId: m.global.profileId }
+    if owed.Count() = 1 and owed.watch = true and m.answer <> invalid and m.netTasks.onDetails = invalid then args.kept = true
+    netDraw("details", args, "onDetails")
 end sub
 
 ' Only a change to a title the page shows reloads it.
@@ -27,12 +32,20 @@ sub onDetails(event as object)
         if focused then m.top.setFocus(true)
         return
     end if
+    d = r.data
+    ' A read for watch changes holds only the states; the rest stays as drawn.
+    if d.kept = true
+        d = {}
+        d.Append(m.d)
+        d.Append(r.data)
+        d.Delete("kept")
+    end if
     ' An answer like the one drawn leaves the page as it is; one FormatJson
     ' cannot write, "", is drawn.
-    answer = FormatJson(r.data)
+    answer = FormatJson(d)
     if answer <> "" and answer = m.answer then return
     m.answer = answer
-    m.d = r.data
+    m.d = d
     redraw()
 end sub
 

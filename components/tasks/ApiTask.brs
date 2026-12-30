@@ -321,14 +321,13 @@ end function
 
 ' Credits, the file, the verdict and what relates only decorate details;
 ' failing them leaves the screen without those lines.
-sub decorate(d as object, a as object, item as object)
+sub decorate(d as object, item as object)
     credits = send("getItemCredits", { itemId: item.id })
     if credits.ok then d.credits = credits.data
     related = send("getItemRelated", { itemId: item.id })
     if related.ok then d.related = related.data
     d.files = filesOf(item.id)
     d.file = libraryEditionFile(d.files, invalid)
-    d.state = stateOf(a.profileId, item.id)
     verdict = send("checkPlayability", { itemId: item.id }, {}, checkedSnapshot({ auto: true }))
     if verdict.ok then d.playability = verdict.data
 end sub
@@ -345,32 +344,46 @@ function nextSeasonPremiere(season as object) as dynamic
     return invalid
 end function
 
+' A read with kept set, for watch changes alone, holds only the states and
+' progress, kept: true; the page keeps the rest as it drew it.
 function loadDetails(a as object) as object
     r = send("getItem", { itemId: a.itemId })
     if not r.ok then return r
     item = r.data
     if not libraryKnownItemKind(item.kind) then return apiUnsupported()
-    d = { item: item, credits: { cast: [], crew: [] }, favorite: favoriteOf(a.profileId, item.id) }
-    if item.kind = enumKinds().movie or item.kind = enumKinds().show then d.occasions = occasionsOf(a, item)
-    if item.kind = enumKinds().movie
-        d.states = recentStates(a.profileId)
-        decorate(d, a, item)
-    else if item.kind = enumKinds().episode
+    k = enumKinds()
+    d = { item: item }
+    showId = item.id
+    if item.kind = k.season then showId = item.parentId
+    if item.kind = k.episode
         season = send("getItem", { itemId: item.parentId })
         if not season.ok then return season
-        show = send("getItem", { itemId: season.data.parentId })
-        if not show.ok then return show
         d.season = season.data
+        showId = season.data.parentId
+    end if
+    failed = detailStates(d, a, item, showId)
+    if failed <> invalid then return failed
+    if a.kept = true
+        d.kept = true
+        return done(d)
+    end if
+    d.credits = { cast: [], crew: [] }
+    d.favorite = favoriteOf(a.profileId, item.id)
+    if item.kind = k.movie or item.kind = k.show then d.occasions = occasionsOf(a, item)
+    if item.kind = k.movie
+        decorate(d, item)
+    else if item.kind = k.episode
+        show = send("getItem", { itemId: showId })
+        if not show.ok then return show
         d.show = show.data
-        d.states = decorStates(a.profileId, show.data.id)
-        decorate(d, a, item)
+        decorate(d, item)
     else
-        if item.kind = enumKinds().season
-            show = send("getItem", { itemId: item.parentId })
+        if item.kind = k.season
+            show = send("getItem", { itemId: showId })
             if not show.ok then return show
             d.show = show.data
             d.seasons = [item]
-        else if item.kind = enumKinds().show
+        else
             credits = send("getItemCredits", { itemId: item.id })
             if credits.ok then d.credits = credits.data
             seasons = sendAll("listItems", {}, { parentId: item.id })
@@ -383,14 +396,6 @@ function loadDetails(a as object) as object
             if not eps.ok then return eps
             d.episodes[s.id.ToStr()] = eps.data
         end for
-        states = statesById(a.profileId, item.id)
-        if not states.ok then return states
-        d.states = states.data
-        ' A show's occasion shelves hold titles outside it.
-        if item.kind = enumKinds().show then d.states.Append(recentStates(a.profileId))
-        showId = item.id
-        if item.kind = enumKinds().season then showId = item.parentId
-        d.progress = showProgressOf(a.profileId, showId)
     end if
     return done(d)
 end function
@@ -416,6 +421,25 @@ function loadNextEpisode(a as object) as object
     n = libraryNextEpisode(all, states.data)
     if n < 0 then return done({ episode: invalid })
     return done({ episode: all[n] })
+end function
+
+' The watch states a details page reads, and a movie's or an episode's own
+' state or a show's or a season's progress, into d; a failure's answer,
+' else invalid.
+function detailStates(d as object, a as object, item as object, showId as string) as dynamic
+    k = enumKinds()
+    if item.kind = k.movie or item.kind = k.episode
+        if item.kind = k.movie then d.states = recentStates(a.profileId) else d.states = decorStates(a.profileId, showId)
+        d.state = stateOf(a.profileId, item.id)
+        return invalid
+    end if
+    states = statesById(a.profileId, item.id)
+    if not states.ok then return states
+    d.states = states.data
+    ' A show's occasion shelves hold titles outside it.
+    if item.kind = k.show then d.states.Append(recentStates(a.profileId))
+    d.progress = showProgressOf(a.profileId, showId)
+    return invalid
 end function
 
 ' Starts the session with a fresh snapshot, and gathers what the player

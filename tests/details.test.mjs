@@ -160,7 +160,7 @@ test("a video's neighbors are the server's, read in one request on every load", 
 
 test("a details answer like the one drawn redraws nothing", () => {
   const on = body(read("components/common/details.brs"), "onDetails");
-  assert.match(on, /answer = FormatJson\(r\.data\)\s+if answer <> "" and answer = m\.answer then return\s+m\.answer = answer\s+m\.d = r\.data\s+redraw\(\)/);
+  assert.match(on, /answer = FormatJson\(d\)\s+if answer <> "" and answer = m\.answer then return\s+m\.answer = answer\s+m\.d = d\s+redraw\(\)/);
   assert.match(on, /if not r\.ok\s+m\.answer = invalid/, "a failure clears the page, so the next answer draws");
 });
 
@@ -212,4 +212,132 @@ end function
   assert.deepEqual(v.moved, { item: 1, row: [0, 2] });
   assert.deepEqual(v.top.item, 0, "the top of the list is a place too");
   assert.deepEqual(v.gone, { item: 4, row: [] }, "a place the new list lacks leaves the draw's");
+});
+
+test("a details read for watch changes alone reads only states; a full read lists the episodes and asks for the verdict", async () => {
+  const { mkdirSync, writeFileSync } = await import("node:fs");
+  const { brsValues } = await import("./brs-eval.mjs");
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  // transport.brs's send and sendAll, recording the operations sent.
+  writeFileSync(
+    join(root, "build/tests/details-read-stub.brs"),
+    `function detailsRead(itemId as string, kept as boolean) as object
+    m.sent = []
+    r = loadDetails({ itemId: itemId, profileId: "p1", kept: kept })
+    keys = r.data.Keys()
+    keys.Sort()
+    return { sent: m.sent, keys: keys }
+end function
+
+function send(op as string, params = {} as object, query = {} as object, body = invalid as dynamic) as object
+    m.sent.Push(op)
+    if op = "getItem" then return { ok: true, data: stubItems()[params.itemId] }
+    return { ok: true, data: { items: [] } }
+end function
+
+function sendAll(op as string, params as object, query as object, max = 0 as integer, offset = 0 as dynamic) as object
+    m.sent.Push(op)
+    if op = "listItems" and query.parentId = "sh1" then return { ok: true, data: [stubItems().se1] }
+    if op = "listItems" then return { ok: true, data: [stubItems().e1] }
+    return { ok: true, data: [] }
+end function
+
+function checkedSnapshot(options as object) as object
+    return {}
+end function
+
+function stubItems() as object
+    return { m1: { id: "m1", kind: "movie" }, sh1: { id: "sh1", kind: "show" }, se1: { id: "se1", kind: "season", parentId: "sh1", seasonNumber: 1 }, e1: { id: "e1", kind: "episode", parentId: "se1" } }
+end function
+`,
+  );
+  const ids = ["m1", "e1", "se1", "sh1"];
+  const exprs = {};
+  for (const id of ids) {
+    exprs[`${id}Kept`] = `detailsRead("${id}", true)`;
+    exprs[`${id}Full`] = `detailsRead("${id}", false)`;
+  }
+  // brs cannot parse work's try, which only the task thread runs.
+  const task = readFileSync(join(root, "components/tasks/ApiTask.brs"), "utf8").replace(/^sub work\(\)[\s\S]*?^end sub$/m, "");
+  writeFileSync(join(root, "build/tests/details-task.brs"), task);
+  const v = brsValues(exprs, ["build/tests/details-task.brs", "build/tests/details-read-stub.brs"]);
+  const statesOnly = new Set(["getItem", "listWatchStates", "getWatchState", "getShowProgress"]);
+  for (const id of ids) {
+    const kept = v[`${id}Kept`];
+    assert.deepEqual(
+      kept.sent.filter((op) => !statesOnly.has(op)),
+      [],
+      id,
+    );
+    assert.ok(kept.keys.includes("kept") && kept.keys.includes("states"), id);
+    for (const key of ["seasons", "episodes", "playability", "credits", "related", "files"]) assert.ok(!kept.keys.includes(key), `${id} ${key}`);
+    const full = v[`${id}Full`];
+    assert.ok(!full.keys.includes("kept") && !full.keys.includes("next"), id);
+  }
+  for (const id of ["m1", "e1"]) assert.ok(v[`${id}Full`].sent.includes("checkPlayability"), id);
+  for (const id of ["se1", "sh1"]) assert.ok(v[`${id}Full`].sent.includes("listItems"), id);
+});
+
+test("a page reads only states for watch changes alone, and draws them over the rest it holds", async () => {
+  const { mkdirSync, writeFileSync } = await import("node:fs");
+  const { brsValues } = await import("./brs-eval.mjs");
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  // A season page drawn from a full read; netDraw records the read asked.
+  writeFileSync(
+    join(root, "build/tests/details-kept-stub.brs"),
+    `function asked(owed as object, answered as boolean, inFlight as boolean) as object
+    m.top = CreateObject("roSGNode", "Group")
+    m.top.addFields({ params: { item: { id: "se1" } } })
+    m.global = { profileId: "p1" }
+    m.netTasks = {}
+    if inFlight then m.netTasks.onDetails = {}
+    m.answer = invalid
+    if answered then m.answer = "{}"
+    onOwed(owed)
+    return m.asked
+end function
+
+function merged() as object
+    m.top = CreateObject("roSGNode", "Group")
+    m.d = { item: { id: "se1", name: "old" }, seasons: [{ id: "se1" }], episodes: { se1: [{ id: "e1" }] }, states: {}, favorite: true }
+    m.answer = FormatJson(m.d)
+    m.drawn = 0
+    onDetails({ getData: keptAnswer })
+    return { d: m.d, drawn: m.drawn }
+end function
+
+function keptAnswer() as object
+    return { ok: true, data: { kept: true, item: { id: "se1", name: "new" }, states: { e1: { watched: true } }, progress: invalid } }
+end function
+
+sub netDraw(name as string, args as object, handler as string)
+    m.asked = args
+end sub
+
+sub draw()
+    m.drawn = m.drawn + 1
+end sub
+`,
+  );
+  const v = brsValues(
+    {
+      watch: "asked({ watch: true }, true, false)",
+      version: "asked({ watch: true, stateVersion: true }, true, false)",
+      first: "asked({ watch: true }, false, false)",
+      flight: "asked({ watch: true }, true, true)",
+      merged: "merged()",
+    },
+    ["components/common/ui.brs", "components/common/details.brs", "build/tests/details-kept-stub.brs"],
+  );
+  assert.deepEqual(v.watch, { itemId: "se1", profileId: "p1", kept: true });
+  assert.equal(v.version.kept, undefined, "a counter can stand for a resync");
+  assert.equal(v.first.kept, undefined, "no full read drawn");
+  assert.equal(v.flight.kept, undefined, "a full read in flight would be dropped");
+  assert.equal(v.merged.drawn, 1);
+  assert.deepEqual(v.merged.d.seasons, [{ id: "se1" }]);
+  assert.deepEqual(v.merged.d.episodes, { se1: [{ id: "e1" }] });
+  assert.equal(v.merged.d.item.name, "new");
+  assert.deepEqual(v.merged.d.states, { e1: { watched: true } });
+  assert.equal(v.merged.d.favorite, true);
+  assert.equal(v.merged.d.kept, undefined);
 });
