@@ -1017,13 +1017,16 @@ function libraryDraw(n as integer) as integer
     return Rnd(n) - 1
 end function
 
-' The player's params for the first of a Shuffle's rows, with the rest
-' queued after it; invalid with none. Every row plays from its start, which
-' positionMs 0 asks of startPlayback, where an absent one resumes.
+' The player's params for the first of a Shuffle's rows, with up to 200 of
+' the rest queued after it, as the params copy the queue on each navigate;
+' invalid with none. Every row plays from its start, which positionMs 0
+' asks of startPlayback, where an absent one resumes.
 function libraryQueueNext(rows as object) as dynamic
     if rows.Count() = 0 then return invalid
+    last = rows.Count() - 1
+    if last > 200 then last = 200
     rest = []
-    for i = 1 to rows.Count() - 1
+    for i = 1 to last
         rest.Push(rows[i])
     end for
     return { item: rows[0], title: rows[0].title, queue: rest, shuffle: true, positionMs: 0 }

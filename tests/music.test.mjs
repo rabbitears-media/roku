@@ -60,3 +60,10 @@ test("Now playing draws again only for what it shows, the file details alone for
   assert.match(now, /moved = musicNowMoved\(m\.shown, now\)\s+if moved = "all"\s+draw\(\)\s+else if moved = "audio"[^\n]*\n\s+m\.shown = now\s+drawArt\(now\)/);
   assert.match(body(read("../components/views/NowPlayingView.brs"), "draw"), /m\.shown = now/);
 });
+
+// The command copies its songs twice and numbers each; a paged list's queue
+// starts from its part around the song played.
+test("a queue started from a list carries the part musicWindow takes", () => {
+  const play = body(read("../components/common/music.brs"), "playSongs");
+  assert.match(play, /w = musicWindow\(songs, index, more\)\s+m\.global\.music\.command = \{ op: "play", songs: w\.songs, index: w\.index, .*more: w\.more \}/);
+});

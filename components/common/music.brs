@@ -4,5 +4,6 @@
 ' as it plays; it is the whole list when those are the first of it.
 sub playSongs(songs as object, index as integer, from as string, shuffle = false as boolean, playlistId = invalid as dynamic, more = invalid as dynamic)
     if songs.Count() = 0 then return
-    m.global.music.command = { op: "play", songs: songs, index: index, from: from, shuffle: shuffle, playlistId: playlistId, more: more }
+    w = musicWindow(songs, index, more)
+    m.global.music.command = { op: "play", songs: w.songs, index: w.index, from: from, shuffle: shuffle, playlistId: playlistId, more: w.more }
 end sub

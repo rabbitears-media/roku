@@ -804,6 +804,17 @@ sub testAShuffledQueuePlaysEachRowFromItsStartToTheEnd()
     assertEqual(libraryQueueNext(n.queue), invalid, "nothing after it")
 end sub
 
+sub testAShuffledQueueHoldsAtMost200RowsAfterTheFirst()
+    rows = []
+    for i = 0 to 499
+        rows.Push({ id: i, title: "T" })
+    end for
+    n = libraryQueueNext(rows)
+    assertEqual(n.item.id, 0)
+    assertEqual(n.queue.Count(), 200)
+    assertEqual([n.queue[0].id, n.queue[199].id], [1, 200], "the next of them, in the dealt order")
+end sub
+
 sub testFavoritesFilterKeepsTheProfilesFavorites()
     movies = [{ id: uid(1), kind: "movie" }, { id: uid(2), kind: "movie" }, { id: uid(3), kind: "movie" }]
     favorites = libraryFavoriteIds([{ itemId: uid(3), kind: "movie", createdAt: "2026-01-02T00:00:00Z" }, { itemId: uid(1), kind: "movie", createdAt: "2026-01-01T00:00:00Z" }])
