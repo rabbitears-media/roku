@@ -14,6 +14,11 @@ sub addOpen(t as object, what as string)
 end sub
 
 sub onAddLists(event as object)
+    ' Focus stays in the view while the lists load; gone, the viewer moved on.
+    if not m.top.isInFocusChain()
+        m.addTarget = invalid
+        return
+    end if
     r = event.getData()
     if not r.ok
         menuNotice("Couldn't load", r.message)

@@ -379,3 +379,8 @@ test("the page's bottom is measured once a draw, not on every arrow", () => {
 test("Add to station asks only the stations of the item's kind", () => {
   assert.match(body(read("components/common/adding.brs"), "addOpen"), /netLoad\("list", \{ op: "listStations", params: \{\}, query: \{ kind: kind \} \}, "onAddLists"\)/);
 });
+
+test("a menu that loaded opens only while focus is still in its view", () => {
+  assert.match(body(menu, "itemMenuShow"), /^sub itemMenuShow\(\)\n(?:\s+'[^\n]*\n)*\s+if not m\.top\.isInFocusChain\(\)\n\s+m\.menuTarget = invalid\n\s+return\n\s+end if/);
+  assert.match(body(read("components/common/adding.brs"), "onAddLists"), /^sub onAddLists\(event as object\)\n(?:\s+'[^\n]*\n)*\s+if not m\.top\.isInFocusChain\(\)\n\s+m\.addTarget = invalid\n\s+return\n\s+end if/);
+});

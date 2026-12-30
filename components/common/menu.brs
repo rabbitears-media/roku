@@ -51,6 +51,11 @@ sub onItemMenuFavorite(event as object)
 end sub
 
 sub itemMenuShow()
+    ' Focus stays in the view while the menu loads; gone, the viewer moved on.
+    if not m.top.isInFocusChain()
+        m.menuTarget = invalid
+        return
+    end if
     t = m.menuTarget
     m.menuRows = controlsMenu(t)
     if m.menuRows.Count() = 0 then return
