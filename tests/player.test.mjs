@@ -20,6 +20,11 @@ test("the controls hide 3 seconds after the last key", () => {
   assert.match(player, /m\.hide = uiTimer\(3, false, "onHide"\)/);
 });
 
+// As Apple's and Android's cards say it; Next up is a Home row's name.
+test("the end-of-video card says Up next", () => {
+  assert.ok(body("drawUpNext").includes('"Up next: " + m.upNext.title'));
+});
+
 test("the player reads the file's facts, and starts subtitles by the profile's language", () => {
   const api = read("../components/tasks/ApiTask.brs");
   assert.ok(api.includes("p.Append(libraryFileFacts(file))"));

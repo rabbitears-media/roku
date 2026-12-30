@@ -824,7 +824,7 @@ sub drawUpNext()
     uiClear(m.card)
     m.card.translation = [1180, 760]
     uiShape(m.card, 16, 0, 0, 660, 240, uiColor("raised"))
-    title = uiLabel(m.card, "Next up: " + m.upNext.title, 30, true, "text", 32, 28, 596)
+    title = uiLabel(m.card, "Up next: " + m.upNext.title, 30, true, "text", 32, 28, 596)
     title.wrap = false
     left = ""
     if m.autoplay and m.secondsLeft <> invalid then left = "Plays in " + m.secondsLeft.ToStr() + "s"
