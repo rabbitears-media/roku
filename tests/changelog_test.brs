@@ -10,6 +10,12 @@ sub testEntriesKeepTheFilesNewestFirstOrder()
     assertEqual(changelogParse(text), entries)
 end sub
 
+sub testALeapDayIsACalendarDay()
+    for each day in ["2024-02-29", "2000-02-29", "2026-02-28", "2026-04-30", "2026-12-31"]
+        assertEqual(changelogParse("[{""date"": """ + day + """, ""changes"": [""A.""]}]").Count(), 1, day)
+    end for
+end sub
+
 sub testAMalformedChangelogShowsAsNoneButFailsTheCheck()
     bad = [
         ""
@@ -20,11 +26,17 @@ sub testAMalformedChangelogShowsAsNoneButFailsTheCheck()
         "[{""date"": 20261205, ""changes"": [""A.""]}]"
         "[{""date"": ""Dec 5"", ""changes"": [""A.""]}]"
         "[{""date"": ""2026-13-05"", ""changes"": [""A.""]}]"
+        "[{""date"": ""2026-02-30"", ""changes"": [""A.""]}]"
+        "[{""date"": ""2026-04-31"", ""changes"": [""A.""]}]"
+        "[{""date"": ""2026-02-29"", ""changes"": [""A.""]}]"
+        "[{""date"": ""1900-02-29"", ""changes"": [""A.""]}]"
         "[{""date"": ""2026-12-05""}]"
         "[{""date"": ""2026-12-05"", ""changes"": []}]"
         "[{""date"": ""2026-12-05"", ""changes"": [""""]}]"
         "[{""date"": ""2026-12-05"", ""changes"": [7]}]"
         "[{""date"": ""2026-11-30"", ""changes"": [""A.""]}, {""date"": ""2026-12-05"", ""changes"": [""B.""]}]"
+        "[{""date"": ""2026-12-05"", ""changes"": [""A.""]}, {""date"": ""2026-12-05"", ""changes"": [""B.""]}]"
+        "[{""date"": ""2026-12-05"", ""changes"": [""A.""], ""version"": ""1.0.0""}]"
     ]
     for each text in bad
         assertEqual(changelogParse(text), invalid, text)
