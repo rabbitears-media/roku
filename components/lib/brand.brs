@@ -46,7 +46,7 @@ sub onBrandHealth(event as object)
     if name.Trim() = "" then return
     m.global.serverName = name
     reg = registryOpen()
-    if reg.Read("server") <> m.global.server then return
+    if reg.Read("server") <> m.global.server or reg.Read("serverName") = name then return
     reg.Write("serverName", name)
     reg.Flush()
 end sub
