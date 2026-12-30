@@ -69,6 +69,18 @@ test("server artwork goes through uiServerImage, never straight to a Poster", ()
   }
 });
 
+// With the stock certificates uiServerImage never asks the loader, which
+// would only list its folder and wait.
+test("the artwork loader starts the first time a server is reached by its pin or on first use", () => {
+  const scene = read("../components/MainScene.brs");
+  const init = body(scene, "init");
+  assert.ok(!init.includes("m.global.art.control"), "not at launch");
+  assert.ok(init.indexOf('m.global.observeFieldScoped("trust", "onTrust")') > init.indexOf("art: CreateObject(\"roSGNode\", \"ArtTask\")"));
+  assert.ok(init.indexOf('m.global.observeFieldScoped("trust", "onTrust")') < init.indexOf("m.global.trust = enumTrustModes().pin"), "a pinned server kept is one");
+  assert.match(body(scene, "onTrust"), /if m\.global\.trust = enumTrustModes\(\)\.stock then return\s+m\.global\.unobserveFieldScoped\("trust"\)\s+m\.global\.art\.control = "run"/);
+  assert.match(body(read("../components/common/ui.brs"), "uiServerImage"), /else if m\.global\.trust <> enumTrustModes\(\)\.stock\s+m\.global\.art\.want = /);
+});
+
 test("media and subtitles are reached through the media base, never the token-carrying one", () => {
   for (const file of ["../components/views/PlayerView.brs", "../components/MusicPlayer.brs"]) {
     const text = read(file);

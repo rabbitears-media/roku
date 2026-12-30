@@ -18,9 +18,11 @@ sub init()
     m.global.rediscovered = { gen: 0, found: false }
     m.global.observeFieldScoped("rediscover", "onRediscover")
     m.finding = false
-    ' Fetches artwork the scene's HTTP agent cannot, through uiServerImage.
+    ' Fetches artwork the scene's HTTP agent cannot, through uiServerImage,
+    ' which asks only while the server is reached other than with the stock
+    ' certificates; onTrust starts it the first time that is so.
     m.global.addFields({ art: CreateObject("roSGNode", "ArtTask") })
-    m.global.art.control = "run"
+    m.global.observeFieldScoped("trust", "onTrust")
     m.global.observeFieldScoped("locked", "onLocked")
     m.global.observeFieldScoped("signedOut", "onSignedOutHere")
     ' The server's live events: stationVersion and playlistVersion rise as
@@ -146,6 +148,15 @@ sub onUpgraded(event as object)
     sessionMove(m.upgrade.base, enumTrustModes().pin)
     sessionKeep(m.upgrade.key)
     sessionStore()
+end sub
+
+' A poster is drawn only from an answer of the server, which comes after
+' the mode it is reached in is set, so the loader runs before the first
+' poster asks it.
+sub onTrust()
+    if m.global.trust = enumTrustModes().stock then return
+    m.global.unobserveFieldScoped("trust")
+    m.global.art.control = "run"
 end sub
 
 ' One search at a time, and none for the requests a search already
