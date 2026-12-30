@@ -427,3 +427,106 @@ end function
   assert.deepEqual(v.some.data, { states: { m1: { id: "m1" } }, progress: { s1: { id: "s1" } }, items: ["m1", "none"], shows: ["s1"] });
   assert.equal(v.down.ok, false, "a failure keeps what is shown");
 });
+
+// ChannelView: a change to some videos reads them alone and patches their
+// tiles; the channel's own change, a scan or too many reads the list again.
+test("a channel reads again only the videos a watch change names, the whole list for the channel's", () => {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  writeFileSync(
+    join(root, "build/tests/channel-watch-stub.brs"),
+    `function channelReads(changes as object, owed as object, inFlight as boolean) as object
+    m.global = { profileId: "p1" }
+    m.top = { params: { channel: { id: "c1" } } }
+    m.page = {}
+    m.channel = { id: "c1" }
+    m.videos = [{ id: "v1" }, { id: "v2" }, { id: "v3" }]
+    m.index = {}
+    indexVideos(0)
+    m.touched = {}
+    m.whole = false
+    m.owedNames = []
+    m.read = invalid
+    m.netTasks = {}
+    if inFlight then m.netTasks.onPatch = {}
+    ' brs has no closures: each event hands its change through the global AA.
+    for each c in changes
+        GetGlobalAA().change = c
+        onWatch({ getData: function() as object
+            return GetGlobalAA().change
+        end function })
+    end for
+    onOwed(owed)
+    return { owed: m.owedNames, read: m.read, whole: m.whole }
+end function
+
+function uiDropped(node as object, name as string) as boolean
+    return false
+end function
+
+sub owe(what as string)
+    m.owedNames.Push(what)
+end sub
+
+sub netDraw(name as string, args as object, handler as string)
+    m.read = { args: args, handler: handler }
+end sub
+`,
+  );
+  const v = brsValues(
+    {
+      some: 'channelReads([{ ids: { v2: true, elsewhere: true } }, { ids: { elsewhere: true } }], { watch: true }, false)',
+      star: "channelReads([], { stateVersion: true }, false)",
+      channel: 'channelReads([{ ids: { c1: true } }], { watch: true }, false)',
+      scan: "channelReads([], { libraryVersion: true }, false)",
+      busy: 'channelReads([{ ids: { v1: true } }], { watch: true }, true)',
+    },
+    ["components/views/ChannelView.brs", "build/tests/channel-watch-stub.brs"],
+  );
+  assert.deepEqual(v.some.owed, ["watch"], "a change naming nothing shown is not owed");
+  assert.deepEqual(v.some.read, { args: { channelId: "c1", profileId: "p1", videoIds: ["v2"] }, handler: "onPatch" });
+  assert.deepEqual(v.star.read.args.videoIds, [], "a star reads the channel, its resume and star alone");
+  for (const name of ["channel", "scan", "busy"]) {
+    assert.deepEqual(v[name].read, { args: { channelId: "c1", profileId: "p1" }, handler: "onChannel" }, name);
+    assert.equal(v[name].whole, false, name);
+  }
+});
+
+test("a channel load reads only the videos named, else a first batch of a few hundred", () => {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  const task = readFileSync(join(root, "components/tasks/ApiTask.brs"), "utf8");
+  // The loader runs alone over a fake server: brs cannot parse the task's try.
+  writeFileSync(
+    join(root, "build/tests/channel-task-stub.brs"),
+    `${task.match(/^function loadChannel\([\s\S]*?^end function$/m)[0]}
+
+function send(op as string, params = {} as object, query = {} as object, body = invalid as dynamic) as object
+    GetGlobalAA().calls.Push(op)
+    if op = "getYouTubeVideo" then return { ok: true, data: { id: params.videoId } }
+    return { ok: true, data: { id: "c1", items: [] } }
+end function
+
+function sendAll(op as string, params as object, query as object, max = 0 as integer, offset = 0 as dynamic) as object
+    GetGlobalAA().calls.Push(op + " " + max.ToStr())
+    return { ok: true, data: [{ id: "v9" }], nextOffset: 400 }
+end function
+
+function favoriteOf(profileId as string, itemId as string) as boolean
+    return false
+end function
+
+function done(data as object) as object
+    return { ok: true, data: data }
+end function
+
+function channelTask(ids as dynamic) as object
+    GetGlobalAA().calls = []
+    r = loadChannel({ channelId: "c1", profileId: "p1", videoIds: ids })
+    return { videos: r.data.videos, rest: r.data.rest <> invalid, calls: GetGlobalAA().calls }
+end function
+`,
+  );
+  const v = brsValues({ some: 'channelTask(["v2", "v3"])', whole: "channelTask(invalid)" }, ["build/tests/channel-task-stub.brs"]);
+  assert.deepEqual(v.some, { videos: [{ id: "v2" }, { id: "v3" }], rest: false, calls: ["getYouTubeChannel", "listYouTubeVideos", "getYouTubeVideo", "getYouTubeVideo"] });
+  assert.deepEqual(v.whole.calls, ["getYouTubeChannel", "listYouTubeVideos", "listYouTubeVideos 400"]);
+  assert.equal(v.whole.rest, true, "the rest comes in batches as focus nears them");
+});

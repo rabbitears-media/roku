@@ -720,19 +720,31 @@ function loadContainer(a as object) as object
     return done(d)
 end function
 
-' Channel details: the channel, its videos newest first and resume, the
-' newest of them in progress, which its Play resumes; invalid for none.
+' Channel details: the channel, resume, the newest of its videos in
+' progress, which its Play resumes, invalid for none, its star and its
+' videos newest first, the first batch, with rest, the batch after it; or
+' with a.videoIds, those videos alone as they stand now.
 function loadChannel(a as object) as object
     r = send("getYouTubeChannel", { channelId: a.channelId })
     if not r.ok then return r
-    q = { channelId: a.channelId, sort: "newest" }
-    videos = sendAll("listYouTubeVideos", {}, q, 2000)
-    if not videos.ok then return videos
     going = send("listYouTubeVideos", {}, { channelId: a.channelId, inProgress: true, sort: "newest", limit: 1 })
     if not going.ok then return going
-    resume = invalid
-    if going.data.items.Count() > 0 then resume = going.data.items[0]
-    return done({ channel: r.data, videos: videos.data, resume: resume, rest: apiNextBatch("listYouTubeVideos", {}, q, videos.nextOffset), favorite: favoriteOf(a.profileId, a.channelId) })
+    d = { channel: r.data, resume: invalid, favorite: favoriteOf(a.profileId, a.channelId), videos: [], rest: invalid }
+    if going.data.items.Count() > 0 then d.resume = going.data.items[0]
+    if a.videoIds <> invalid
+        for each id in a.videoIds
+            v = send("getYouTubeVideo", { videoId: id })
+            if not v.ok then return v
+            d.videos.Push(v.data)
+        end for
+        return done(d)
+    end if
+    q = { channelId: a.channelId, sort: "newest" }
+    videos = sendAll("listYouTubeVideos", {}, q, 400)
+    if not videos.ok then return videos
+    d.videos = videos.data
+    d.rest = apiNextBatch("listYouTubeVideos", {}, q, videos.nextOffset)
+    return done(d)
 end function
 
 ' Video details: the video, its file and this device's verdict, its

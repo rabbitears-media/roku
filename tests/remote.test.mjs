@@ -646,7 +646,8 @@ end function
   assert.equal(v.pageEmpty, null);
   const channel = read("components/views/ChannelView.brs");
   assert.match(body(channel, "onChannel"), /m\.resume = r\.data\.resume/);
-  assert.match(body(channel, "onChannel"), /uiButton\(m\.page, "play", controlsPlayLabel\(m\.resume <> invalid\)/, "the button reads Resume when it resumes");
+  assert.match(body(channel, "onPatch"), /m\.resume = r\.data\.resume/);
+  assert.match(body(channel, "header"), /uiButton\(m\.head, "play", controlsPlayLabel\(m\.resume <> invalid\)/, "the button reads Resume when it resumes");
   assert.match(body(read("components/common/menu.brs"), "onItemMenuChannel"), /controlsChannelPlay\(r\.data\.resume, r\.data\.videos\)/, "a tile plays what the page plays");
 });
 

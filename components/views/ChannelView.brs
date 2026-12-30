@@ -6,9 +6,13 @@ sub init()
     m.global.observeFieldScoped("watch", "onWatch")
     m.top.observeField("visible", "owedShown")
     m.page = invalid
+    m.head = invalid
     m.controls = {}
     m.rings = {}
     m.layout = []
+    m.index = {}
+    m.touched = {}
+    m.whole = false
 end sub
 
 ' The router drops the view: an observer left on m.global would keep it alive.
@@ -20,8 +24,19 @@ function close() as dynamic
     return invalid
 end function
 
-sub onOwed(_owed as object)
-    load()
+' A scan may add videos, and the channel's own watch state marks every one:
+' either reads the whole list again, as does a read of some still in
+' flight, which a new one would drop. Changes to some videos read those
+' alone, and one to the profile's state the channel, its resume and its star.
+sub onOwed(owed as object)
+    ids = m.touched.Keys()
+    m.touched = {}
+    if owed.libraryVersion = true or m.whole or m.page = invalid or ids.Count() > 20 or m.netTasks.DoesExist("onPatch")
+        m.whole = false
+        load()
+        return
+    end if
+    netDraw("channel", { channelId: m.top.params.channel.id, profileId: m.global.profileId, videoIds: ids }, "onPatch")
 end sub
 
 sub load()
@@ -31,10 +46,13 @@ end sub
 sub onChannel(event as object)
     r = event.getData()
     focused = m.top.isInFocusChain()
+    at = 0
+    if m.controls.grid <> invalid then at = m.controls.grid.itemFocused
     uiClear(m.top)
     batchStop()
     m.controls = {}
     m.rings = {}
+    m.head = invalid
     if not r.ok
         m.page = invalid
         uiLoadFailed(m.top, r)
@@ -44,44 +62,78 @@ sub onChannel(event as object)
     end if
     m.channel = r.data.channel
     m.videos = r.data.videos
+    m.index = {}
+    indexVideos(0)
     m.resume = r.data.resume
     m.favorite = r.data.favorite
-    today = formatToday()
     m.page = m.top.CreateChild("Group")
+    m.layout = [controlsButtonIds(m.videos.Count() > 0, m.videos.Count() > 0)]
+    header()
+    if m.videos.Count() > 0
+        videoGrid(r.data.rest)
+        if at > 0 and at < m.videos.Count() then m.controls.grid.jumpToItem = at
+    end if
+    if m.current = invalid or m.controls[m.current] = invalid then m.current = m.layout[0][0]
+    if focused and m.current <> invalid then uiFocus(m.current)
+    rise()
+end sub
+
+' The channel, its resume and star, and the videos named, as they stand
+' now, in place; a failure leaves them as they are.
+sub onPatch(event as object)
+    r = event.getData()
+    if not r.ok or m.page = invalid then return
+    m.channel = r.data.channel
+    m.resume = r.data.resume
+    m.favorite = r.data.favorite
+    for each v in r.data.videos
+        i = m.index[v.id]
+        if i <> invalid
+            m.videos[i] = v
+            m.controls.grid.content.replaceChild(videoTile(v, formatToday()), i)
+        end if
+    end for
+    focused = m.current <> "grid" and m.top.isInFocusChain()
+    header()
+    if focused and m.controls[m.current] <> invalid then uiFocus(m.current)
+end sub
+
+' The channel's art, facts and buttons, in a group of their own that a
+' patch draws again.
+sub header()
+    if m.head <> invalid then m.page.removeChild(m.head)
+    m.head = m.page.CreateChild("Group")
+    today = formatToday()
     c = m.channel
-    uiRound(m.page, c.id, uiMargin(), uiMargin(), 280, "channel", uiArtUrl(c, "poster"))
+    uiRound(m.head, c.id, uiMargin(), uiMargin(), 280, "channel", uiArtUrl(c, "poster"))
     overview = c.overview
     facts = [formatCountOf(c.videoCount, "video"), formatCount(c.unwatchedCount) + " unwatched"]
     if c.lastVideoOn <> invalid then facts.Push("Last video " + formatAgo(c.lastVideoOn, today))
     x = 432
-    uiLabel(m.page, c.title, 76, true, "text", x, 90)
+    uiLabel(m.head, c.title, 76, true, "text", x, 90)
     parts = []
     for each f in facts
         parts.Push({ text: f })
     end for
-    uiFacts(m.page, parts, x, 192)
+    uiFacts(m.head, parts, x, 192)
     row = []
-    m.layout = [controlsButtonIds(m.videos.Count() > 0, m.videos.Count() > 0)]
     if m.videos.Count() > 0
-        m.controls.play = uiButton(m.page, "play", controlsPlayLabel(m.resume <> invalid), "p", 0, 0, false, "lucide-play-filled.png")
+        m.controls.play = uiButton(m.head, "play", controlsPlayLabel(m.resume <> invalid), "p", 0, 0, false, "lucide-play-filled.png")
         row.Push(m.controls.play)
-        m.controls.shuffle = uiButton(m.page, "shuffle", "", "s", 0, 0, false, "lucide-shuffle.png")
+        m.controls.shuffle = uiButton(m.head, "shuffle", "", "s", 0, 0, false, "lucide-shuffle.png")
         row.Push(m.controls.shuffle)
     end if
     overall = libraryChannelStep(c)
     m.allWatched = overall = 100
-    row.Push(watchedControl(m.page, overall))
-    row.Push(favoriteControl(m.page))
-    m.controls.more = uiButton(m.page, "more", "", "s", 0, 0, false, "lucide-ellipsis.png")
+    row.Push(watchedControl(m.head, overall))
+    row.Push(favoriteControl(m.head))
+    m.controls.more = uiButton(m.head, "more", "", "s", 0, 0, false, "lucide-ellipsis.png")
     row.Push(m.controls.more)
     uiRow(row, x, 250, 24)
     if overview <> invalid
-        l = uiLabel(m.page, overview, 28, false, "sub", x, 360, 1100)
+        l = uiLabel(m.head, overview, 28, false, "sub", x, 360, 1100)
         l.maxLines = 2
     end if
-    if m.videos.Count() > 0 then videoGrid(r.data.rest)
-    if m.current = invalid or m.controls[m.current] = invalid then m.current = m.layout[0][0]
-    if focused and m.current <> invalid then uiFocus(m.current)
 end sub
 
 sub videoGrid(rest as dynamic)
@@ -107,23 +159,36 @@ sub videoGrid(rest as dynamic)
 end sub
 
 sub batchRows(rows as object)
+    from = m.videos.Count()
     m.videos.Append(rows)
+    indexVideos(from)
     addTiles(m.controls.grid.content, rows)
+end sub
+
+' Each video's place in m.videos, by id, from index from on.
+sub indexVideos(from as integer)
+    for i = from to m.videos.Count() - 1
+        m.index[m.videos[i].id] = i
+    end for
 end sub
 
 sub addTiles(root as object, videos as object)
     today = formatToday()
     for each v in videos
-        t = root.CreateChild("ContentNode")
-        t.title = v.title
-        t.shortDescriptionLine1 = formatVideoSubline(v, today, false)
-        tileStep = libraryStateStep(v)
-        t.hdPosterUrl = uiArtUrl(v, "poster")
-        t.addFields({ itemId: v.id, artWidth: m.tileWidth, artHeight: m.tileHeight, watchStep: tileStep, glyph: "video" })
-        done = libraryResumeFraction({ item: v, state: v, video: true })
-        if done <> invalid then t.addFields({ progress: done })
+        root.appendChild(videoTile(v, today))
     end for
 end sub
+
+function videoTile(v as object, today as string) as object
+    t = CreateObject("roSGNode", "ContentNode")
+    t.title = v.title
+    t.shortDescriptionLine1 = formatVideoSubline(v, today, false)
+    t.hdPosterUrl = uiArtUrl(v, "poster")
+    t.addFields({ itemId: v.id, artWidth: m.tileWidth, artHeight: m.tileHeight, watchStep: libraryStateStep(v), glyph: "video" })
+    done = libraryResumeFraction({ item: v, state: v, video: true })
+    if done <> invalid then t.addFields({ progress: done })
+    return t
+end function
 
 sub onPick(event as object)
     m.top.navigate = { to: "details", view: "VideoView", video: m.videos[event.getData()] }
@@ -166,15 +231,29 @@ function onKeyEvent(key as string, press as boolean) as boolean
         return true
     end if
     moved = uiArrow(key)
-    ' The page rises to give the grid the screen while it has focus.
-    y = 0
-    if m.current = "grid" then y = -430 - m.top.getParent().translation[1]
-    m.page.translation = [0, y]
+    rise()
     return moved
 end function
 
-' Only a change to a video of the channel reloads it.
+' The page rises to give the grid the screen while it has focus.
+sub rise()
+    y = 0
+    if m.current = "grid" then y = -430 - m.top.getParent().translation[1]
+    m.page.translation = [0, y]
+end sub
+
+' Only a change to the channel or to a video of it shown reads them again.
 sub onWatch(event as object)
     if uiDropped(m.global, "watch") or m.page = invalid then return
-    if liveTouches(event.getData(), liveIds([m.channel, m.videos])) then owe("watch")
+    change = event.getData()
+    if change = invalid then return
+    moved = change.ids.DoesExist(m.channel.id)
+    if moved then m.whole = true
+    for each id in change.ids
+        if m.index.DoesExist(id)
+            m.touched[id] = true
+            moved = true
+        end if
+    end for
+    if moved then owe("watch")
 end sub
