@@ -97,7 +97,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     return false
 end function
 
-' Resume bars follow the profile's state, as after playback.
+' Resume bars follow the profile's state and the watch changes they show.
 sub onOwed(_owed as object)
     if m.controls.grid <> invalid then netDraw("decor", { profileId: m.global.profileId }, "onDecor")
 end sub

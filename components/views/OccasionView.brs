@@ -99,7 +99,7 @@ sub onTitle(event as object)
     m.top.navigate = { to: "details", item: m.titles[event.getData()] }
 end sub
 
-' Resume bars follow the profile's state, as after playback.
+' Resume bars follow the profile's state and the watch changes they show.
 sub onOwed(_owed as object)
     if m.controls.titles <> invalid then netDraw("decor", { profileId: m.global.profileId }, "onDecor")
 end sub

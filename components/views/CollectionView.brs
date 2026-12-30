@@ -188,7 +188,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     return uiArrow(key)
 end function
 
-' The place and the rows follow the profile's state, as after playback.
+' The place and the rows read again for whatever the view owes.
 sub onOwed(_owed as object)
     if m.controls.movies <> invalid then load()
 end sub

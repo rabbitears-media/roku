@@ -269,7 +269,7 @@ function moreTarget() as object
     return t
 end function
 
-' The place and the rows follow the profile's state, as after playback.
+' The place and the rows read again for whatever the view owes.
 sub onOwed(_owed as object)
     if m.list <> invalid then onWatchRead()
 end sub
