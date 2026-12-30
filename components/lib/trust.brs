@@ -75,7 +75,17 @@ end function
 ' JSON. A proxy's or captive portal's page is not.
 function trustUsable(code as integer, kind as string) as boolean
     if code < 200 or code > 299 then return false
-    if kind = "" then return true
+    return kind = "" or trustJson(kind)
+end function
+
+' Whether a reply the app cannot use is still plainly the server's: a 4xx
+' in JSON, as it refuses a request with. Not a 401, which signs the device
+' out and which a proxy in front of the server may send too.
+function trustRefusal(code as integer, kind as string) as boolean
+    return code >= 400 and code <= 499 and code <> 401 and trustJson(kind)
+end function
+
+function trustJson(kind as string) as boolean
     media = kind
     semi = Instr(1, kind, ";")
     if semi > 0 then media = Left(kind, semi - 1)
@@ -89,21 +99,21 @@ function trustRediscovers(cert as string, token as string) as boolean
     return cert <> "" and token <> ""
 end function
 
-' The reply to req, which is the server's: one the app can use, or one at
-' an address whose Health answers the server's id. Any other reply means
-' the server is lost there; a search that finds it sends req again where
-' it was found, and one that finds nothing fails req as unanswered. A
-' write that got any answer is never sent again, as whatever answered may
-' have passed it on to the server. ctx: base, the address asked; since,
-' the searches run when req began; now, in seconds; cert and token; proofs,
-' the verdicts trustProved keeps, and asked, set once it changes them;
-' attempt(req), the reply at the address in use; health(base), whether
-' Health there answers the server's id; rediscover(since), whether a
-' search found the server.
+' The reply to req, which is the server's: one the app can use, its
+' refusal, or one at an address whose Health answers the server's id. Any
+' other reply means the server is lost there; a search that finds it sends
+' req again where it was found, and one that finds nothing fails req as
+' unanswered. A write that got any answer is never sent again, as whatever
+' answered may have passed it on to the server. ctx: base, the address
+' asked; since, the searches run when req began; now, in seconds; cert and
+' token; proofs, the verdicts trustProved keeps, and asked, set once it
+' changes them; attempt(req), the reply at the address in use;
+' health(base), whether Health there answers the server's id;
+' rediscover(since), whether a search found the server.
 function trustDeliver(req as object, ctx as object) as object
     sendTo = ctx.attempt
     reply = sendTo(req)
-    if trustUsable(reply.code, reply.type) or not trustRediscovers(ctx.cert, ctx.token) then return reply
+    if trustUsable(reply.code, reply.type) or trustRefusal(reply.code, reply.type) or not trustRediscovers(ctx.cert, ctx.token) then return reply
     replied = reply.code > 0
     if trustProved(ctx, replied) then return reply
     lookFor = ctx.rediscover

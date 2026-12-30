@@ -98,7 +98,7 @@ function getItems() as object
 end function
 
 sub testAnythingButTheServerAtThePublicAddressSendsAReadToWhereTheServerIsFound()
-    for each first in [deliveryReply(530, "text/plain", "error code: 1033"), deliveryReply(200, "text/html", "<html></html>"), deliveryReply(-60), deliveryReply(-35), deliveryReply(-28)]
+    for each first in [deliveryReply(530, "text/plain", "error code: 1033"), deliveryReply(200, "text/html", "<html></html>"), deliveryReply(404, "text/html", "<html></html>"), deliveryReply(403, ""), deliveryReply(-60), deliveryReply(-35), deliveryReply(-28)]
         label = first.code.ToStr() + " " + first.type
         r = trustDeliver(getItems(), deliveryFixture(first, false, true))
         assertEqual([r.code, r.text], [200, "{}"], label)
@@ -106,8 +106,19 @@ sub testAnythingButTheServerAtThePublicAddressSendsAReadToWhereTheServerIsFound(
     end for
 end sub
 
+' A request the server refuses, as a title never played, stands as it came.
+sub testTheServersRefusalInJsonStandsUnchecked()
+    for each code in [400, 403, 404, 409, 429]
+        first = deliveryReply(code, "application/json; charset=utf-8", "{""code"": ""x"", ""message"": ""y""}")
+        r = trustDeliver(getItems(), deliveryFixture(first, false, true))
+        assertEqual(r, first, code.ToStr())
+        assertEqual(GetGlobalAA().calls, ["GET https://media.example.com"], code.ToStr() + ": no proof")
+    end for
+end sub
+
+' A 401 signs the device out, and a proxy in front of the server may send one.
 sub testTheServersOwnErrorStandsOnceHealthProvesIt()
-    for each code in [401, 404, 409, 500]
+    for each code in [401, 500, 503]
         first = deliveryReply(code, "application/json", "{""code"": ""x"", ""message"": ""y""}")
         r = trustDeliver(getItems(), deliveryFixture(first, true, true))
         assertEqual(r, first, code.ToStr())

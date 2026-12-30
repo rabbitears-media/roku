@@ -28,7 +28,7 @@ test("every reply is judged by the server's Health before the request answers, a
     assert.ok(deliver.indexOf(wire) >= 0 && deliver.indexOf(wire) < judged, wire);
   }
   assert.ok(deliver.indexOf("if ctx.asked then m.global.proofs = ctx.proofs") > judged, "a new verdict is shared with every later request");
-  assert.ok(judged < deliver.indexOf("m.global.locked = true") && judged < deliver.indexOf("m.global.signedOut = true"), "a proxy's 401 or 403 is no answer");
+  assert.ok(judged < deliver.indexOf("m.global.locked = true") && judged < deliver.indexOf("m.global.signedOut = true"), "only a reply trustDeliver takes locks or signs out");
   assert.match(body(transport, "healthProves"), /return trustSame\(trustHealth\(base, m\.global\.trust, limitWaitMs\("discovered"\)\), m\.global\.serverId\)/);
   const scene = read("../components/MainScene.brs");
   assert.match(body(scene, "init"), /proofs: \{\}/);
