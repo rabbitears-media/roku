@@ -79,9 +79,8 @@ sub init()
     if s.pinned and s.serverCert <> "" then m.global.trust = enumTrustModes().pin
     ' Signed in, the server's name is asked once Me answers.
     if s.server <> "" and s.token = "" then brandRefresh()
-    m.discovery = CreateObject("roSGNode", "DiscoveryTask")
-    m.discovery.observeFieldScoped("servers", "onServers")
-    m.discovery.control = "run"
+    m.discovery = invalid
+    if s.token = "" or not s.discovered then discover()
     ' The views go under the Join banner and the launch's splash, which
     ' holds focus until it lifts.
     m.screens = m.top.CreateChild("Group")
@@ -123,6 +122,15 @@ end sub
 
 sub onHomeLoaded()
     if m.splash <> invalid then m.splash.handOff = true
+end sub
+
+' Asks once a run what answers on this network: at launch, unless signed in
+' to a server that answered here before, else as sign-in opens.
+sub discover()
+    if m.discovery <> invalid then return
+    m.discovery = CreateObject("roSGNode", "DiscoveryTask")
+    m.discovery.observeFieldScoped("servers", "onServers")
+    m.discovery.control = "run"
 end sub
 
 ' A server counts as on this network once it answered discovery here, and
@@ -651,6 +659,7 @@ sub root(name as string, params as object)
     m.stack = []
     m.offers = []
     m.held = invalid
+    if name = "SignInView" then discover()
     push(name, params)
     if name = "TabsView"
         follow()

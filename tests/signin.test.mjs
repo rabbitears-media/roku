@@ -59,3 +59,11 @@ test("picking a household row moves the Roku as householdMove says, with no Cont
   assert.match(select, /householdMove\(m\.homes,/);
   assert.match(select, /netCall\("moveDevice"/);
 });
+
+test("a launch signed in to a server found here before asks the network nothing until sign-in opens", () => {
+  const scene = read("../components/MainScene.brs");
+  assert.match(body(scene, "init"), /if s\.token = "" or not s\.discovered then discover\(\)/);
+  assert.match(body(scene, "root"), /if name = "SignInView" then discover\(\)/);
+  assert.match(body(scene, "discover"), /if m\.discovery <> invalid then return\n\s+m\.discovery = CreateObject\("roSGNode", "DiscoveryTask"\)/);
+  assert.equal(scene.match(/"DiscoveryTask"/g).length, 2, "discover and the rediscovery search");
+});
