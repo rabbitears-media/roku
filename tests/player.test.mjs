@@ -50,6 +50,11 @@ test("both players step a tune-in answer through the same lib decision", () => {
   assert.ok(body("onTuned").includes("stationTuneStep(m.station.kind, r,"));
   const music = read("../components/MusicPlayer.brs").match(/^sub onStation\([\s\S]*?^end sub/m)?.[0] ?? "";
   assert.ok(music.includes("stationTuneStep(enumLibraries().music, r,"));
+  // Each backs off as failures run on, and starts over on any other answer.
+  for (const [name, f, call] of [["PlayerView", body("onTuned"), "stationTuneStep(m.station.kind, r, CreateObject(\"roDateTime\").AsSeconds(), m.retries)"], ["MusicPlayer", music, "stationTuneStep(enumLibraries().music, r, CreateObject(\"roDateTime\").AsSeconds(), m.retries)"]]) {
+    assert.ok(f.includes(call), name);
+    assert.match(f, /if plan\.mode = "retry"\n\s+m\.retries = m\.retries \+ 1\n\s+else\n\s+m\.retries = 0\n\s+end if/, name);
+  }
 });
 
 // Until the video node has the stream it reads 0; a bar drawn then shows the

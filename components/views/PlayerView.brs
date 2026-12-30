@@ -54,6 +54,8 @@ sub init()
     m.upNext = invalid
     m.station = invalid
     m.tuning = false
+    ' Failed tune-ins in a row, which space out the next ask.
+    m.retries = 0
     ' One playback's segments, which a station has none of, by the modes of
     ' the profile it started as; the segment whose Skip control shows, and
     ' that control.
@@ -297,7 +299,12 @@ sub onTuned(event as object)
         if r.ok and r.data.stream <> invalid then netCall("endPlayback", { sessionId: r.data.stream.sessionId }, {}, invalid, "onReported")
         return
     end if
-    plan = stationTuneStep(m.station.kind, r, CreateObject("roDateTime").AsSeconds())
+    plan = stationTuneStep(m.station.kind, r, CreateObject("roDateTime").AsSeconds(), m.retries)
+    if plan.mode = "retry"
+        m.retries = m.retries + 1
+    else
+        m.retries = 0
+    end if
     if plan.mode = "failed"
         fail(r.message)
         return
