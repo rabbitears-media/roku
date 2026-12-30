@@ -270,31 +270,49 @@ function libraryStoredSort(stored as string) as string
 end function
 
 ' "added" and "year" sort newest first, "title" A to Z by sortTitle, else
-' the title, and "watched" most recently played first; reversed runs each
-' the other way. Unplayed and undated items go last either way.
+' the title, and "watched" most recently played first, as on Apple: ties
+' fall to the newest added, then the greater id, but a title's to the
+' lesser id; reversed runs each the other way, whole. Unplayed and undated
+' items go last either way.
 function librarySort(items as object, by as string, states = {} as object, progress = {} as object, reversed = false as boolean) as object
     list = []
     lacking = []
     for each i in items
-        key = i.sortTitle
-        if key = invalid then key = itemTitle(i)
-        key = LCase(key)
-        if by = "added" then key = i.addedAt
-        if by = "year" then key = i.parsedYear
-        if by = "watched" then key = libraryStanding(i, states, progress).lastPlayedAt
-        if key = invalid or (by = "watched" and key = "") then lacking.Push(i) else list.Push({ key: key, item: i })
+        ' Chr(1) sorts before any text, so a shorter key sorts before its extensions.
+        tie = Chr(1) + apiText(i.addedAt) + Chr(1) + apiText(i.id)
+        key = invalid
+        if by = "title"
+            key = i.sortTitle
+            if key = invalid then key = itemTitle(i)
+            tie = Chr(1) + apiText(i.id)
+            key = LCase(key)
+        else if by = "year"
+            year = libraryYear(i)
+            if year > 0 then key = Right("000" + year.ToStr(), 4)
+        else if by = "watched"
+            key = libraryStanding(i, states, progress).lastPlayedAt
+            if key = "" then key = invalid
+        else
+            key = ""
+        end if
+        if key = invalid then lacking.Push({ key: tie, item: i }) else list.Push({ key: key + tie, item: i })
     end for
-    if (by = "title") <> reversed
-        list.SortBy("key")
-    else
-        list.SortBy("key", "r")
-    end if
     out = []
-    for each e in list
-        out.Push(e.item)
+    for each part in [list, lacking]
+        if (by = "title") <> reversed then part.SortBy("key") else part.SortBy("key", "r")
+        for each e in part
+            out.Push(e.item)
+        end for
     end for
-    out.Append(lacking)
     return out
+end function
+
+' An item's year, as its caption shows it on Apple: the parsed year, else
+' the release date's; 0 for none.
+function libraryYear(item as object) as integer
+    if item.parsedYear <> invalid then return item.parsedYear
+    if item.metadata = invalid or item.metadata.releaseDate = invalid then return 0
+    return Int(Val(Left(item.metadata.releaseDate, 4)))
 end function
 
 ' A list in the server's order of sort, backwards, but the rows lacking the

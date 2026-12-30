@@ -198,10 +198,31 @@ sub testSortByYearNewestFirst()
     assertEqual(ids(list), [3, 1, 2])
 end sub
 
+sub testReleasedReadsTheReleaseDatesYearWithoutAParsedYear()
+    items = [{ id: "a", parsedTitle: "a", parsedYear: 1999 }, { id: "b", parsedTitle: "b", metadata: { releaseDate: "2001-01-01" } }, { id: "c", parsedTitle: "c", metadata: {} }]
+    assertEqual(ids(librarySort(items, "year")), ["b", "a", "c"])
+end sub
+
+sub testTiesFallToTheNewestAddedThenTheIdAsOnApple()
+    early = "2026-01-01T00:00:00.000Z"
+    late = "2026-03-01T00:00:00.000Z"
+    items = [{ id: "1", parsedTitle: "Same", parsedYear: 2000, addedAt: early }, { id: "3", parsedTitle: "Same", parsedYear: 2000, addedAt: late }, { id: "2", parsedTitle: "Same", parsedYear: 2000, addedAt: late }]
+    assertEqual(ids(librarySort(items, "year")), ["3", "2", "1"], "newest added first, then the greater id")
+    assertEqual(ids(librarySort(items, "year", {}, {}, true)), ["1", "2", "3"], "reversed whole")
+    assertEqual(ids(librarySort(items, "added")), ["3", "2", "1"])
+    assertEqual(ids(librarySort(items, "title")), ["1", "2", "3"], "the lesser id first")
+    assertEqual(ids(librarySort(items, "title", {}, {}, true)), ["3", "2", "1"])
+    states = { "1": { watched: true, positionMs: 0, lastPlayedAt: early }, "2": { watched: true, positionMs: 0, lastPlayedAt: early } }
+    assertEqual(ids(librarySort(items, "watched", states)), ["2", "1", "3"], "never played last, ordered among themselves")
+    undated = [{ id: "1", parsedTitle: "a", addedAt: early }, { id: "2", parsedTitle: "a", addedAt: late }, { id: "4", parsedTitle: "a", parsedYear: 1990, addedAt: early }]
+    assertEqual(ids(librarySort(undated, "year")), ["4", "2", "1"])
+    assertEqual(ids(librarySort(undated, "year", {}, {}, true)), ["4", "1", "2"], "undated still last")
+end sub
+
 sub testAReversedSortRunsBackwardsWithRowsLackingItsValueStillLast()
     items = [{ id: 1, parsedTitle: "b", parsedYear: 1995 }, { id: 2, parsedTitle: "c" }, { id: 3, parsedTitle: "a", parsedYear: 2024 }, { id: 4, parsedTitle: "d" }]
     assertEqual(ids(librarySort(items, "title", {}, {}, true)), [4, 2, 1, 3], "Z to A")
-    assertEqual(ids(librarySort(items, "year", {}, {}, true)), [1, 3, 2, 4], "oldest first; undated last, in their order")
+    assertEqual(ids(librarySort(items, "year", {}, {}, true)), [1, 3, 2, 4], "oldest first; undated last")
     states = { "1": { watched: true, positionMs: 0, lastPlayedAt: "2025-01-01T00:00:00Z" }, "3": { watched: true, positionMs: 0, lastPlayedAt: "2025-03-01T00:00:00Z" } }
     assertEqual(ids(librarySort(items, "watched", states, {}, true)), [1, 3, 2, 4], "least recently first; never played last")
 end sub
