@@ -167,7 +167,9 @@ sub sectionsSave(kinds as object)
         if joined <> "" then joined = joined + ","
         joined = joined + k
     end for
-    r.Write(registrySectionsKey(trustIdentity(m.global.server, m.global.serverId)), joined)
+    key = registrySectionsKey(trustIdentity(m.global.server, m.global.serverId))
+    if r.Exists(key) and r.Read(key) = joined then return
+    r.Write(key, joined)
     r.Flush()
 end sub
 
