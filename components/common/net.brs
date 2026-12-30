@@ -66,16 +66,17 @@ sub netWrote(event as object)
 end sub
 
 ' The handler no longer receives the response of a call in flight, a read
-' load in flight is stopped, and the session a playback load opens is ended.
+' load or held poll in flight is stopped, and the session a playback load
+' opens is ended.
 sub netDrop(handler as string)
     if m.netTasks = invalid then m.netTasks = {}
     old = m.netTasks[handler]
     if old = invalid then return
     old.unobserveFieldScoped("response")
     ' A superseded read stops, or the loads pile up on a low-memory device.
+    if apiStopsDropped(old.request) then old.control = "stop"
     name = old.request.load
     if name = invalid then return
-    if apiLoadReads(name) then old.control = "stop"
     ' One that starts a session still opens it on the server, which then ends.
     if apiLoadStartsSession(name) then old.observeFieldScoped("response", "netEndDropped")
 end sub

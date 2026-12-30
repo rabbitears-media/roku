@@ -431,6 +431,13 @@ function apiLoadReads(name as string) as boolean
     return not apiLoadWrites().DoesExist(name)
 end function
 
+' Whether a call a newer one supersedes is stopped: a read load, or a held
+' Watch together poll, a read whose thread would wait out the hold.
+function apiStopsDropped(request as object) as boolean
+    if request.load <> invalid then return apiLoadReads(request.load)
+    return request.op = "getWatchTogether"
+end function
+
 ' Whether a request answers again when the server's answer differs from
 ' the kept one it was first answered with: only one a view draws from, as
 ' netDraw marks it, and only a read, so that no handler that opens a view,

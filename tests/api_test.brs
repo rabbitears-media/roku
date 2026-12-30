@@ -25,6 +25,14 @@ sub testOnlyReadingLoadsMayBeCancelled()
     assertTrue(not apiLoadReads("checked"), "checked may sign in")
 end sub
 
+sub testASupersededReadLoadOrHeldPollStops()
+    assertTrue(apiStopsDropped({ load: "details", args: {} }), "a read load")
+    assertTrue(not apiStopsDropped({ load: "markAll", args: {} }), "a write runs to its end")
+    assertTrue(apiStopsDropped({ op: "getWatchTogether", params: {}, query: { afterVersion: 3 } }), "a held poll would wait out its hold")
+    assertTrue(not apiStopsDropped({ op: "setWatchTogetherState", params: {}, query: {} }), "a write call runs to its end")
+    assertTrue(not apiStopsDropped({ op: "getItem", params: {}, query: {} }), "another call finishes and is let go")
+end sub
+
 sub testOnlyAReadLoadOrAGetReads()
     assertTrue(apiReads({ load: "details", args: {} }))
     assertTrue(apiReads({ op: "getItem", params: {}, query: {} }))
