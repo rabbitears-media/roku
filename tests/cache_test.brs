@@ -82,19 +82,19 @@ end sub
 
 sub testAnswersRefreshedTogetherSignalOnce()
     ctx = cacheFixture()
-    cacheServes("/api/v2/profiles/1/watch-state", cacheMovies(5))
-    states = { method: "GET", path: "/api/v2/profiles/1/watch-state" }
+    cacheServes("/api/v2/profiles/1/show-progress", cacheMovies(5))
+    progress = { method: "GET", path: "/api/v2/profiles/1/show-progress" }
     cacheList(ctx)
-    cacheGet(ctx, "listWatchStates", states)
+    cacheGet(ctx, "listShowProgress", progress)
     cacheServes("/api/v2/items", cacheMovies(21))
-    cacheServes("/api/v2/profiles/1/watch-state", cacheMovies(6))
+    cacheServes("/api/v2/profiles/1/show-progress", cacheMovies(6))
     ctx = cacheFresh()
     cacheList(ctx)
-    cacheGet(ctx, "listWatchStates", states)
+    cacheGet(ctx, "listShowProgress", progress)
     assertTrue(cacheRefresh(ctx), "one signal for both")
     ctx = cacheFresh()
     assertEqual(cacheList(ctx), [21])
-    assertEqual(apiResult(200, cacheGet(ctx, "listWatchStates", states).text).data.items[0].id, 6)
+    assertEqual(apiResult(200, cacheGet(ctx, "listShowProgress", progress).text).data.items[0].id, 6)
 end sub
 
 sub testTheSameAnswerFromTheServerSignalsNothing()
@@ -176,6 +176,10 @@ sub testAWriteThatNeverReachedTheServerOrOnlyAskedMarksNothing()
     for each op in ["reportPlaybackPosition", "reportPlaybackEvent", "reportPlaybackThroughput", "updatePlaybackNetwork", "updatePlaybackDisplay", "updatePlaybackAudioRoute", "checkPlayability", "reportClientErrors"]
         assertTrue(not cacheMarks(op, 204), op)
     end for
+    ' A Watch together is never kept, so its writes leave every kept answer standing.
+    for each op in ["openWatchTogether", "joinWatchTogether", "leaveWatchTogether", "setWatchTogetherState", "reportWatchTogetherReadiness"]
+        assertTrue(not cacheMarks(op, 200), op)
+    end for
     assertTrue(cacheMarks("startPlayback", 201), "a session started")
     assertTrue(cacheMarks("endPlayback", 204), "a session ended")
 end sub
@@ -190,7 +194,7 @@ sub testOnlyTheServersSuccessfulJsonReadsAreKept()
     assertEqual(cacheList(ctx), [20])
     assertEqual(cacheTimesAsked(), 3, "an error and another's page are not kept")
 
-    paths = { getMe: "/api/v2/me", listEvents: "/api/v2/events", getWatchState: "/api/v2/profiles/1/watch-state/20", getPlaybackSession: "/api/v2/playback/sessions/7", listStations: "/api/v2/stations", getHome: "/api/v2/profiles/1/home?date=2026-12-05", getHealth: "/api/v2/health" }
+    paths = { getMe: "/api/v2/me", listEvents: "/api/v2/events", getWatchState: "/api/v2/profiles/1/watch-state/20", listWatchStates: "/api/v2/profiles/1/watch-state", getPlaybackSession: "/api/v2/playback/sessions/7", listStations: "/api/v2/stations", getHome: "/api/v2/profiles/1/home?date=2026-12-05", getHealth: "/api/v2/health" }
     for each op in paths
         cacheServes(paths[op], "{}")
         cacheGet(ctx, op, { method: "GET", path: paths[op] })
