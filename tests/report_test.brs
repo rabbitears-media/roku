@@ -38,6 +38,7 @@ sub testLeavesOutWhatIsExpected()
     assertEqual(reportWorth("unlockProfile", answer(403, "pin_locked")), false, "PIN locked")
     assertEqual(reportWorth("unlockProfile", answer(403, "forbidden")), false, "wrong PIN")
     assertEqual(reportWorth("getWatchState", answer(404, "not_found")), false, "no watch state yet")
+    assertEqual(reportWorth("getFavorite", answer(404, "not_found")), false, "not a favorite")
     assertEqual(reportWorth("getWatchTogether", answer(404, "not_found")), false, "ended")
     assertEqual(reportWorth("getShowProgress", answer(404, "not_found")), false, "a server older than 0.59.0")
     for each op in ["reportPlaybackPosition", "reportPlaybackThroughput", "reportPlaybackEvent", "getPlaybackSession", "endPlayback"]

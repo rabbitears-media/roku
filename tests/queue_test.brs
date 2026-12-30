@@ -174,6 +174,21 @@ sub testPendingFavoritesShowInTheProfilesList()
     assertEqual(queueOverlay("listFavorites", { profileId: uid(1) }, {}, page([]), later, uid(1)).data.items, [], "the later change wins")
 end sub
 
+sub testPendingFavoritesShowInOnesAskedForAlone()
+    notFound = { ok: false, status: 404, data: invalid, code: "not_found", message: "" }
+    found = { ok: true, status: 200, data: { itemId: uid(6), kind: "song" }, code: "", message: "" }
+    entries = [entry("putFavorite", { profileId: uid(1), itemId: uid(5), kind: "song" }, {}, invalid, 1), entry("deleteFavorite", { profileId: uid(1), itemId: uid(6), kind: "song" }, {}, invalid, 2)]
+    r = queueOverlay("getFavorite", { profileId: uid(1), itemId: uid(5) }, {}, notFound, entries, uid(1))
+    assertEqual([r.ok, r.data.itemId, r.data.kind], [true, uid(5), "song"], "added")
+    assertEqual(queueOverlay("getFavorite", { profileId: uid(1), itemId: uid(6) }, {}, found, entries, uid(1)).ok, false, "removed")
+    assertEqual(queueOverlay("getFavorite", { profileId: uid(2), itemId: uid(5) }, {}, notFound, entries, uid(1)), notFound, "another profile's")
+    assertEqual(queueOverlay("getFavorite", { profileId: uid(1), itemId: uid(7) }, {}, notFound, entries, uid(1)), notFound, "another item")
+    later = [entries[0], entry("deleteFavorite", { profileId: uid(1), itemId: uid(5), kind: "song" }, {}, invalid, 3)]
+    assertEqual(queueOverlay("getFavorite", { profileId: uid(1), itemId: uid(5) }, {}, notFound, later, uid(1)).ok, false, "the later change wins")
+    unreached = { ok: false, status: -28, data: invalid, code: "network", message: "" }
+    assertEqual(queueOverlay("getFavorite", { profileId: uid(1), itemId: uid(5) }, {}, unreached, entries, uid(1)).ok, true, "shown while the server is out of reach")
+end sub
+
 sub testPendingMarksShowInWatchStates()
     entries = [entry("putWatchState", { profileId: uid(1), itemId: uid(5) }, {}, { watched: true, positionMs: 0 }, 1)]
     entries.Push(entry("dismissWatchState", { profileId: uid(1), itemId: uid(6) }, {}, invalid, 2))

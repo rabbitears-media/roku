@@ -20,6 +20,7 @@ function apiOperations() as object
         lockDevice: ["POST", "/me/lock"]
         listTrackLanguages: ["GET", "/track-languages"]
         listFavorites: ["GET", "/profiles/{profileId}/favorites"]
+        getFavorite: ["GET", "/profiles/{profileId}/favorites/{itemId}"]
         putFavorite: ["PUT", "/profiles/{profileId}/favorites/{itemId}"]
         deleteFavorite: ["DELETE", "/profiles/{profileId}/favorites/{itemId}"]
         listWatchStates: ["GET", "/profiles/{profileId}/watch-state"]

@@ -116,7 +116,7 @@ test("a season's menu, a neighbor episode's and a season page's episode's end wi
 test("a channel's Favorite toggles the channel's star, which the channel's load reads", () => {
   assert.match(body(channel, "onChannel"), /m\.favorite = r\.data\.favorite/);
   assert.match(body(channel, "onKeyEvent"), /favoriteToggle\(enumKinds\(\)\.channel, m\.channel\.id\)/);
-  assert.match(body(tasks, "loadChannel"), /favorite: favoriteOf\(a\.profileId, enumKinds\(\)\.channel, a\.channelId\)/);
+  assert.match(body(tasks, "loadChannel"), /favorite: favoriteOf\(a\.profileId, a\.channelId\)/);
   assert.match(read("components/views/ChannelView.xml"), /common\/favorite\.brs/);
 });
 

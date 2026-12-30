@@ -210,6 +210,7 @@ function queueOverlay(op as string, params as object, query as object, r as obje
         if queueMark(s, params.itemId, invalid, params.profileId, entries) then return { ok: true, status: 200, data: s, code: "", message: "" }
         return r
     end if
+    if name = "getfavorite" then return queueFavorite(r, params.profileId, params.itemId, entries)
     if not r.ok or r.data = invalid then return r
     last = name.Left(4) = "list" and r.data.nextOffset = invalid
     if name = "listfavorites"
@@ -315,6 +316,20 @@ sub queueFavorites(items as object, profileId as string, kind as dynamic, entrie
         end if
     end for
 end sub
+
+' A getFavorite answer r for itemId, as the last star or unstar of it
+' waiting leaves it: found, or not found.
+function queueFavorite(r as object, profileId as string, itemId as string, entries as object) as object
+    last = invalid
+    ops = queueOps()
+    for each e in entries
+        change = queueOp(e.op, ops).overlay
+        if (change = "star" or change = "unstar") and e.params.profileId = profileId and e.params.itemId = itemId then last = e
+    end for
+    if last = invalid then return r
+    if queueOp(last.op, ops).overlay = "unstar" then return apiResult(404, "")
+    return { ok: true, status: 200, data: { itemId: itemId, kind: last.params.kind, createdAt: last.at }, code: "", message: "" }
+end function
 
 sub queuePreferences(profiles as object, entries as object)
     ops = queueOps()

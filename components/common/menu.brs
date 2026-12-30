@@ -26,7 +26,7 @@ sub itemMenuStep()
         return
     end if
     if t.top = true and t.favorite = invalid and favoriteCall(t.kind, m.global.profileId, t.item.id, true) <> invalid
-        netLoad("favorite", { profileId: m.global.profileId, kind: t.kind, itemId: t.item.id }, "onItemMenuFavorite")
+        netLoad("favorite", { profileId: m.global.profileId, itemId: t.item.id }, "onItemMenuFavorite")
         return
     end if
     itemMenuShow()

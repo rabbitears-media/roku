@@ -601,7 +601,7 @@ function done(data as object) as object
     return { ok: true, data: data }
 end function
 
-function favoriteOf(profileId as string, kind as string, itemId as string) as boolean
+function favoriteOf(profileId as string, itemId as string) as boolean
     return false
 end function
 

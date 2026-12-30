@@ -45,7 +45,7 @@ end sub
   assert.equal(v.r.target.item.id, "s1");
   assert.deepEqual(v.r.target.artist, v.songs.artist);
   assert.deepEqual(v.r.target.album, v.songs.album);
-  assert.deepEqual(v.r.loaded, { name: "favorite", args: { profileId: "p1", kind: "song", itemId: "s1" }, callback: "onItemMenuFavorite" });
+  assert.deepEqual(v.r.loaded, { name: "favorite", args: { profileId: "p1", itemId: "s1" }, callback: "onItemMenuFavorite" });
 });
 
 test("a search result plays alone: OK plays a song and opens the rest, Play plays the one focused, a channel as its page does", () => {

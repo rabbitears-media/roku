@@ -86,7 +86,7 @@ function answer(r as object) as object
     else if r.load = "station"
         result = loadStation(a)
     else if r.load = "favorite"
-        result = done({ on: favoriteOf(a.profileId, a.kind, a.itemId) })
+        result = done({ on: favoriteOf(a.profileId, a.itemId) })
     else if r.load = "container"
         result = loadContainer(a)
     else
@@ -196,12 +196,10 @@ function done(data as object) as object
     return { ok: true, status: 200, data: data, code: "", message: "" }
 end function
 
-' Whether itemId is among the profile's favorites of kind; a failed
-' listing shows it as not one.
-function favoriteOf(profileId as string, kind as string, itemId as string) as boolean
-    r = sendAll("listFavorites", { profileId: profileId }, { kind: kind })
-    if not r.ok then return false
-    return libraryFavoriteIds(r.data).DoesExist(itemId)
+' Whether itemId is among the profile's favorites; a 404, or any failure,
+' shows it as not one.
+function favoriteOf(profileId as string, itemId as string) as boolean
+    return send("getFavorite", { profileId: profileId, itemId: itemId }).ok
 end function
 
 ' A 404 means the profile has no watch state for the item yet.
@@ -353,7 +351,7 @@ function loadDetails(a as object) as object
     if not r.ok then return r
     item = r.data
     if not libraryKnownItemKind(item.kind) then return apiUnsupported()
-    d = { item: item, credits: { cast: [], crew: [] }, favorite: favoriteOf(a.profileId, item.kind, item.id) }
+    d = { item: item, credits: { cast: [], crew: [] }, favorite: favoriteOf(a.profileId, item.id) }
     if item.kind = enumKinds().movie or item.kind = enumKinds().show then d.occasions = occasionsOf(a, item)
     if item.kind = enumKinds().movie
         d.states = recentStates(a.profileId)
@@ -650,7 +648,7 @@ function loadArtist(a as object) as object
     if not popular.ok then return popular
     albums = sendAll("listMusicAlbums", {}, { artistId: a.artistId, sort: "year" })
     if not albums.ok then return albums
-    return done({ artist: artist.data, popular: popular.data.items, albums: albums.data, favorite: favoriteOf(a.profileId, enumKinds().artist, a.artistId), songFavorites: songFavoriteIds(a.profileId) })
+    return done({ artist: artist.data, popular: popular.data.items, albums: albums.data, favorite: favoriteOf(a.profileId, a.artistId), songFavorites: songFavoriteIds(a.profileId) })
 end function
 
 ' Album details: the album and its songs in disc then track order.
@@ -659,7 +657,7 @@ function loadAlbum(a as object) as object
     if not album.ok then return album
     songs = sendAll("listMusicSongs", {}, { albumId: a.albumId })
     if not songs.ok then return songs
-    return done({ album: album.data, songs: songs.data, favorite: favoriteOf(a.profileId, enumKinds().album, a.albumId), songFavorites: songFavoriteIds(a.profileId) })
+    return done({ album: album.data, songs: songs.data, favorite: favoriteOf(a.profileId, a.albumId), songFavorites: songFavoriteIds(a.profileId) })
 end function
 
 ' The songs the profile starred, keyed by id; none when the list fails.
@@ -692,7 +690,7 @@ function loadContainer(a as object) as object
         holder = send("getCollection", { collectionId: a.id })
     end if
     if not rows.ok then return rows
-    d = { rows: rows.data, progress: progress, favorite: favoriteOf(a.profileId, a.kind, a.id), states: decorStates(a.profileId), holder: invalid }
+    d = { rows: rows.data, progress: progress, favorite: favoriteOf(a.profileId, a.id), states: decorStates(a.profileId), holder: invalid }
     if holder.ok then d.holder = holder.data
     return done(d)
 end function
@@ -709,7 +707,7 @@ function loadChannel(a as object) as object
     if not going.ok then return going
     resume = invalid
     if going.data.items.Count() > 0 then resume = going.data.items[0]
-    return done({ channel: r.data, videos: videos.data, resume: resume, rest: apiNextBatch("listYouTubeVideos", {}, q, videos.nextOffset), favorite: favoriteOf(a.profileId, enumKinds().channel, a.channelId) })
+    return done({ channel: r.data, videos: videos.data, resume: resume, rest: apiNextBatch("listYouTubeVideos", {}, q, videos.nextOffset), favorite: favoriteOf(a.profileId, a.channelId) })
 end function
 
 ' Video details: the video, its file and this device's verdict, its
@@ -717,7 +715,7 @@ end function
 function loadVideo(a as object) as object
     r = send("getYouTubeVideo", { videoId: a.videoId })
     if not r.ok then return r
-    d = { video: r.data, file: firstFile(a.videoId), playability: invalid, related: invalid, more: [], channel: invalid, favorite: favoriteOf(a.profileId, enumKinds().video, a.videoId) }
+    d = { video: r.data, file: firstFile(a.videoId), playability: invalid, related: invalid, more: [], channel: invalid, favorite: favoriteOf(a.profileId, a.videoId) }
     ' The channel's audience is what For names; without it More has none.
     channel = send("getYouTubeChannel", { channelId: r.data.channelId })
     if channel.ok then d.channel = channel.data

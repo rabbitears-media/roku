@@ -61,7 +61,7 @@ end function
 ' A star toggled anywhere, here too, has the song's asked again.
 sub onStateVersion()
     if gone() or m.favoriteOf = "" then return
-    netLoad("favorite", { profileId: m.global.profileId, kind: enumKinds().song, itemId: m.favoriteOf }, "onFavoriteState")
+    netLoad("favorite", { profileId: m.global.profileId, itemId: m.favoriteOf }, "onFavoriteState")
 end sub
 
 ' Asks whether the song is starred whenever the song changes; until the
