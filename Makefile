@@ -67,7 +67,7 @@ spec: ## Replace openapi.yaml and tests/possessive.json with server release VERS
 deploy: ## Tag origin/main v<version> once CI is green there, and push the tag
 	scripts/cut-release.sh --yes
 
-release: ## Sign the package on the Roku at ROKU_HOST and attach it to TAG's GitHub release
+release: ## CI only (release.yaml): sign the package on the Roku at ROKU_HOST and attach it to TAG's GitHub release; cut one with make deploy
 	scripts/release.sh $(TAG)
 
 test: style lint build test-unit ## Every gate CI enforces
