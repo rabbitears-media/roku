@@ -28,22 +28,26 @@ sub load()
     netDraw("container", { kind: enumKinds().collection, id: m.top.params.collection.id, profileId: m.global.profileId, music: false }, "onContainer")
 end sub
 
+' A reload after the first draw updates the page in place, and one that
+' fails leaves it as it is.
 sub onContainer(event as object)
     r = event.getData()
+    drawn = m.movies <> invalid
     if not r.ok
-        uiLoadFailed(m.top, r)
+        if not drawn then uiLoadFailed(m.top, r)
         return
     end if
     m.movies = r.data.rows
+    m.ids = liveIds([m.movies, m.top.params.collection])
     m.states = r.data.states
     m.progress = r.data.progress
     m.favorite = r.data.favorite
     m.holder = r.data.holder
-    if m.controls.movies <> invalid
+    if not drawn
+        draw()
+    else if m.controls.movies <> invalid
         refresh()
-        return
     end if
-    draw()
 end sub
 
 sub draw()
@@ -196,5 +200,5 @@ end sub
 ' Only a change to a movie of the collection, or its own progress, reloads it.
 sub onWatch(event as object)
     if uiDropped(m.global, "watch") then return
-    if m.controls.movies <> invalid and liveTouches(event.getData(), liveIds([m.movies, m.top.params.collection])) then owe("watch")
+    if m.controls.movies <> invalid and liveTouches(event.getData(), m.ids) then owe("watch")
 end sub
