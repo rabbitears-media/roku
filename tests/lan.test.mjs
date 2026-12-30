@@ -46,6 +46,19 @@ test("every reply is judged by the server's Health before the request answers, a
   assert.match(body(scene, "onFound"), /m\.global\.rediscovered = \{ gen: [^}]*, at: CreateObject\("roDateTime"\)\.AsSeconds\(\) \}/);
 });
 
+// A task's transfers are reused, as each new one may cost a TLS handshake.
+test("a transfer is reused only as set up for the token and mode in use, and never after a cancel", () => {
+  const transport = read("../components/tasks/transport.brs");
+  const transfer = body(transport, "transfer");
+  assert.match(transfer, /xfer = g\.xfer\s+if xfer = invalid/, "one a task run");
+  assert.match(transfer, /xfer\.SetRequest\("GET"\)/, "no method a last request set");
+  assert.match(transfer, /xfer\.SetHeaders\(g\.headers\)/, "no header a last request added");
+  assert.match(body(transport, "finish"), /xfer\.AsyncCancel\(\)\s+.*\s+taskGlobals\(\)\.xfer = invalid/, "a cancelled one's late reply never answers the next request");
+  const art = body(read("../components/tasks/ArtTask.brs"), "work");
+  assert.ok(art.includes('m.global.observeField("token", port)') && art.includes('m.global.observeField("trust", port)'));
+  assert.match(art, /if t\.era = era then idle\.Push\(t\.xfer\)/, "one set up before a change is let go");
+});
+
 // Wait(0) waits forever, so a deadline's time left is read once and checked
 // before the wait it bounds.
 test("no wait reads the clock again for its timeout", () => {

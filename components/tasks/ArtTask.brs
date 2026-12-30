@@ -9,6 +9,9 @@ end sub
 sub work()
     port = CreateObject("roMessagePort")
     m.top.observeField("want", port)
+    ' A transfer is reused only as set up for the token and mode in use.
+    m.global.observeField("token", port)
+    m.global.observeField("trust", port)
     ' shortcut: a fixed 16 MB of cachefs:, which is RAM; measure on the
     ' smallest Roku before raising it.
     s = artNew(16 * 1024 * 1024)
@@ -26,10 +29,17 @@ sub work()
         DeleteFile(old)
     end for
     active = {}
+    ' Transfers done with a download, free for the next, as each new one may
+    ' cost a TLS handshake; era counts the changes of token or mode.
+    idle = []
+    era = 0
     serial = 0
     while true
         msg = Wait(0, port)
-        if Type(msg) = "roSGNodeEvent"
+        if Type(msg) = "roSGNodeEvent" and msg.getField() <> "want"
+            idle = []
+            era = era + 1
+        else if Type(msg) = "roSGNodeEvent"
             w = msg.getData()
             file = artWant(s, w.url, w.poster)
             ' The system may have freed the file since it was kept.
@@ -42,13 +52,19 @@ sub work()
             id = msg.GetSourceIdentity().ToStr()
             t = active[id]
             active.Delete(id)
-            if t <> invalid then landed(s, t, msg)
+            if t <> invalid
+                landed(s, t, msg)
+                if t.era = era then idle.Push(t.xfer)
+            end if
         end if
         while active.Count() < 8
             url = artNext(s, artAlive)
             if url = "" then exit while
             serial = serial + 1
-            t = { url: url, file: artDir() + "t-" + serial.ToStr(), xfer: artFetch(url, port) }
+            xfer = idle.Pop()
+            if xfer = invalid then xfer = artFetch(port)
+            xfer.SetUrl(url)
+            t = { url: url, file: artDir() + "t-" + serial.ToStr(), xfer: xfer, era: era }
             if t.xfer.AsyncGetToFile(t.file)
                 active[t.xfer.GetIdentity().ToStr()] = t
             else
@@ -64,10 +80,9 @@ function artAlive(poster as object) as boolean
     return poster.getParent() <> invalid
 end function
 
-function artFetch(url as string, port as object) as object
+function artFetch(port as object) as object
     xfer = CreateObject("roUrlTransfer")
     xfer.SetMessagePort(port)
-    xfer.SetUrl(url)
     trustSetup(xfer, m.global.trust)
     headers = trustHeaders(CreateObject("roAppInfo"), CreateObject("roDeviceInfo"), m.global.token, m.global.trust)
     for each name in headers

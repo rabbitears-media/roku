@@ -79,19 +79,26 @@ function cacheSlot() as string
     return profileId + " " + trustIdentity(g.server, g.serverId)
 end function
 
+' The transfer to path, one a task run's requests share, set up once for
+' the server's mode with the client's headers and the token, as each new
+' one may cost a TLS handshake.
 function transfer(path as string) as object
     g = taskGlobals()
-    xfer = CreateObject("roUrlTransfer")
-    xfer.SetMessagePort(CreateObject("roMessagePort"))
+    xfer = g.xfer
+    if xfer = invalid
+        xfer = CreateObject("roUrlTransfer")
+        xfer.SetMessagePort(CreateObject("roMessagePort"))
+        trustSetup(xfer, g.trust)
+        xfer.RetainBodyOnError(true)
+        ' Asks for gzip, which the server sends for JSON, and inflates it.
+        xfer.EnableEncodings(true)
+        g.xfer = xfer
+        g.headers = trustHeaders(CreateObject("roAppInfo"), CreateObject("roDeviceInfo"), g.token, g.trust)
+    end if
     xfer.SetUrl(apiJoin(g.server, path))
-    trustSetup(xfer, g.trust)
-    xfer.RetainBodyOnError(true)
-    ' Asks for gzip, which the server sends for JSON, and inflates it.
-    xfer.EnableEncodings(true)
-    headers = trustHeaders(CreateObject("roAppInfo"), CreateObject("roDeviceInfo"), g.token, g.trust)
-    for each name in headers
-        xfer.AddHeader(name, headers[name])
-    end for
+    ' Neither the method nor a header the last request set carries over.
+    xfer.SetRequest("GET")
+    xfer.SetHeaders(g.headers)
     return xfer
 end function
 
@@ -102,6 +109,8 @@ function finish(xfer as object, started as boolean, waitMs as integer) as object
     if started then msg = Wait(waitMs, xfer.GetMessagePort())
     if Type(msg) <> "roUrlEvent"
         xfer.AsyncCancel()
+        ' Its late reply would answer the next request.
+        taskGlobals().xfer = invalid
         return { code: limitCode("timeout"), text: "", type: "", retryAfter: "" }
     end if
     headers = msg.GetResponseHeaders()
