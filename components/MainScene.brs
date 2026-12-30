@@ -243,6 +243,8 @@ sub cantReach(r as object)
     end if
     d.buttons = ["Try again", "Sign out"]
     d.observeFieldScoped("buttonSelected", "onRetry")
+    ' Back on the dialog is Try again, which keeps the sign-in.
+    d.observeFieldScoped("wasClosed", "onRetry")
     m.top.dialog = d
     beacons("StandardMessageDialog")
 end sub
@@ -257,8 +259,10 @@ sub home()
 end sub
 
 sub onRetry(event as object)
-    m.top.dialog.close = true
-    if event.getData() = 0
+    d = event.getRoSGNode()
+    d.unobserveFieldScoped("wasClosed")
+    d.close = true
+    if event.getField() = "wasClosed" or event.getData() = 0
         meAsk()
     else
         ' The server can't be told, so this device forgets its token alone.

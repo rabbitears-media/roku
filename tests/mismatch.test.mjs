@@ -51,3 +51,10 @@ test("a signed-in launch asks the server's name only once Me answers", () => {
   assert.match(body(scene, "init"), /if s\.server <> "" and s\.token = "" then brandRefresh\(\)/);
   assert.match(body(scene, "onMe"), /if r\.ok\n\s+keyFrom\(r\.data\)\n\s+brandRefresh\(\)/);
 });
+
+test("Back on the launch's dialog tries again, never leaving a bare scene", () => {
+  const scene = read("../components/MainScene.brs");
+  assert.match(body(scene, "cantReach"), /d\.observeFieldScoped\("wasClosed", "onRetry"\)/);
+  // A button closes the dialog too; its wasClosed is not a second answer.
+  assert.match(body(scene, "onRetry"), /d\.unobserveFieldScoped\("wasClosed"\)\n\s+d\.close = true\n\s+if event\.getField\(\) = "wasClosed" or event\.getData\(\) = 0\n\s+meAsk\(\)/);
+});
