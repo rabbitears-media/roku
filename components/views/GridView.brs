@@ -121,7 +121,7 @@ sub onWatchRead()
         loadPlaylists()
         loadShared()
     else if m.view = "collections"
-        netDraw("list", { op: "listCollections", params: {}, query: {} }, "onCollections")
+        loadCollections()
     else
         reloadStates()
     end if
@@ -173,6 +173,10 @@ end function
 sub loadPlaylists()
     kind = libraryKindOf(m.top.params.kind)
     netDraw("list", { op: "listPlaylists", params: { profileId: m.global.profileId }, query: { kind: kind } }, "onPlaylists")
+end sub
+
+sub loadCollections()
+    netDraw("list", { op: "listCollections", params: {}, query: {} }, "onCollections")
 end sub
 
 sub loadStations()
@@ -366,7 +370,7 @@ sub choose(view as string)
     batchStop()
     m.view = view
     if m.view = "playlists" then loadPlaylists()
-    if m.view = "collections" then netDraw("list", { op: "listCollections", params: {}, query: {} }, "onCollections")
+    if m.view = "collections" then loadCollections()
     if m.view = "stations" then loadStations()
     fill()
 end sub

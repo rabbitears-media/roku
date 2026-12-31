@@ -418,3 +418,9 @@ end function
   // A reload asks for the rows that reach the tile it keeps.
   assert.match(body(readRoot("components/tasks/ApiTask.brs"), "loadMedia"), /libraryMediaQuery\(a\.sort, a\.reversed = true, on, a\.keep\)/);
 });
+
+test("a grid lists its collections from one loader, as it lists playlists and stations", () => {
+  const view = readRoot("components/views/GridView.brs");
+  assert.equal(view.match(/listCollections/g).length, 1);
+  assert.match(body(view, "loadCollections"), /netDraw\("list", \{ op: "listCollections"/);
+});
