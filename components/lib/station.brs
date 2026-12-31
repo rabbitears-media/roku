@@ -57,7 +57,7 @@ function stationLines(kind as string, onAir as object, nowSeconds = -1 as intege
     return lines
 end function
 
-'' A song by its title and artist, an episode by its show and code, anything
+' A song by its title and artist, an episode by its show and code, anything
 ' else as a playlist entry.
 function stationProgramTitle(p as object) as string
     if p.song <> invalid then return p.song.title + " · " + p.song.artistName

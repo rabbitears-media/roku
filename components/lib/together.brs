@@ -1,4 +1,4 @@
-'' Watch together: a lobby of any number of members until one plays, then
+' Watch together: a lobby of any number of members until one plays, then
 ' one shared state they all follow. sinceMs, throughout, is the time since
 ' the server's answer arrived.
 

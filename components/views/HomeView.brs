@@ -104,7 +104,7 @@ function tile(item as object, title as string, caption as string, kind as string
     return c
 end function
 
-'' One row of progress tiles. Also in progress keeps the show's name and its
+' One row of progress tiles. Also in progress keeps the show's name and its
 ' episode line, as the hero does; Next up (nextUp) follows the subline
 ' standard: the episode's own name, and the show after its length.
 sub addProgressRow(rows as object, title as string, entries as object, progress as object, nextUp = false as boolean)
