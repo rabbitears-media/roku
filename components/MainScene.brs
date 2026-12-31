@@ -563,7 +563,8 @@ sub onNavigate(event as object)
     n = event.getData()
     release(n)
     if n.to = "back"
-        pop()
+        v = event.getRoSGNode()
+        if v.isSameNode(m.stack.Peek()) then pop() else unstack(v)
         if n.notice <> invalid then say(n.notice)
     else if n.to = "details" or n.to = "player"
         ' A replacing view takes the asking one's place, so Back skips it.
@@ -590,6 +591,18 @@ sub release(n as object)
     if n.endSession <> invalid then netCall("endPlayback", { sessionId: n.endSession }, { positionMs: n.endPositionMs }, invalid, "onEnded")
     leaving = togetherLeaveCall(n)
     if leaving <> invalid then netCall(leaving.op, leaving.params, leaving.query, invalid, "onLeft")
+end sub
+
+' A covered view that leaves, as Now playing does when the music stops,
+' goes from under the views over it.
+sub unstack(v as object)
+    for i = 0 to m.stack.Count() - 1
+        if m.stack[i].isSameNode(v)
+            m.stack.Delete(i)
+            drop(v)
+            return
+        end if
+    end for
 end sub
 
 function make(name as string, params as object) as object

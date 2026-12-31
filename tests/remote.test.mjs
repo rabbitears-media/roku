@@ -977,3 +977,81 @@ end function
   assert.equal(v.playlist.navigate.item.id, "m2");
   assert.equal(v.playlist.navigate.playlistId, "c1");
 });
+
+// Now playing stays in the stack under a page opened over it, and leaves
+// when the music stops: only its own place in the stack goes.
+test("Back from a covered view takes it from the stack; from the top it pops", () => {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  const scene = read("components/MainScene.brs");
+  const router = ["onNavigate", "unstack", "drop", "leaveBehind", "release"].map((name) => body(scene, name)).join("\n\n");
+  writeFileSync(join(root, "build/tests/router-scene.brs"), router);
+  writeFileSync(
+    join(root, "build/tests/router-stub.brs"),
+    `function view(name as string) as object
+    return { name: name, isSameNode: sameView, unobserveFieldScoped: ignore, callFunc: callNothing }
+end function
+
+function sameView(other as object) as boolean
+    return m.name = other.name
+end function
+
+sub ignore(field as string)
+end sub
+
+function callNothing(name as string) as dynamic
+    return invalid
+end function
+
+sub removeView(v as object)
+    GetGlobalAA().removed.Push(v.name)
+end sub
+
+function sender() as object
+    return GetGlobalAA().sender
+end function
+
+function backTo() as object
+    return { to: "back" }
+end function
+
+function backFrom(name as string) as object
+    m.stack = [view("TabsView"), view("NowPlayingView"), view("DetailsView")]
+    m.screens = { removeChild: removeView }
+    m.removed = []
+    m.popped = false
+    m.sender = view(name)
+    onNavigate({ getData: backTo, getRoSGNode: sender })
+    names = []
+    for each v in m.stack
+        names.Push(v.name)
+    end for
+    return { stack: names, removed: m.removed, popped: m.popped }
+end function
+
+sub pop()
+    m.popped = true
+end sub
+
+sub push(name as string, params as object)
+end sub
+
+sub root(name as string, params as object)
+end sub
+
+sub route()
+end sub
+
+sub pick(params as object)
+end sub
+
+sub say(text as string)
+end sub
+
+sub netCall(op as string, params as object, query as object, body as dynamic, handler as string)
+end sub
+`,
+  );
+  const v = brsValues({ covered: 'backFrom("NowPlayingView")', top: 'backFrom("DetailsView")' }, ["build/tests/router-scene.brs", "build/tests/router-stub.brs"]);
+  assert.deepEqual(v.covered, { stack: ["TabsView", "DetailsView"], removed: ["NowPlayingView"], popped: false }, "the page over it stays");
+  assert.deepEqual(v.top, { stack: ["TabsView", "NowPlayingView", "DetailsView"], removed: [], popped: true });
+});
