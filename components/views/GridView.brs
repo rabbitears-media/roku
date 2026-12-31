@@ -155,14 +155,9 @@ sub restate()
     for i = 0 to list.Count() - 1
         c = root.getChild(i)
         t = libraryTitleMarks(list[i], m.data.states, m.data.progress)
-        if c.shortDescriptionLine1 <> t.caption or c.watchStep <> t.watchStep or not sameFraction(c.progress, t.progress) then root.replaceChild(titleTile(list[i], m.data.states, m.data.progress, m.width, m.artHeight), i)
+        if c.shortDescriptionLine1 <> t.caption or c.watchStep <> t.watchStep or not libraryFractionSame(c.progress, t.progress) then root.replaceChild(titleTile(list[i], m.data.states, m.data.progress, m.width, m.artHeight), i)
     end for
 end sub
-
-function sameFraction(a as dynamic, b as dynamic) as boolean
-    if a = invalid or b = invalid then return a = invalid and b = invalid
-    return a = b
-end function
 
 ' Whether the filters need the titles loaded the other way: an adult who
 ' hides kids' content has the Kids filter's titles from the server, apart

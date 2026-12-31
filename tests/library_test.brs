@@ -1219,3 +1219,11 @@ sub testATitleTileFollowsItsCaptionStepAndResumeBar()
     assertEqual(marks.watchStep, 40)
     assertEqual(marks.progress, invalid, "a show has no resume bar")
 end sub
+
+sub testTwoResumeBarsAreTheSameWhenBothAreAbsentOrEqual()
+    assertTrue(libraryFractionSame(invalid, invalid), "no bar either side")
+    assertTrue(libraryFractionSame(0.5, 0.5))
+    assertTrue(not libraryFractionSame(0.5, 0.25), "moved")
+    assertTrue(not libraryFractionSame(invalid, 0.5), "one started")
+    assertTrue(not libraryFractionSame(0.5, invalid), "one finished")
+end sub

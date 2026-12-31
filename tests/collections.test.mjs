@@ -138,3 +138,51 @@ test("a playlist page drawn empty names no control to focus", () => {
   const draw = handler(read("components/views/PlaylistView.brs"), "draw");
   assert.match(draw, /Nothing in this playlist yet\."[^\n]*\n\s+m\.current = invalid\n/);
 });
+
+test("a reload of a playlist's rows makes again only those whose mark, bar or place moved", () => {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  // PlaylistView's state with two movies drawn as rows, then read again.
+  writeFileSync(
+    join(root, "build/tests/playlist-rows-stub.brs"),
+    `function movieEntry(id as string, title as string) as object
+    return { id: "e" + id, kind: "movie", itemId: id, item: { id: id, kind: "movie", parsedTitle: title, metadata: { runtimeMinutes: 60 } } }
+end function
+
+function restated(change as string) as object
+    m.global = { server: "https://media.example" }
+    m.states = {}
+    m.progress = invalid
+    m.entries = [movieEntry("m1", "A"), movieEntry("m2", "B")]
+    content = CreateObject("roSGNode", "ContentNode")
+    addRows(content, m.entries)
+    m.list = { content: content }
+    before = [content.getChild(0), content.getChild(1)]
+    if change = "mark" then m.states = { m2: { watched: true, positionMs: 0 } }
+    if change = "bar" then m.states = { m1: { watched: false, positionMs: 1800000 } }
+    if change = "place" then m.progress = { status: "open", entryId: "em2" }
+    if change = "order" then m.entries = [movieEntry("m2", "B"), movieEntry("m1", "A")]
+    if change = "title" then m.entries = [movieEntry("m1", "A"), movieEntry("m2", "C")]
+    if change = "more" then m.entries.Push(movieEntry("m3", "C"))
+    patched = rowsRestate()
+    out = []
+    for i = 0 to 1
+        c = content.getChild(i)
+        out.Push({ id: c.entryId, kept: c.isSameNode(before[i]), watchStep: c.watchStep, progress: c.progress, current: c.current })
+    end for
+    return { patched: patched, rows: out, count: content.getChildCount() }
+end function
+`,
+  );
+  const v = brsValues(
+    { none: 'restated("none")', mark: 'restated("mark")', bar: 'restated("bar")', place: 'restated("place")', title: 'restated("title")', order: 'restated("order")', more: 'restated("more")' },
+    ["components/common/ui.brs", "components/views/PlaylistView.brs", "build/tests/playlist-rows-stub.brs"],
+  );
+  const kept = (r) => r.rows.map((x) => x.kept);
+  assert.deepEqual([v.none.patched, kept(v.none)], [true, [true, true]], "nothing moved, nothing made");
+  assert.deepEqual([v.mark.patched, kept(v.mark), v.mark.rows[1].watchStep], [true, [true, false], 100], "a mark");
+  assert.deepEqual([v.bar.patched, kept(v.bar), v.bar.rows[0].progress], [true, [false, true], 0.5], "a resume bar");
+  assert.deepEqual([v.place.patched, kept(v.place), v.place.rows.map((x) => x.current)], [true, [true, false], [false, true]], "the row Play starts");
+  assert.deepEqual([v.title.patched, kept(v.title)], [true, [true, false]], "a title the server changed");
+  assert.deepEqual([v.order.patched, kept(v.order)], [false, [true, true]], "other entries in another order: every row is made again");
+  assert.deepEqual([v.more.patched, v.more.count], [false, 2], "another count: every row is made again");
+});

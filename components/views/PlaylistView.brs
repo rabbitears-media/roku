@@ -73,6 +73,7 @@ sub refresh()
     end if
     watchedRefresh(controlsRowsStep(m.holder, m.rows, m.states))
     favoriteRefresh()
+    if rowsRestate() then return
     at = m.list.itemFocused
     root = CreateObject("roSGNode", "ContentNode")
     addRows(root, m.entries)
@@ -151,25 +152,54 @@ end sub
 
 sub addRows(root as object, entries as object)
     for each e in entries
-        c = root.CreateChild("ContentNode")
-        c.title = playlistEntryTitle(e)
-        c.shortDescriptionLine1 = playlistEntryCaption(e)
-        artId = playlistEntryArtId(e)
-        c.hdPosterUrl = uiServerArt(playlistEntryArtPath(e))
-        glyph = "movie"
-        if e.collectionId <> invalid then glyph = "collection"
-        if e.song <> invalid then glyph = "album"
-        if e.video <> invalid then glyph = "video"
-        if e.channel <> invalid then glyph = "channel"
-        ' A container's row plays its play order, whose first title the entry does not name.
-        if e.item <> invalid and (e.kind = enumKinds().movie or e.kind = enumKinds().episode)
-            done = libraryResumeFraction({ item: e.item, state: m.states[e.itemId.ToStr()], video: false })
-            if done <> invalid then c.addFields({ progress: done })
-        end if
-        current = controlsProgressOpen(m.progress) and m.progress.entryId = e.id
-        c.addFields({ itemId: artId, rowWidth: 1128, glyph: glyph, watchStep: libraryEntryStep(e, m.states), current: current })
+        root.appendChild(entryRow(e))
     end for
 end sub
+
+function entryRow(e as object) as object
+    f = entryFields(e)
+    c = CreateObject("roSGNode", "ContentNode")
+    c.title = f.title
+    c.shortDescriptionLine1 = f.caption
+    c.hdPosterUrl = f.art
+    c.addFields({ entryId: e.id, itemId: f.itemId, rowWidth: 1128, glyph: f.glyph, watchStep: f.watchStep, current: f.current })
+    if f.progress <> invalid then c.addFields({ progress: f.progress })
+    return c
+end function
+
+' What a row shows of entry e: progress is the resume bar's fill, invalid for none.
+function entryFields(e as object) as object
+    glyph = "movie"
+    if e.collectionId <> invalid then glyph = "collection"
+    if e.song <> invalid then glyph = "album"
+    if e.video <> invalid then glyph = "video"
+    if e.channel <> invalid then glyph = "channel"
+    f = { title: playlistEntryTitle(e), caption: playlistEntryCaption(e), art: uiServerArt(playlistEntryArtPath(e)), itemId: playlistEntryArtId(e), glyph: glyph, watchStep: libraryEntryStep(e, m.states), progress: invalid, current: controlsProgressOpen(m.progress) and m.progress.entryId = e.id }
+    ' A container's row plays its play order, whose first title the entry does not name.
+    if e.item <> invalid and (e.kind = enumKinds().movie or e.kind = enumKinds().episode)
+        f.progress = libraryResumeFraction({ item: e.item, state: m.states[e.itemId.ToStr()], video: false })
+    end if
+    return f
+end function
+
+' Rows of the same entries in the same order are kept, but for those whose
+' fields moved, which are made again; false, with the rows as they were,
+' when the entries differ.
+function rowsRestate() as boolean
+    root = m.list.content
+    if root = invalid or root.getChildCount() <> m.entries.Count() then return false
+    for i = 0 to m.entries.Count() - 1
+        if root.getChild(i).entryId <> m.entries[i].id then return false
+    end for
+    for i = 0 to m.entries.Count() - 1
+        c = root.getChild(i)
+        f = entryFields(m.entries[i])
+        if c.title <> f.title or c.shortDescriptionLine1 <> f.caption or c.hdPosterUrl <> f.art or c.itemId <> f.itemId or c.glyph <> f.glyph or c.watchStep <> f.watchStep or c.current <> f.current or not libraryFractionSame(c.progress, f.progress)
+            root.replaceChild(entryRow(m.entries[i]), i)
+        end if
+    end for
+    return true
+end function
 
 ' entryId invalid plays from the place a playlist of movies, tv or YouTube
 ' is at, and a music playlist from the top.

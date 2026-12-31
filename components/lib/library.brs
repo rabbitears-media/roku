@@ -623,6 +623,13 @@ function libraryTitleMarks(item as object, states as object, progress as object)
     return { caption: libraryCaption(item, progress), watchStep: libraryTileStep(item, states, progress), progress: libraryResumeFraction({ item: item, state: states[item.id.ToStr()], video: false }) }
 end function
 
+' Whether two resume bars' fills, as libraryResumeFraction gives them,
+' draw the same.
+function libraryFractionSame(a as dynamic, b as dynamic) as boolean
+    if a = invalid or b = invalid then return a = invalid and b = invalid
+    return a = b
+end function
+
 ' A playlist entry's step: its own, else, from a server older than 0.59.0,
 ' a movie or episode's by its state in states and a video's by itself; -1
 ' for a container's and a song's.
