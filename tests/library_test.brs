@@ -326,14 +326,6 @@ function ids(items as object) as object
     return out
 end function
 
-function labels(rows as object) as object
-    out = []
-    for each r in rows
-        out.Push(r.label)
-    end for
-    return out
-end function
-
 sub testTheSortMenuEndsWithReverseOrderBoxedWhileReversed()
     options = librarySortOptions([["added", "Recently added"], ["title", "Title"]], "title", true)
     assertEqual(labels(options), ["Recently added", "Title", "Reverse order"])

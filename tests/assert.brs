@@ -19,3 +19,12 @@ function uid(n as integer) as string
     digits = n.ToStr()
     return "019ac3e0-5b2a-7c3d-8e4f-" + string(12 - Len(digits), "0") + digits
 end function
+
+' The label of each row.
+function labels(rows as object) as object
+    out = []
+    for each r in rows
+        out.Push(r.label)
+    end for
+    return out
+end function

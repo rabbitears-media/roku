@@ -1,11 +1,3 @@
-function labels(rows as object) as object
-    out = []
-    for each r in rows
-        out.Push(r.label)
-    end for
-    return out
-end function
-
 function glyphs(rows as object) as object
     out = []
     for each r in rows

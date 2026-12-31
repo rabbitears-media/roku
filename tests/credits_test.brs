@@ -1,11 +1,3 @@
-function labels(rows as object) as object
-    out = []
-    for each r in rows
-        out.Push(r.label)
-    end for
-    return out
-end function
-
 function sources() as object
     return [
         { name: "TMDB", url: "https://www.themoviedb.org", notice: "Uses the TMDB API." }
