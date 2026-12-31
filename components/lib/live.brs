@@ -25,7 +25,7 @@ function liveStep(state as object, r as object) as object
     end if
     longer = state.waitMs * 2
     if longer > 30000 then longer = 30000
-    return { state: { cursor: state.cursor, waitMs: longer }, events: invalid, waitMs: state.waitMs, done: r.status = 401 or (r.status = 403 and apiLocked(r)) }
+    return { state: { cursor: state.cursor, waitMs: longer }, events: invalid, waitMs: state.waitMs, done: apiSignedOut(r) or (r.status = 403 and apiLocked(r)) }
 end function
 
 ' Whether a batch changes what every browsing view shows: only a resync.

@@ -42,6 +42,7 @@ end sub
 sub testOnlySignedOutOrLockedStops()
     assertTrue(liveStep({ cursor: "3.2", waitMs: 1000 }, failure(401, "unauthorized")).done, "signed out")
     assertTrue(liveStep({ cursor: "3.2", waitMs: 1000 }, failure(403, "device_locked")).done, "locked")
+    assertTrue(not liveStep({ cursor: "3.2", waitMs: 1000 }, failure(401)).done, "a proxy's 401 is tried again")
     for each status in [400, 403, 404, 409, 429]
         took = liveStep({ cursor: "3.2", waitMs: 2000 }, failure(status, "bad_request"))
         assertTrue(not took.done, status.ToStr())
