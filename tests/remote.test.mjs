@@ -420,6 +420,88 @@ end sub
   assert.match(body(readRoot("components/views/VideoView.brs"), "onKeyEvent"), /key = uiPlayKey\(key\)\n\s+if itemMenuKey\(key\) then return true\n/);
 });
 
+test("options on a channel's video, a related title and an artist's album opens its menu; Play still plays", () => {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  const common = `
+sub netCall(op as string, params as object, query as object, body as dynamic, callback as string)
+end sub
+
+sub netLoad(name as string, args as object, callback as string)
+    m.loaded = name
+end sub
+
+function pressed(key as string) as object
+    taken = onKeyEvent(key, true)
+    menu = invalid
+    if m.menuTarget <> invalid then menu = { id: m.menuTarget.item.id, hasChannel: m.menuTarget.channel <> invalid, hasArtist: m.menuTarget.artist <> invalid, forKind: m.menuTarget.forKind }
+    nav = invalid
+    if m.top.navigate <> invalid then nav = m.top.navigate.item.id
+    return { taken: taken, navigate: nav, menu: menu }
+end function
+`;
+  const setup = {
+    channel: `function channelKey(key as string) as object
+    m.global = { me: { profiles: [{ id: "p1", kind: "adult" }] }, profileId: "p1", music: {} }
+    m.top = {}
+    m.menuNode = invalid
+    m.menuTarget = invalid
+    m.page = {}
+    m.layout = [["grid"]]
+    m.current = "grid"
+    m.channel = { id: "c1", title: "Chan" }
+    m.videos = [{ id: "v0", title: "v0", channelId: "c1", channelTitle: "Chan", positionMs: 0, watched: false }, { id: "v1", title: "v1", channelId: "c1", channelTitle: "Chan", positionMs: 0, watched: false }]
+    m.controls = { grid: { itemFocused: 1 } }
+    return pressed(key)
+end function
+`,
+    details: `function relatedKey(key as string) as object
+    m.global = { me: { profiles: [{ id: "p1", kind: "adult" }] }, profileId: "p1", music: {} }
+    m.top = {}
+    m.menuNode = invalid
+    m.menuTarget = invalid
+    m.layout = [["related0"]]
+    m.current = "related0"
+    m.d = { item: { id: "m0", kind: "movie" }, states: {} }
+    m.related = [{ items: [{ id: "m1", kind: "movie", title: "m1" }, { id: "m2", kind: "movie", title: "m2" }] }]
+    m.controls = { related0: { rowItemFocused: [0, 1] } }
+    return pressed(key)
+end function
+`,
+    artist: `function albumKey(key as string) as object
+    m.global = { me: { profiles: [{ id: "p1", kind: "adult" }] }, profileId: "p1", music: {} }
+    m.top = {}
+    m.menuNode = invalid
+    m.menuTarget = invalid
+    m.artist = { id: "a1", name: "A" }
+    m.layout = [["albums"]]
+    m.current = "albums"
+    m.albums = [{ id: "b0", title: "b0", artistId: "a1", artistName: "A" }, { id: "b1", title: "b1", artistId: "a1", artistName: "A" }]
+    m.controls = { albums: { rowItemFocused: [0, 1] } }
+    return pressed(key)
+end function
+`,
+  };
+  for (const [name, code] of Object.entries(setup)) writeFileSync(join(root, `build/tests/remote-options-${name}-stub.brs`), code + common);
+  const load = (view, name) => ["components/common/ui.brs", "components/common/view.brs", "components/common/menu.brs", `components/views/${view}.brs`, `build/tests/remote-options-${name}-stub.brs`];
+  const channel = brsValues({ options: 'channelKey("options")', play: 'channelKey("play")' }, load("ChannelView", "channel"));
+  assert.equal(channel.options.taken, true);
+  assert.equal(channel.options.navigate, null);
+  assert.equal(channel.options.menu.id, "v1");
+  assert.equal(channel.options.menu.hasChannel, false, "the channel's own page is not a Go to");
+  assert.equal(channel.options.menu.forKind, "channel", "For is the channel's, read already");
+  assert.equal(channel.play.navigate, "v1");
+  const related = brsValues({ options: 'relatedKey("options")', play: 'relatedKey("play")' }, load("DetailsView", "details"));
+  assert.equal(related.options.taken, true);
+  assert.equal(related.options.navigate, null);
+  assert.equal(related.options.menu.id, "m2");
+  assert.equal(related.play.navigate, "m2");
+  const album = brsValues({ options: 'albumKey("options")', play: 'albumKey("play")' }, load("ArtistView", "artist"));
+  assert.equal(album.options.taken, true);
+  assert.equal(album.options.menu.id, "b1");
+  assert.equal(album.options.menu.hasArtist, false, "the artist's own page is not a Go to");
+  assert.equal(album.play.menu, null, "an album's Play is the music's, not a menu");
+});
+
 test("Play in a station's player shows the overlay, its pause dimmed and never focused, and pauses nothing", () => {
   const player = readRoot("components/views/PlayerView.brs");
   const handler = body(player, "onKeyEvent");
