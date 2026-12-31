@@ -375,6 +375,32 @@ sub testAReversedListingLoadsWholeUnlessTheServerSortsItThatWay()
     assertEqual(libraryMediaQuery(invalid, false, {}).query, {}, "no sort")
 end sub
 
+sub testAServerThatTakesADirectionAndFavoritesPagesAReversedOrFavoriteListing()
+    both = { order: true, favorite: true }
+    assertEqual(libraryMediaQuery("title", true, {}, invalid, both), { query: { sort: "title", order: "desc" }, reversed: false, max: 400 }, "A to Z reversed")
+    assertEqual(libraryMediaQuery("year", true, {}, invalid, both), { query: { sort: "year", order: "asc" }, reversed: false, max: 400 }, "largest first reversed")
+    assertEqual(libraryMediaQuery("newest", true, {}, invalid, both), { query: { sort: "oldest" }, reversed: false, max: 400 }, "Newest reversed stays Oldest")
+    assertEqual(libraryMediaQuery("added", false, { favorites: true }, 650, both), { query: { sort: "added", favorite: true }, reversed: false, max: 651 }, "favorites page to the tile kept")
+    assertEqual(libraryMediaQuery("title", true, { favorites: true }, invalid, both), { query: { sort: "title", order: "desc", favorite: true }, reversed: false, max: 400 })
+    assertEqual(libraryMediaQuery("title", false, {}, invalid, both).query, { sort: "title" }, "forward sends no direction")
+end sub
+
+sub testAServerThatTakesOnlyOneOfThemLoadsTheOtherWhole()
+    assertEqual(libraryMediaQuery("title", true, { favorites: true }, invalid, { order: true, favorite: false }), { query: { sort: "title", order: "desc" }, reversed: false, max: 0 }, "favorites kept here")
+    assertEqual(libraryMediaQuery("title", true, { favorites: true }, invalid, { order: false, favorite: true }), { query: { sort: "title", favorite: true }, reversed: true, max: 0 }, "reversed here")
+    assertEqual(libraryMediaQuery("title", true, {}, invalid, { order: false, favorite: true }).max, 0)
+    assertEqual(libraryMediaQuery("title", false, { favorites: true }, invalid, { order: true, favorite: false }).query, { sort: "title" }, "no favorite parameter to a server that lacks it")
+end sub
+
+sub testAReversedSortAsksTheOppositeOfItsOwnDirection()
+    for each sort in ["year", "added", "popular", "latest", "length", "played"]
+        assertEqual(libraryReverseOrder(sort), "asc", sort)
+    end for
+    for each sort in ["title", "artist", "album", "channel"]
+        assertEqual(libraryReverseOrder(sort), "desc", sort)
+    end for
+end sub
+
 sub testAReloadLoadsRowsUpToTheTileItKeepsInFocus()
     assertEqual(libraryMediaQuery("newest", false, {}, 399).max, 400, "the first pages reach it")
     assertEqual(libraryMediaQuery("newest", false, {}, 650).max, 651, "past them, rows to it")

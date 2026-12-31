@@ -621,13 +621,15 @@ end function
 ' match none. list, for a Songs list that pages, is the load of its rows
 ' whether or not any remain; invalid for one loaded whole by Favorites or
 ' reversal.
-' shortcut: Favorites loads every page and keeps the profile's favorites,
-' as no list takes a favorite parameter; slow on a very large library,
-' until the API filters on favorites.
+' shortcut: Favorites of artists and channels, and of any list on a server
+' without favorites-filter, loads every page and keeps the profile's
+' favorites; slow on a very large library.
 function loadMedia(a as object) as object
     on = a.on
     if on = invalid then on = {}
-    listing = libraryMediaQuery(a.sort, a.reversed = true, on, a.keep)
+    served = mediaServes(a.chip)
+    favoritesServed = served.favorite and on.DoesExist("favorites")
+    listing = libraryMediaQuery(a.sort, a.reversed = true, on, a.keep, served)
     ' AddReplace keeps a key's case; dot assignment would lowercase it.
     q = listing.query
     reversed = listing.reversed
@@ -644,17 +646,17 @@ function loadMedia(a as object) as object
         else
             r = sendAll(ops[a.chip], {}, q, max)
             rest = apiNextBatch(ops[a.chip], {}, q, r.nextOffset)
-            if a.chip = "songs" and not reversed and not on.DoesExist("favorites") then list = { op: ops.songs, params: {}, query: q }
+            if a.chip = "songs" and max > 0 then list = { op: ops.songs, params: {}, query: q }
         end if
         if not r.ok then return r
         data = { items: r.data, rest: rest, list: list, genres: [], channels: [], total: r.total, all: r.total }
         if a.genres = true then data.genres = genresOf(r.data)
-        if a.filterId <> invalid
+        if a.filterId <> invalid or favoritesServed
             whole = send(ops[a.chip], {}, { limit: 1 })
             data.all = invalid
             if whole.ok then data.all = whole.data.total
         end if
-        if on.DoesExist("favorites")
+        if on.DoesExist("favorites") and not favoritesServed
             kept = favoritesOnly(r.data, a.profileId, libraryFavoriteKind(a.chip))
             if not kept.ok then return kept
             data.items = kept.data
@@ -702,7 +704,8 @@ function loadMedia(a as object) as object
     if not r.ok then return r
     data.items = r.data
     data.rest = apiNextBatch("listYouTubeVideos", {}, q, r.nextOffset)
-    if on.DoesExist("favorites")
+    if favoritesServed then data.total = r.total
+    if on.DoesExist("favorites") and not favoritesServed
         kept = favoritesOnly(r.data, a.profileId, libraryFavoriteKind(a.chip))
         if not kept.ok then return kept
         data.items = kept.data
@@ -710,6 +713,17 @@ function loadMedia(a as object) as object
     end if
     if reversed then data.items = libraryReversed(data.items, a.sort)
     return done(data)
+end function
+
+' What a server that lists list-order and favorites-filter takes over of
+' the chip's listing: { order, favorite }. Artists have neither; channels
+' only a direction.
+function mediaServes(chip as string) as object
+    health = m.global.health
+    return {
+        order: serverHas(health, "list-order") and (chip = "albums" or chip = "songs" or chip = "channels" or chip = "videos")
+        favorite: serverHas(health, "favorites-filter") and (chip = "albums" or chip = "songs" or chip = "videos")
+    }
 end function
 
 ' items that the profile favorited as kind, in their order.

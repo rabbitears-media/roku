@@ -69,11 +69,12 @@ test("a queue started from a list carries the part musicWindow takes", () => {
 
 // Cutting the queue to a window needs the args of the rows after it, whether
 // or not any remain to load.
-test("a Songs listing answers its args for the queue, except where it loads whole or reversed", () => {
+test("a Songs listing answers its args for the queue, except where it loads whole or reversed or favorites, as a server without the parameters has it", () => {
   mkdirSync(join(root, "build/tests"), { recursive: true });
   writeFileSync(
     join(root, "build/tests/media-list-stub.brs"),
     `function songsList(chip as string, reversed as boolean, on as object) as dynamic
+    m.global = { health: {} }
     r = loadMedia({ kind: "music", chip: chip, sort: "title", reversed: reversed, profileId: "p1", genres: false, channels: false, on: on, filterId: "g1" })
     return r.data.list
 end function

@@ -548,7 +548,7 @@ end sub
   assert.deepEqual(v.starred, { owed: ["now", "read media"], keep: 3 }, "a star toggled keeps it too");
   assert.deepEqual(v.scanned, { owed: ["now", "read media"], keep: 3 }, "as a scan does");
   // A reload asks for the rows that reach the tile it keeps.
-  assert.match(body(readRoot("components/tasks/ApiTask.brs"), "loadMedia"), /libraryMediaQuery\(a\.sort, a\.reversed = true, on, a\.keep\)/);
+  assert.match(body(readRoot("components/tasks/ApiTask.brs"), "loadMedia"), /libraryMediaQuery\(a\.sort, a\.reversed = true, on, a\.keep, served\)/);
 });
 
 test("a grid lists its collections from one loader, as it lists playlists and stations", () => {

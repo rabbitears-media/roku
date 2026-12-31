@@ -466,21 +466,37 @@ end function
 ' and the filters on: { query, reversed, max }. reversed is whether the
 ' rows still need reversing here, and max how many rows load before the
 ' rest page in, 0 for all of them. keep, the row a reload keeps in focus,
-' loads with them.
-function libraryMediaQuery(sort as dynamic, reversed as boolean, on as object, keep = invalid as dynamic) as object
+' loads with them. served is { order, favorite }, whether the server takes
+' a direction and a Favorites filter for this listing, as ApiTask's
+' mediaServes gives them.
+' shortcut: where the server takes no direction the server sorts one way
+' only, so a reversed list loads whole, as one filtered to favorites does
+' where it takes no favorite parameter; slow on a very large library.
+function libraryMediaQuery(sort as dynamic, reversed as boolean, on as object, keep = invalid as dynamic, served = {} as object) as object
     q = {}
     if sort <> invalid then q.sort = sort
     ' Videos' Newest reversed is the server's Oldest, which pages.
     if reversed and sort = "newest"
         q.sort = "oldest"
         reversed = false
+    else if reversed and sort <> invalid and served.order = true
+        q.order = libraryReverseOrder(sort)
+        reversed = false
     end if
+    favorites = on.DoesExist("favorites")
+    if favorites and served.favorite = true then q.favorite = true
     ' Two server pages; scrolling near their end loads the rest.
     max = limitRowsTo(400, keep)
-    ' shortcut: the server sorts one way only, so a reversed list loads whole,
-    ' as one filtered to favorites does; a direction parameter would page it.
-    if on.DoesExist("favorites") or reversed then max = 0
+    if (favorites and served.favorite <> true) or reversed then max = 0
     return { query: q, reversed: reversed, max: max }
+end function
+
+' The direction opposite a sort's own, which is desc for the sorts that list
+' the largest first.
+function libraryReverseOrder(sort as string) as string
+    largestFirst = { year: true, added: true, popular: true, latest: true, length: true, played: true }
+    if largestFirst.DoesExist(sort) then return "asc"
+    return "desc"
 end function
 
 ' Every video is some channel's.
