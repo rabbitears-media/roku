@@ -149,8 +149,8 @@ end sub
 });
 
 test("a music playlist plays from a queue the player pages", () => {
-  const order = body(read("../components/views/PlaylistView.brs"), "onOrder");
-  assert.match(order, /playSongs\(order\.playables, at, list\.name, m\.shuffle, list\.id, playOrderMore\(m\.global\.profileId, list\.id, r\.data, order\.playables\)\)/);
+  const order = body(read("../components/views/PlaylistView.brs"), "playRows");
+  assert.match(order, /playSongs\(order\.playables, at, list\.name, m\.shuffle, list\.id, playOrderMore\(m\.global\.profileId, list\.id, rows, order\.playables\)\)/);
   const menu = body(read("../components/common/menu.brs"), "onItemMenuOrder");
   assert.match(menu, /w = musicWindow\(songs, 0, playOrderMore\(m\.global\.profileId, m\.menuPlaylistId, r\.data, songs\)\)\s+m\.global\.music\.command = \{ op: "play", songs: w\.songs, index: 0, .*more: w\.more \}/);
 });

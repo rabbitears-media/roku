@@ -202,17 +202,22 @@ function rowsRestate() as boolean
 end function
 
 ' entryId invalid plays from the place a playlist of movies, tv or YouTube
-' is at, and a music playlist from the top.
+' is at, and a music playlist from the top. A music playlist reads its play
+' order first, as it holds none; another starts from the rows held.
 sub play(entryId as dynamic, shuffle as boolean)
     if m.starting then return
     if entryId = invalid and not shuffle and not m.music
         containerPlay(container(), false)
         return
     end if
-    m.starting = true
     m.entryId = entryId
     m.shuffle = shuffle
     m.notice.text = ""
+    if not m.music
+        playRows(m.rows)
+        return
+    end if
+    m.starting = true
     netLoad("playOrder", { profileId: m.global.profileId, playlistId: m.top.params.list.id }, "onOrder")
 end sub
 
@@ -229,14 +234,18 @@ sub onOrder(event as object)
         m.notice.text = "Couldn't play: " + r.message
         return
     end if
-    order = playOrderFrom(r.data, m.entryId, m.states)
+    playRows(r.data)
+end sub
+
+sub playRows(rows as object)
+    order = playOrderFrom(rows, m.entryId, m.states)
     count = order.playables.Count()
     if count = 0 or order.index = invalid then return
     list = m.top.params.list
     if m.music
         at = order.index
         if m.shuffle then at = Rnd(count) - 1
-        playSongs(order.playables, at, list.name, m.shuffle, list.id, playOrderMore(m.global.profileId, list.id, r.data, order.playables))
+        playSongs(order.playables, at, list.name, m.shuffle, list.id, playOrderMore(m.global.profileId, list.id, rows, order.playables))
         return
     end if
     ' A shuffle keeps no place: it sends no index.
@@ -248,7 +257,7 @@ sub onOrder(event as object)
         end if
         return
     end if
-    route = controlsPlaylistRoute(list, r.data, order.index)
+    route = controlsPlaylistRoute(list, rows, order.index)
     if route <> invalid then m.top.navigate = route
 end sub
 

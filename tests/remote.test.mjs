@@ -618,6 +618,8 @@ function playlistRow(music as boolean, e as object, key as string) as object
     m.entryId = invalid
     m.list = { itemFocused: 1 }
     m.entries = [{ id: "r1" }, e]
+    m.rows = [{ entryId: e.id, itemId: "m1", kind: e.kind, item: e.item }]
+    m.states = {}
     m.layout = [["play"], ["entries"]]
     m.called = invalid
     if key = "select"
@@ -653,7 +655,9 @@ end sub
     ["components/common/ui.brs", "components/common/view.brs", "components/common/menu.brs", "components/views/PlaylistView.brs", "build/tests/remote-playlist-stub.brs"],
   );
   const fromRow = { name: "playOrder", args: { profileId: "p1", playlistId: "pl1" }, callback: "onOrder" };
-  for (const k of ["video", "song", "album"]) assert.deepEqual(v[k], { taken: true, called: fromRow, entryId: "r2", navigate: null }, k);
+  for (const k of ["song", "album"]) assert.deepEqual(v[k], { taken: true, called: fromRow, entryId: "r2", navigate: null }, k);
+  const fromRows = { to: "player", item: { id: "m1", kind: "movie" }, editionId: null, queue: [], playlistId: "pl1", index: 0, containerName: "Mix", containerCount: 1 };
+  assert.deepEqual(v.video, { taken: true, called: null, entryId: "r2", navigate: fromRows }, "a video playlist plays from the rows it holds, with no second read");
   assert.deepEqual(v.okVideo, { taken: true, called: null, entryId: null, navigate: { to: "details", item: { id: "m1", kind: "movie" } } });
   assert.deepEqual(v.okAlbum, { taken: true, called: null, entryId: null, navigate: { to: "details", view: "AlbumView", album: { id: "b1", title: "Low Tide" } } });
   assert.deepEqual(v.okSong, { taken: true, called: fromRow, entryId: "r2", navigate: null }, "a song has no page");
