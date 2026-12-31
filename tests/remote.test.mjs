@@ -363,6 +363,8 @@ test("every other tile or row with a menu hands Play to itemMenuPlay with the me
     OccasionView: /\(key = "options" or key = "play"\) and m\.current = "titles"\n\s+t = itemMenuTitle\([^\n]+\n\s+if key = "play" then return itemMenuPlay\(t\)/,
     PersonView: /\(key = "options" or key = "play"\) and m\.current = "grid"[^\n]*\n\s+t = itemMenuTitle\([^\n]+\n\s+if key = "play" then return itemMenuPlay\(t\)/,
     SeasonView: /\(key = "options" or key = "play"\) and m\.current = "list"[^\n]*\n\s+t = itemMenuTitle\([^\n]+\n\s+if key = "play" then return itemMenuPlay\(t\)/,
+    // A collection's movie plays inside the collection from its menu too.
+    CollectionView: /\(key = "options" or key = "play"\) and m\.current = "movies"\n\s+t = itemMenuTitle\([^\n]+\n\s+t\.play = controlsCollectionRoute\(container\(\), m\.movies, [^\n]+\n\s+if key = "play" then return itemMenuPlay\(t\)/,
   };
   for (const [name, re] of Object.entries(cases)) assert.match(body(read(`components/views/${name}.brs`), "onKeyEvent"), re, name);
   const details = body(read("components/views/DetailsView.brs"), "onKeyEvent");
