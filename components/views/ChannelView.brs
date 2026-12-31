@@ -39,8 +39,11 @@ sub onOwed(owed as object)
     netDraw("channel", { channelId: m.top.params.channel.id, profileId: m.global.profileId, videoIds: ids }, "onPatch")
 end sub
 
+' keep is the video a reload keeps in focus, whose videos load with the rest.
 sub load()
-    netDraw("channel", { channelId: m.top.params.channel.id, profileId: m.global.profileId }, "onChannel")
+    keep = invalid
+    if m.controls.grid <> invalid then keep = m.controls.grid.itemFocused
+    netDraw("channel", { channelId: m.top.params.channel.id, profileId: m.global.profileId, keep: keep }, "onChannel")
 end sub
 
 sub onChannel(event as object)

@@ -241,11 +241,3 @@ sub testAPlaylistAddsItsSongsOrItsPlayOrder()
     rows = [{ item: { id: uid(4) } }, { video: { id: uid(5) } }]
     assertEqual(playlistAddIds([{ item: { id: uid(9) } }], rows, false), [uid(4), uid(5)], "another's play order")
 end sub
-
-sub testAReloadReadsEntriesUpToTheOneItKeepsInFocus()
-    assertEqual(playlistEntriesMax(invalid), 2000, "a fresh open reads the first batch")
-    assertEqual(playlistEntriesMax(0), 2000)
-    assertEqual(playlistEntriesMax(1999), 2000, "the first batch reaches it")
-    assertEqual(playlistEntriesMax(2000), 2001, "past it, entries to it")
-    assertEqual(playlistEntriesMax(4350), 4351)
-end sub

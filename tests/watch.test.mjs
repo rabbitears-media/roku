@@ -473,10 +473,12 @@ test("a channel reads again only the videos a watch change names, the whole list
   mkdirSync(join(root, "build/tests"), { recursive: true });
   writeFileSync(
     join(root, "build/tests/channel-watch-stub.brs"),
-    `function channelReads(changes as object, owed as object, inFlight as boolean) as object
+    `function channelReads(changes as object, owed as object, inFlight as boolean, focus = invalid as dynamic) as object
     m.global = { profileId: "p1" }
     m.top = { params: { channel: { id: "c1" } } }
     m.page = {}
+    m.controls = {}
+    if focus <> invalid then m.controls.grid = { itemFocused: focus }
     m.channel = { id: "c1" }
     m.videos = [{ id: "v1" }, { id: "v2" }, { id: "v3" }]
     m.index = {}
@@ -518,6 +520,7 @@ end sub
       channel: 'channelReads([{ ids: { c1: true } }], { watch: true }, false)',
       scan: "channelReads([], { libraryVersion: true }, false)",
       busy: 'channelReads([{ ids: { v1: true } }], { watch: true }, true)',
+      focused: 'channelReads([], { libraryVersion: true }, false, 450)',
     },
     ["components/views/ChannelView.brs", "build/tests/channel-watch-stub.brs"],
   );
@@ -525,9 +528,10 @@ end sub
   assert.deepEqual(v.some.read, { args: { channelId: "c1", profileId: "p1", videoIds: ["v2"] }, handler: "onPatch" });
   assert.deepEqual(v.star.read.args.videoIds, [], "a star reads the channel, its resume and star alone");
   for (const name of ["channel", "scan", "busy"]) {
-    assert.deepEqual(v[name].read, { args: { channelId: "c1", profileId: "p1" }, handler: "onChannel" }, name);
+    assert.deepEqual(v[name].read, { args: { channelId: "c1", profileId: "p1", keep: null }, handler: "onChannel" }, name);
     assert.equal(v[name].whole, false, name);
   }
+  assert.deepEqual(v.focused.read.args.keep, 450, "a full reload reads to the video in focus");
 });
 
 test("a channel load reads only the videos named, else a first batch of a few hundred", () => {

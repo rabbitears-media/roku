@@ -476,8 +476,7 @@ function libraryMediaQuery(sort as dynamic, reversed as boolean, on as object, k
         reversed = false
     end if
     ' Two server pages; scrolling near their end loads the rest.
-    max = 400
-    if keep <> invalid and keep >= max then max = keep + 1
+    max = limitRowsTo(400, keep)
     ' shortcut: the server sorts one way only, so a reversed list loads whole,
     ' as one filtered to favorites does; a direction parameter would page it.
     if on.DoesExist("favorites") or reversed then max = 0

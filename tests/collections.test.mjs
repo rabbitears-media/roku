@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { brsValues } from "./brs-eval.mjs";
-import { readRoot } from "./helpers.mjs";
+import { body, readRoot } from "./helpers.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
 const views = readdirSync(join(root, "components/views"))
@@ -214,7 +214,7 @@ end sub
   const v = brsValues({ focused: "reloadAsk(2500)", none: "reloadAsk(invalid)" }, ["components/common/ui.brs", "components/views/PlaylistView.brs", "build/tests/playlist-keep-stub.brs"]);
   assert.equal(v.focused.keep, 2500, "the entry in focus is read to");
   assert.equal(v.none.keep, null, "a page not drawn keeps none");
-  assert.match(readRoot("components/tasks/ApiTask.brs"), /sendAll\("listPlaylistEntries", params, \{\}, playlistEntriesMax\(a\.keep\)\)/);
+  assert.match(readRoot("components/tasks/ApiTask.brs"), /sendAll\("listPlaylistEntries", params, \{\}, limitRowsTo\(2000, a\.keep\)\)/);
   const view = readRoot("components/views/PlaylistView.brs");
   assert.match(handler(view, "onContainer"), /batchStart\(m\.list, r\.data\.rest\)\n\s+refresh\(\)/, "the continuation is the fresh one");
 });
@@ -265,4 +265,9 @@ end function
   assert.deepEqual([v.title.patched, kept(v.title)], [true, [true, false]], "a title the server changed");
   assert.deepEqual([v.order.patched, kept(v.order)], [false, [true, true]], "other entries in another order: every row is made again");
   assert.deepEqual([v.more.patched, v.more.count], [false, 2], "another count: every row is made again");
+});
+
+test("a channel's full reload reads to the video in focus", () => {
+  assert.match(body(readRoot("components/tasks/ApiTask.brs"), "loadChannel"), /sendAll\("listYouTubeVideos", \{\}, q, limitRowsTo\(400, a\.keep\)\)/);
+  assert.match(body(readRoot("components/views/ChannelView.brs"), "load"), /keep = m\.controls\.grid\.itemFocused[\s\S]*keep: keep/);
 });

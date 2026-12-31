@@ -765,7 +765,7 @@ function loadContainer(a as object) as object
     if holder.ok then d.holder = holder.data
     if a.entries = true
         params = { profileId: a.profileId, playlistId: a.id }
-        entries = sendAll("listPlaylistEntries", params, {}, playlistEntriesMax(a.keep))
+        entries = sendAll("listPlaylistEntries", params, {}, limitRowsTo(2000, a.keep))
         if not entries.ok then return entries
         d.entries = entries.data
         d.rest = apiNextBatch("listPlaylistEntries", params, {}, entries.nextOffset)
@@ -800,8 +800,9 @@ end function
 
 ' Channel details: the channel, resume, the newest of its videos in
 ' progress, which its Play resumes, invalid for none, its star and its
-' videos newest first, the first batch, with rest, the batch after it; or
-' with a.videoIds, those videos alone as they stand now.
+' videos newest first, the first batch, or more to reach video a.keep, with
+' rest, the batch after it; or with a.videoIds, those videos alone as they
+' stand now.
 function loadChannel(a as object) as object
     r = send("getYouTubeChannel", { channelId: a.channelId })
     if not r.ok then return r
@@ -818,7 +819,7 @@ function loadChannel(a as object) as object
         return done(d)
     end if
     q = { channelId: a.channelId, sort: "newest" }
-    videos = sendAll("listYouTubeVideos", {}, q, 400)
+    videos = sendAll("listYouTubeVideos", {}, q, limitRowsTo(400, a.keep))
     if not videos.ok then return videos
     d.videos = videos.data
     d.rest = apiNextBatch("listYouTubeVideos", {}, q, videos.nextOffset)

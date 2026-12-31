@@ -65,6 +65,14 @@ function limitSeconds(name as string) as integer
     }[name]
 end function
 
+' How many rows a read loads before the rest page in: the first batch, or
+' more when a reload keeps focus on a later row, at, to reach it; invalid
+' for a fresh load.
+function limitRowsTo(first as integer, at as dynamic) as integer
+    if at <> invalid and at >= first then return at + 1
+    return first
+end function
+
 ' How long a retry waits after a failure, from the wait before: a second
 ' to begin, doubled for each failure in a row, up to 30 seconds.
 function limitBackoffMs(waitMs as integer) as integer

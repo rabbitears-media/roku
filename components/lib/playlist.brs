@@ -78,14 +78,6 @@ function playlistEntryRoute(e as object) as dynamic
     return invalid
 end function
 
-' How many entries a read loads before the rest page in: the first batch of
-' 2000, or more when a reload keeps focus on a later entry, keep, to reach it.
-function playlistEntriesMax(keep as dynamic) as integer
-    max = 2000
-    if keep <> invalid and keep >= max then max = keep + 1
-    return max
-end function
-
 ' What the play order plays, an item or a song per row carrying the row's
 ' editionId, and where an entry's place sits among them, as playlistEntryStart
 ' has it with states, the profile's watch states by item id: invalid for an
