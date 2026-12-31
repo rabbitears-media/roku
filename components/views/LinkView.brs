@@ -48,7 +48,8 @@ function secondsLeft() as integer
     return m.expires.AsSeconds() - now.AsSeconds()
 end function
 
-' status replaces the footer's waiting line.
+' status replaces the footer's waiting line: the code no longer waits, and
+' its QR dims.
 sub draw(status as string)
     uiClear(m.top)
     m.controls = {}
@@ -79,6 +80,7 @@ sub draw(status as string)
         qr.height = 460
         ' The poll token rides in the query: a Poster cannot set headers.
         uiServerImage(qr, uiServerArt(apiRequest("getDeviceLinkQr", { linkId: m.link.id }, { token: m.link.pollToken }).path))
+        if status <> "" then qr.opacity = 0.2
         if status = "" then status = "Waiting for approval. This code expires in " + formatClock(secondsLeft()) + "."
     end if
     m.status = uiLabel(m.top, status, 26, false, "dim", uiMargin(), 962)

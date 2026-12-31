@@ -96,3 +96,8 @@ test("the code's polls wait longer through failures in a row, as linkPollSeconds
   assert.match(polled, /m\.poll\.duration = wait\n\s+m\.poll\.control = "start"/);
   assert.match(body(link, "onCreated"), /m\.failures = 0\n\s+m\.poll\.duration = linkPollSeconds\(0\)\n\s+m\.poll\.control = "start"/);
 });
+
+test("a code no longer waiting dims its QR, as Apple", () => {
+  const draw = body(read("../components/views/LinkView.brs"), "draw");
+  assert.match(draw, /if status <> "" then qr\.opacity = 0\.2\n\s+if status = "" then status = "Waiting for approval/);
+});
