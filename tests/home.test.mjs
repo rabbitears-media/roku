@@ -22,6 +22,13 @@ test("a failed getHome or Home with no row says so in place of the rows", () => 
   assert.match(body(view, "onHome"), /libraryHomeNotice\(r, m\.model\)/);
 });
 
+test("a failed reload keeps the Home drawn; only a first load says it failed", () => {
+  const home = body(view, "onHome");
+  const keep = /m\.global\.homeLoaded = true\n(?:\s+'[^\n]*\n)*\s+if not r\.ok and m\.model <> invalid then return\n/.exec(home);
+  assert.ok(keep, "kept");
+  assert.ok(keep.index < home.indexOf("m.drawn = drawn") && keep.index < home.indexOf("uiClear(m.page)"), "before it forgets or clears what it drew");
+});
+
 // A reload redraws the hero and swaps the rows' content; the RowList and the
 // tiles it made stay.
 test("Home draws an answer again only when it differs, and keeps its RowList", () => {

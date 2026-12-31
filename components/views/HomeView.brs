@@ -143,6 +143,8 @@ sub onHome(event as object)
     r = event.getData()
     ' The launch's splash waits on this answer, drawn below before any frame shows it.
     m.global.homeLoaded = true
+    ' A failed reload keeps the Home drawn; only a first load says why.
+    if not r.ok and m.model <> invalid then return
     ' "" for an answer FormatJson cannot write, which is drawn whatever it holds.
     drawn = ""
     if r.ok then drawn = FormatJson(r.data)
