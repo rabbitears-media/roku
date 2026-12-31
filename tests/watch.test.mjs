@@ -567,6 +567,11 @@ end function
   assert.equal(v.whole.rest, true, "the rest comes in batches as focus nears them");
 });
 
+test("an occasion's rows draw the watch mark of their title, as the other title lists", () => {
+  const source = readFileSync(join(root, "components/views/OccasionView.brs"), "utf8");
+  assert.match(source.match(/^function rowOf\([\s\S]*?^end function$/m)[0], /watchStep: libraryTileStep\(item, m\.states, m\.progress\)/);
+});
+
 // A long list's ids are gathered as its rows load, not walked per event.
 test("a list view tests a watch change against the ids it gathered as its rows loaded", () => {
   for (const name of ["ChannelView", "PlaylistView", "CollectionView", "OccasionView", "PersonView"]) {

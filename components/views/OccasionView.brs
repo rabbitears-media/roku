@@ -98,7 +98,7 @@ function rowOf(item as object) as object
     n.title = itemTitle(item)
     n.shortDescriptionLine1 = libraryCaption(item, m.progress)
     n.hdPosterUrl = uiArtUrl(item, "poster")
-    n.addFields({ itemId: item.id, rowWidth: 1128, glyph: item.kind })
+    n.addFields({ itemId: item.id, rowWidth: 1128, watchStep: libraryTileStep(item, m.states, m.progress), glyph: item.kind })
     done = libraryResumeFraction({ item: item, state: m.states[item.id.ToStr()], video: false })
     if done <> invalid then n.addFields({ progress: done })
     return n
