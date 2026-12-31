@@ -31,7 +31,8 @@ sub brandUpdate()
     if m.brand.boundingRect().width > m.brandMax then m.brand.width = m.brandMax
 end sub
 
-' Asks the server for its name; sessionSave keeps it with the server.
+' Asks the server for its name, and keeps its Health for serverHas;
+' sessionSave keeps the name with the server.
 sub brandRefresh()
     m.brandAsked = m.global.server
     netCall("getHealth", {}, {}, invalid, "onBrandHealth")
@@ -41,6 +42,7 @@ sub onBrandHealth(event as object)
     r = event.getData()
     ' An answer from a server since left behind names nothing.
     if m.brandAsked <> m.global.server or not r.ok or Type(r.data) <> "roAssociativeArray" then return
+    m.global.health = r.data
     name = r.data.serverName
     if Type(name) <> "roString" and Type(name) <> "String" then return
     if name.Trim() = "" then return

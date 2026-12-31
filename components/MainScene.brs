@@ -13,7 +13,9 @@ sub init()
     ' Health, as trustProved reads it. An ApiTask that finds the server
     ' lost sets rediscover to { since }, and the scene answers each search
     ' it runs on rediscovered, { gen, found, at }, at the second it ended.
-    m.global.addFields({ trust: enumTrustModes().stock, hint: "", serverId: "", serverCert: "", proofs: {} })
+    ' health is the Health the server last answered, which serverHas reads;
+    ' empty until it answers, so a feature stays off until then.
+    m.global.addFields({ trust: enumTrustModes().stock, hint: "", serverId: "", serverCert: "", proofs: {}, health: {} })
     m.global.addField("rediscover", "assocarray", true)
     m.global.addField("rediscovered", "assocarray", true)
     m.global.rediscovered = { gen: 0, found: false }

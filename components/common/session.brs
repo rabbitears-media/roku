@@ -146,6 +146,7 @@ sub sessionUse(server as string, token as string)
         m.global.trust = enumTrustModes().stock
         m.global.serverId = ""
         m.global.serverCert = ""
+        m.global.health = {}
     end if
     m.global.server = server
     m.global.token = token
