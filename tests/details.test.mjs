@@ -278,6 +278,14 @@ end function
 function answerData() as object
     return GetGlobalAA().answer
 end function
+
+' A redraw of the same answer, as a choice of track or edition makes, reads nothing again.
+function redrawn(again as string) as object
+    m.answer = "drawn"
+    shows([{ items: [show("sh1")] }])
+    m.answer = again
+    return shows([{ items: [show("sh1")] }])
+end function
 `,
   );
   const two = "[{ items: [show(\"sh1\"), movie(), show(\"sh2\"), show(\"sh1\")] }, { items: [show(\"sh3\")] }]";
@@ -288,10 +296,14 @@ end function
       none: "shows(invalid)",
       read: "answered(true)",
       failed: "answered(false)",
+      same: 'redrawn("drawn")',
+      fresh: 'redrawn("new")',
     },
     ["components/common/ui.brs", "components/common/tiles.brs", "components/views/DetailsView.brs", "build/tests/details-marks-stub.brs"],
   );
   assert.deepEqual(v.shows.asked, [{ name: "decor", args: { profileId: "p1", items: [], shows: ["sh1", "sh2", "sh3"] }, handler: "onShelfMarks" }], "one read of each shelf show, once");
+  assert.deepEqual(v.same.asked, [], "a redraw of the answer read for asks nothing");
+  assert.equal(v.fresh.asked.length, 1, "a new answer reads its shelf shows again");
   for (const none of [v.movies, v.none]) {
     assert.deepEqual(none.asked, [], "no read without a show on a shelf");
     assert.deepEqual(none.dropped, ["onShelfMarks"], "and the one in flight from the last draw is dropped");

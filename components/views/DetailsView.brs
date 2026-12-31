@@ -8,6 +8,7 @@ sub init()
     m.audioTrackId = invalid
     m.editionId = invalid
     m.shelfProgress = {}
+    m.shelfFor = invalid
 end sub
 
 ' The router drops the view: an observer left on m.global would keep it alive.
@@ -241,6 +242,9 @@ end function
 ' drawn so the page does not wait on it; a read from an earlier draw is
 ' dropped, as the draw has its own.
 sub shelfMarks()
+    ' A redraw for a choice of track or edition keeps the read its answer has.
+    if m.shelfFor <> invalid and m.answer <> "" and m.shelfFor = m.answer then return
+    m.shelfFor = m.answer
     ids = []
     seen = {}
     if m.related <> invalid
