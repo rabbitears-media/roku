@@ -5,10 +5,10 @@ import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { brsValues } from "./brs-eval.mjs";
+import { body } from "./helpers.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
-const body = (text, name) => text.match(new RegExp(`^sub ${name}\\([\\s\\S]*?^end sub`, "m"))?.[0] ?? "";
 const music = read("../components/MusicPlayer.brs");
 
 // Every set of now redraws the chip, the track lists and Now playing.

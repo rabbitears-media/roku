@@ -4,10 +4,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { body } from "./helpers.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
 const read = (f) => readFileSync(join(root, f), "utf8");
-const body = (text, name) => text.match(new RegExp(`^sub ${name}\\([\\s\\S]*?^end sub`, "m"))?.[0] ?? "";
 const player = read("components/views/PlayerView.brs");
 
 // One countdown, so the system auto-play setting is honored in one place.

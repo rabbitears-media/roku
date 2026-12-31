@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { body } from "./helpers.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
 const read = (f) => readFileSync(join(root, f), "utf8");
@@ -10,7 +11,6 @@ const brs = (dir) =>
     .filter((f) => f.endsWith(".brs"))
     .map((f) => join(dir, f));
 
-const body = (text, name) => new RegExp(`^(?:sub|function) ${name}\\(.*?^end (?:sub|function)`, "ms").exec(text)?.[0] ?? "";
 
 // format_test.brs checks what formatAvatar gives: the color, initial and Gravatar.
 test("uiAvatar draws a profile's picture whole: its color, its initial and its Gravatar", () => {

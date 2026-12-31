@@ -6,9 +6,9 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { brsValues } from "./brs-eval.mjs";
+import { body } from "./helpers.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
-const body = (source, name) => new RegExp(`^(?:sub|function) ${name}\\(.*?^end (?:sub|function)`, "ms").exec(source)?.[0] ?? "";
 const sources = ["components/views", "components/widgets", "components/common"].flatMap((d) =>
   readdirSync(join(root, d))
     .filter((f) => f.endsWith(".brs"))

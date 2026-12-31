@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { brsValues } from "./brs-eval.mjs";
+import { body } from "./helpers.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
 
@@ -100,7 +101,6 @@ end function
 test("a grid's Genre menu and filter read the genres its titles carry, with no request of their own", async () => {
   const { readFileSync } = await import("node:fs");
   const read = (p) => readFileSync(join(root, p), "utf8");
-  const body = (source, name) => new RegExp(`^(?:sub|function) ${name}\\(.*?^end (?:sub|function)`, "ms").exec(source)?.[0] ?? "";
   const task = read("components/tasks/ApiTask.brs");
   const load = body(task, "loadGrid");
   assert.match(load, /data\.genres = libraryGenres\(items\.data\)/);

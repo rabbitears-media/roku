@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { inflateSync } from "node:zlib";
 import { brsValues } from "./brs-eval.mjs";
+import { body } from "./helpers.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
 const source = readFileSync(join(root, "components/widgets/LaunchSplash.brs"), "utf8");
@@ -61,7 +62,6 @@ test("the splash names only images the build draws", () => {
   for (const [, name] of source.matchAll(/"([\w-]+\.png)"/g)) assert.ok(existsSync(join(out, name)), name);
 });
 
-const body = (text, name) => new RegExp(`^(?:sub|function) ${name}\\(.*?^end (?:sub|function)`, "ms").exec(text)?.[0] ?? "";
 const scene = readFileSync(join(root, "components/MainScene.brs"), "utf8");
 
 // a is in text before the first b.

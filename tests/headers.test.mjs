@@ -3,9 +3,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { body } from "./helpers.mjs";
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
-const body = (source, name) => new RegExp(`^(?:sub|function) ${name}\\(.*?^end (?:sub|function)`, "ms").exec(source)?.[0] ?? "";
 const client = 'CreateObject("roAppInfo"), CreateObject("roDeviceInfo")';
 
 test("every API call and every artwork download carries them", () => {

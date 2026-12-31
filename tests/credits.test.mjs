@@ -7,10 +7,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { brsValues } from "./brs-eval.mjs";
+import { body } from "./helpers.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
 const readSource = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
-const body = (source, name) => new RegExp(`^(?:sub|function) ${name}\\(.*?^end (?:sub|function)`, "ms").exec(source)?.[0] ?? "";
 
 test("the app reads every package the build writes, with its license text whole", () => {
   const dir = mkdtempSync(join(tmpdir(), "credits-"));

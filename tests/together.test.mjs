@@ -4,9 +4,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { body } from "./helpers.mjs";
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
-const body = (source, name) => new RegExp(`^(?:sub|function) ${name}\\(.*?^end (?:sub|function)`, "ms").exec(source)?.[0] ?? "";
 const calls = (text, call) => text.includes(call);
 const scene = read("../components/MainScene.brs");
 // The player's scripts: the view and its Watch Together sync.

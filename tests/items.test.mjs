@@ -4,9 +4,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { body } from "./helpers.mjs";
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
-const body = (source, name) => new RegExp(`^(?:sub|function) ${name}\\(.*?^end (?:sub|function)`, "ms").exec(source)?.[0] ?? "";
 const items = ["TileItem", "EntryItem", "EpisodeItem", "SongItem", "PersonItem"];
 const makers = /CreateChild\(|uiClear\(|\bui(Label|Image|Rect|Shape|Ring|Round|Glyph|Progress|WatchMark|ArtPoster|Art)\(/;
 
