@@ -123,6 +123,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if key = "OK" and m.current = "more"
         t = itemMenuSeason(m.d.item, m.episodes, m.d.states)
         t.top = false
+        t.together = true
         t.show = { id: m.d.show.id, kind: enumKinds().show }
         t.season = invalid
         itemMenuFor(t, m.d.show)

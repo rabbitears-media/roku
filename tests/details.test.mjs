@@ -3,8 +3,9 @@
 // quality_test, together_test); these check that the pages wire them in.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { brsValues } from "./brs-eval.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
 const read = (file) => readFileSync(join(root, file), "utf8");
@@ -455,4 +456,41 @@ end function
   assert.equal(v.rest.before, 0, "nothing added before the rest is read");
   assert.deepEqual(v.rest.loads, [{ name: "rest", args: { op: "listPlaylistEntries", params: {}, query: {}, offset: 1 }, handler: "onAddRest" }]);
   assert.deepEqual(v.rest.sent, [{ op: "addPlaylistEntries", playlistId: "p9", count: 2, first: "a", handler: "onAdded" }], "the songs loaded and those read");
+});
+
+// As tvOS: Watch Together opens from a details page's More, never a tile's
+// menu, where a show with no next episode would open one on the show.
+test("a tile's menu offers no Watch Together; a season page's More does", () => {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  writeFileSync(
+    join(root, "build/tests/tile-together-stub.brs"),
+    `function tileReady() as boolean
+    m.global = { me: { profiles: [{ id: "p1", kind: "adult" }] }, profileId: "p1" }
+    return true
+end function
+
+function rowIds(t as object) as object
+    ids = []
+    for each r in controlsMenu(t)
+        ids.Push(r.id)
+    end for
+    return ids
+end function
+`,
+  );
+  const v = brsValues(
+    {
+      ready: "tileReady()",
+      movie: 'rowIds(itemMenuTitle({ id: "m1", kind: "movie", title: "Film" }, {}, {}))',
+      show: 'rowIds(itemMenuTitle({ id: "sh1", kind: "show", title: "Show" }, {}, { sh1: { inProgress: false, unwatched: 0, episodes: 5 } }))',
+      season: 'rowIds(itemMenuSeason({ id: "s1", kind: "season", title: "Season 1" }, [{ id: "e1" }], {}))',
+      video: 'rowIds(itemMenuVideo({ id: "v1", title: "Clip", channelId: "c1", channelTitle: "Chan", positionMs: 0, watched: false }))',
+    },
+    ["components/common/menu.brs", "build/tests/tile-together-stub.brs"],
+  );
+  for (const kind of ["movie", "show", "season", "video"]) {
+    assert.ok(v[kind].includes("play"), kind);
+    assert.ok(!v[kind].includes("together"), kind);
+  }
+  assert.match(body(pages.season, "onKeyEvent"), /m\.current = "more"\n\s+t = itemMenuSeason\(m\.d\.item, m\.episodes, m\.d\.states\)\n\s+t\.top = false\n\s+t\.together = true\n/);
 });

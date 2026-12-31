@@ -312,14 +312,10 @@ end sub
 function itemMenuTitle(item as object, states as object, progress as object, favorite = invalid as dynamic) as object
     toDetails = { to: "details", item: item }
     toPlayer = { to: "player", item: item }
-    togetherItem = invalid
     if item.kind = enumKinds().show
         p = progress[item.id.ToStr()]
         toPlayer = toDetails
-        if p <> invalid and p.nextEpisodeId <> invalid
-            toPlayer = { to: "player", item: { id: p.nextEpisodeId } }
-            togetherItem = { id: p.nextEpisodeId, kind: enumKinds().episode }
-        end if
+        if p <> invalid and p.nextEpisodeId <> invalid then toPlayer = { to: "player", item: { id: p.nextEpisodeId } }
     else if item.kind = enumKinds().season
         toPlayer = toDetails
     end if
@@ -344,7 +340,7 @@ function itemMenuTitle(item as object, states as object, progress as object, fav
     end if
     ' episodes: Play reads the episode to play of a season, or of a show whose
     ' progress names none, as its page reads it.
-    t = { item: item, kind: item.kind, top: true, unwatched: standing.unwatched, resuming: resuming, startOver: inProgress, dismiss: inProgress, together: true, togetherItem: togetherItem, addable: itemMenuAdds(), play: toPlayer, open: toDetails, favorite: favorite, show: toShow, season: toSeason, episodes: toPlayer.to = "details" }
+    t = { item: item, kind: item.kind, top: true, unwatched: standing.unwatched, resuming: resuming, startOver: inProgress, dismiss: inProgress, addable: itemMenuAdds(), play: toPlayer, open: toDetails, favorite: favorite, show: toShow, season: toSeason, episodes: toPlayer.to = "details" }
     itemMenuHolderOf(t)
     return t
 end function
@@ -369,7 +365,7 @@ function itemMenuVideo(v as object, favorite = invalid as dynamic) as object
     if v.watched then unwatched = 0
     channel = { to: "details", view: "ChannelView", channel: { id: v.channelId, title: v.channelTitle } }
     started = v.positionMs > 0
-    t = { item: v, kind: enumKinds().video, top: true, unwatched: unwatched, resuming: started, startOver: started, dismiss: started, together: true, addable: itemMenuAdds(), details: false, play: { to: "player", item: v }, open: { to: "details", view: "VideoView", video: v }, favorite: favorite, channel: channel }
+    t = { item: v, kind: enumKinds().video, top: true, unwatched: unwatched, resuming: started, startOver: started, dismiss: started, addable: itemMenuAdds(), details: false, play: { to: "player", item: v }, open: { to: "details", view: "VideoView", video: v }, favorite: favorite, channel: channel }
     itemMenuHolderOf(t)
     return t
 end function
@@ -419,7 +415,8 @@ function itemMenuSong(s as object, favorite as dynamic) as object
 end function
 
 ' A season's target on its show's page, from its episodes: Play resumes
-' or starts the episode to watch next, else the first.
+' or starts the episode to watch next, else the first, the one its own
+' page's Watch together opens.
 function itemMenuSeason(season as object, episodes as object, states as object) as object
     t = itemMenuTitle(season, states, {})
     ids = []
