@@ -283,7 +283,7 @@ end sub
 ' a station's are read-only.
 sub upNext(songs as object, station as boolean)
     if songs.Count() = 0 and station then return
-    uiLabel(m.top, "Next up", 36, true, "text", 1220, 226)
+    uiLabel(m.top, "Up next", 36, true, "text", 1220, 226)
     if songs.Count() > 0 and not station
         clear = uiButton(m.top, "clear", "Clear", "s", 0, 216, true)
         clear.translation = [1808 - Int(clear.boundingRect().width), 216]

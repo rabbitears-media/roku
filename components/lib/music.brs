@@ -117,7 +117,7 @@ end function
 function musicHints(current as string, details as boolean, hasDetails as boolean) as object
     lines = []
     if Left(current, 1) = "u"
-        lines.Push("* removes the song from Next up.")
+        lines.Push("* removes the song from Up next.")
     else if hasDetails and details
         lines.Push("* shows the album art.")
     else if hasDetails

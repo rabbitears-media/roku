@@ -92,7 +92,7 @@ sub testNowPlayingHintsSayWhatTheFocusedControlDoes()
     assertEqual(musicHints("seek", true, true), ["* shows the album art."])
     assertEqual(musicHints("shuffle", false, true), ["* shows the file details."], "left and right move between the buttons")
     assertEqual(musicHints("stop", false, false), [], "no file details to show")
-    assertEqual(musicHints("u2", false, true), ["* removes the song from Next up."])
+    assertEqual(musicHints("u2", false, true), ["* removes the song from Up next."])
     assertEqual(musicHints("clear", false, true), ["* shows the file details."])
 end sub
 
