@@ -25,7 +25,7 @@ test("a reload of watch states makes again only the tiles whose mark moved", () 
     m.width = 200
     m.artHeight = 300
     m.data = { states: {}, progress: {}, favorites: {}, genres: [] }
-    m.items = titles()
+    m.items = keptTitles()
     content = CreateObject("roSGNode", "ContentNode")
     for each item in m.items
         content.appendChild(titleTile(item))
@@ -107,7 +107,7 @@ test("a grid's Genre menu and filter read the genres its titles carry, with no r
   assert.doesNotMatch(load, /genresOf|listGenres|genreId/);
   assert.doesNotMatch(task, /r\.load = "genre"/);
   const grid = read("components/views/GridView.brs");
-  assert.match(body(grid, "titles"), /libraryOfGenre\(list, m\.pick\.id\)/);
+  assert.match(body(grid, "keptTitles"), /libraryOfGenre\(list, m\.pick\.id\)/);
   assert.doesNotMatch(grid, /netDraw\("genre"|genreId/);
 });
 

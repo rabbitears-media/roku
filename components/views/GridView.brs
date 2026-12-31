@@ -133,7 +133,7 @@ end sub
 ' those whose mark, bar or caption moved, which are made again; else the
 ' grid fills anew.
 sub restate()
-    list = titles()
+    list = keptTitles()
     same = m.grid.content <> invalid and list.Count() = m.items.Count()
     for i = 0 to list.Count() - 1
         if not same then exit for
@@ -241,7 +241,7 @@ sub fill()
     end if
     makeGrid(false)
     m.listed = ""
-    m.items = titles()
+    m.items = keptTitles()
     m.note = formatCountOf(m.items.Count(), m.top.params.kind)
     if barOn() and m.count <> invalid then m.note = formatCountOfAll(m.items.Count(), m.count, m.top.params.kind, false)
     drawBar()
@@ -254,7 +254,7 @@ sub fill()
 end sub
 
 ' The library's titles the filters keep, in the sort's order.
-function titles() as object
+function keptTitles() as object
     list = libraryFilter(m.all, m.on, m.data.states, m.data.progress, m.data.favorites)
     if m.pick <> invalid then list = libraryOfGenre(list, m.pick.id)
     return librarySort(list, m.sort, m.data.states, m.data.progress, m.reversed)
