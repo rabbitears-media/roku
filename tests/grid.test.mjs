@@ -478,8 +478,55 @@ end function
   assert.deepEqual(g.playlistsOwed, ["now", "read list", "shared"], "the playlists are listed again");
   assert.deepEqual(g.collectionsOwed, ["now", "read list"], "the collections are listed again");
   assert.deepEqual(g.starred, ["now", "read gridStates"], "a star reads the states, whatever the view");
+  // A listing drawn, then a watch change naming an item deep inside one of its rows.
+  writeFileSync(
+    join(root, "build/tests/listed-watch-stub.brs"),
+    `function listedWatch(view as string, change as object) as object
+    m.owed = []
+    m.view = view
+    m.sort = "title"
+    m.wide = view = "stations"
+    m.width = 200
+    m.artHeight = 300
+    m.totals = {}
+    m.empty = { text: "" }
+    m.top = { params: { kind: "movie" } }
+    m.grid = { content: invalid, itemFocused: -1 }
+    fillListing([{ id: "s1", onAir: { now: { item: { id: "m1" } } } }])
+    onWatch(change)
+    return m.owed
+end function
+
+function batchMore() as boolean
+    return false
+end function
+
+sub drawBar()
+end sub
+
+function uiPick(condition as boolean, yes as string, no as string) as string
+    if condition then return yes
+    return no
+end function
+
+function stationTile(x as object, width as integer, height as integer) as object
+    return CreateObject("roSGNode", "ContentNode")
+end function
+
+sub listingPlaylistTile(root as object, x as object)
+    root.CreateChild("ContentNode")
+end sub
+`,
+  );
+  const listed = brsValues(
+    { stations: 'listedWatch("stations", changeOf())', playlists: 'listedWatch("playlists", changeOf())' },
+    [...grid, "build/tests/listed-watch-stub.brs"],
+  );
+  assert.deepEqual(listed.stations, ["minute false"], "a station tile has no mark: what its programs do reads nothing at once");
+  assert.deepEqual(listed.playlists, ["watch"], "a playlist tile has one");
+
   const view = readRoot("components/views/GridView.brs");
-  assert.match(body(view, "fillListing"), /m\.ids = liveIds\(\[m\.items\]\)/, "a listing's ids are its own");
+  assert.match(body(view, "fillListing"), /if m\.view <> "stations" then m\.ids = liveIds\(\[m\.items\]\)/, "a listing's ids are its own, a station's none");
   assert.match(body(view, "fill"), /m\.ids = m\.titleIds/, "the library's are its titles'");
   const media = ["components/views/MediaView.brs", "build/tests/watch-names-stub.brs"];
   const v = brsValues(

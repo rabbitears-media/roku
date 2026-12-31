@@ -301,7 +301,9 @@ sub fillListing(items as object)
     if m.listed = m.view then at = m.grid.itemFocused
     m.listed = m.view
     m.items = items
-    m.ids = liveIds([m.items])
+    ' A station tile shows no watch mark, so what its programs do is no read.
+    m.ids = {}
+    if m.view <> "stations" then m.ids = liveIds([m.items])
     countNote()
     root = CreateObject("roSGNode", "ContentNode")
     addTiles(root, m.items)
