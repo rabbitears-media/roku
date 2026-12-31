@@ -218,6 +218,97 @@ end function
   assert.deepEqual(v.gone, { item: 4, row: [] }, "a place the new list lacks leaves the draw's");
 });
 
+test("a page's shelf shows are read for their watch marks, which remake only the show tiles in place", async () => {
+  const { mkdirSync, writeFileSync } = await import("node:fs");
+  const { brsValues } = await import("./brs-eval.mjs");
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  // netDraw and netDrop record what the page asks; a shelf is a RowList's
+  // content, which brs lacks.
+  writeFileSync(
+    join(root, "build/tests/details-marks-stub.brs"),
+    `sub netDraw(name as string, args as object, handler as string)
+    m.asked.Push({ name: name, args: args, handler: handler })
+end sub
+
+sub netDrop(handler as string)
+    m.dropped.Push(handler)
+end sub
+
+function shows(shelves as dynamic) as object
+    m.global = { profileId: "p1" }
+    m.asked = []
+    m.dropped = []
+    m.related = shelves
+    shelfMarks()
+    return { asked: m.asked, dropped: m.dropped }
+end function
+
+function movie() as object
+    return { id: "m1", kind: "movie", parsedTitle: "Movie" }
+end function
+
+function show(id as string) as object
+    return { id: id, kind: "show", parsedTitle: id }
+end function
+
+function answered(ok as boolean) as object
+    m.d = { states: {} }
+    m.shelfProgress = {}
+    m.related = [{ items: [show("sh1"), movie(), show("sh2")] }]
+    row = CreateObject("roSGNode", "ContentNode")
+    for each item in m.related[0].items
+        row.appendChild(shelfTile(item))
+    end for
+    content = CreateObject("roSGNode", "ContentNode")
+    content.appendChild(row)
+    rows = CreateObject("roSGNode", "Node")
+    rows.addFields({ content: content })
+    m.controls = { related0: rows }
+    drawn = [row.getChild(0), row.getChild(1), row.getChild(2)]
+    m.answer = { ok: ok, data: { progress: { sh1: { showId: "sh1", seasons: 1, episodes: 5, unwatched: 0, inProgress: false } } } }
+    onShelfMarks({ getData: answerData })
+    tiles = []
+    for i = 0 to 2
+        t = row.getChild(i)
+        tiles.Push({ remade: not t.isSameNode(drawn[i]), step: t.watchStep })
+    end for
+    return { tiles: tiles, count: row.getChildCount(), kept: m.shelfProgress }
+end function
+
+function answerData() as object
+    return GetGlobalAA().answer
+end function
+`,
+  );
+  const two = "[{ items: [show(\"sh1\"), movie(), show(\"sh2\"), show(\"sh1\")] }, { items: [show(\"sh3\")] }]";
+  const v = brsValues(
+    {
+      shows: `shows(${two})`,
+      movies: "shows([{ items: [movie()] }])",
+      none: "shows(invalid)",
+      read: "answered(true)",
+      failed: "answered(false)",
+    },
+    ["components/common/ui.brs", "components/common/tiles.brs", "components/views/DetailsView.brs", "build/tests/details-marks-stub.brs"],
+  );
+  assert.deepEqual(v.shows.asked, [{ name: "decor", args: { profileId: "p1", items: [], shows: ["sh1", "sh2", "sh3"] }, handler: "onShelfMarks" }], "one read of each shelf show, once");
+  for (const none of [v.movies, v.none]) {
+    assert.deepEqual(none.asked, [], "no read without a show on a shelf");
+    assert.deepEqual(none.dropped, ["onShelfMarks"], "and the one in flight from the last draw is dropped");
+  }
+  const [read, kept, tail] = v.read.tiles;
+  assert.equal(read.remade, true, "a show with its progress is remade");
+  assert.equal(read.step, 100, "with its watch mark");
+  assert.equal(kept.remade, false, "a movie's tile stays");
+  assert.equal(tail.remade, false, "so does a show the read had no progress for");
+  assert.equal(v.read.count, 3);
+  assert.deepEqual(Object.keys(v.read.kept), ["sh1"]);
+  assert.ok(v.failed.tiles.every((t) => !t.remade), "a failed read leaves the shelf as it was");
+  const draw = body(details, "draw");
+  assert.match(draw, /lift\(m\.liftFor\)\n\s+shelfMarks\(\)\nend sub/, "asked once the page has drawn");
+  assert.match(body(details, "relatedRows"), /shelfTile\(item\)/, "a redraw draws the marks already read");
+});
+
 test("a details read for watch changes alone reads only states; a full read lists the episodes and asks for the verdict", async () => {
   const { mkdirSync, writeFileSync } = await import("node:fs");
   const { brsValues } = await import("./brs-eval.mjs");

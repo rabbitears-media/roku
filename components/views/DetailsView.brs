@@ -7,6 +7,7 @@ sub init()
     m.top.observeField("visible", "owedShown")
     m.audioTrackId = invalid
     m.editionId = invalid
+    m.shelfProgress = {}
 end sub
 
 ' The router drops the view: an observer left on m.global would keep it alive.
@@ -39,6 +40,7 @@ sub draw()
         drawMovie(item)
     end if
     lift(m.liftFor)
+    shelfMarks()
 end sub
 
 ' Short, under Watch together's lobby or second line, leaves out Genres,
@@ -210,7 +212,7 @@ function relatedRows(y as integer) as integer
         content = CreateObject("roSGNode", "ContentNode")
         row = content.CreateChild("ContentNode")
         for each item in m.related[i].items
-            row.appendChild(titleTile(item, m.d.states, {}, 160, 240))
+            row.appendChild(shelfTile(item))
         end for
         id = "related" + i.ToStr()
         rows = m.top.CreateChild("RowList")
@@ -230,6 +232,52 @@ function relatedRows(y as integer) as integer
     end for
     return m.related.Count() * 400
 end function
+
+function shelfTile(item as object) as object
+    return titleTile(item, m.d.states, m.shelfProgress, 160, 240)
+end function
+
+' A shelf show's watch mark follows its progress, read once the page has
+' drawn so the page does not wait on it; a read from an earlier draw is
+' dropped, as the draw has its own.
+sub shelfMarks()
+    ids = []
+    seen = {}
+    if m.related <> invalid
+        for each shelf in m.related
+            for each item in shelf.items
+                id = item.id.ToStr()
+                if item.kind = enumKinds().show and not seen.DoesExist(id)
+                    seen[id] = true
+                    ids.Push(id)
+                end if
+            end for
+        end for
+    end if
+    if ids.Count() = 0
+        netDrop("onShelfMarks")
+    else
+        netDraw("decor", { profileId: m.global.profileId, items: [], shows: ids }, "onShelfMarks")
+    end if
+end sub
+
+' Remakes, in place, the shelf tiles of the shows the read has progress
+' for; a show it has none for, and a failed read, leave the tile as drawn.
+sub onShelfMarks(event as object)
+    r = event.getData()
+    if not r.ok or m.related = invalid then return
+    m.shelfProgress = r.data.progress
+    for i = 0 to m.related.Count() - 1
+        rows = m.controls["related" + i.ToStr()]
+        if rows <> invalid
+            row = rows.content.getChild(0)
+            items = m.related[i].items
+            for j = 0 to items.Count() - 1
+                if items[j].kind = enumKinds().show and m.shelfProgress.DoesExist(items[j].id.ToStr()) then row.replaceChild(shelfTile(items[j]), j)
+            end for
+        end if
+    end for
+end sub
 
 sub onRelated(event as object)
     shelf = m.related[event.getRoSGNode().id.Mid(7).ToInt()]
