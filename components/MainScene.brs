@@ -607,7 +607,7 @@ function make(name as string, params as object) as object
 end function
 
 sub push(name as string, params as object)
-    if name = "player" then m.global.music.command = { op: "stop" }
+    if name = "player" then m.global.music.command = { op: "hold" }
     v = make(name, params)
     if m.stack.Count() > 0 then m.stack.Peek().visible = false
     m.screens.appendChild(v)

@@ -286,3 +286,46 @@ end function
   assert.deepEqual(v.r, { index: -1, ended: ["x1", "x2", "x3"], loads: 3, alerts: 1 });
   assert.deepEqual(v.between, { index: 1, failures: 2, alerts: 0 }, "a song that ends starts the count again");
 });
+
+// Apple's PlayerAfterMusic pauses the music before a video starts; the
+// queue stays for the mini player and Now playing once the video closes.
+test("a video holds the music where it was and keeps the queue", () => {
+  const files = musicPlayer(
+    "music-hold",
+    `function held() as object
+    musicSetUp("off")
+    startSong()
+    onSong(started("x1"))
+    m.audio.state = "playing"
+    m.audio.position = 42.5
+    onCommand(reply({ op: "hold" }))
+    out = { ended: ended(), control: m.audio.control, index: m.index, queued: m.queue.Count(), now: m.top.now }
+    onCommand(reply({ op: "toggle" }))
+    resumed = songLoads()[1]
+    out.resumed = { songId: resumed.songId, positionMs: resumed.positionMs }
+    return out
+end function
+
+' Held while its startPlayback is out: the session it opens is ended.
+function heldWhileStarting() as object
+    musicSetUp("off")
+    startSong()
+    onCommand(reply({ op: "hold" }))
+    onSong(started("x1"))
+    return { ended: ended(), stream: m.stream <> invalid, control: m.audio.control }
+end function
+`,
+  );
+  const v = brsValues({ held: "held()", starting: "heldWhileStarting()" }, files);
+  assert.deepEqual(v.held.ended, ["x1"]);
+  assert.equal(v.held.control, "stop");
+  assert.equal(v.held.index, 0);
+  assert.equal(v.held.queued, 2);
+  assert.equal(v.held.now.song.id, "s1");
+  assert.equal(v.held.now.playing, false);
+  assert.deepEqual(v.held.resumed, { songId: "s1", positionMs: 42500 }, "play starts it again where it was");
+  assert.deepEqual(v.starting, { ended: ["x1"], stream: false, control: "stop" });
+  const scene = read("../components/MainScene.brs");
+  assert.match(body(scene, "push"), /if name = "player" then m\.global\.music\.command = \{ op: "hold" \}/);
+  assert.match(body(scene, "root"), /m\.global\.music\.command = \{ op: "stop" \}/, "leaving for a root view still stops it");
+});

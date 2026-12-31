@@ -4,7 +4,7 @@ sub testTheMiniPlayerShowsOverEveryViewWhileASongPlaysButNowPlaying()
         assertTrue(chipShown(view, playing), view)
     end for
     assertTrue(not chipShown("NowPlayingView", playing), "Now playing is the player itself")
-    assertTrue(not chipShown("PlayerView", playing), "a video stops the music, and fills the screen")
+    assertTrue(not chipShown("PlayerView", playing), "a video holds the music, and fills the screen")
     assertTrue(not chipShown("TabsView", {}), "nothing plays")
     assertTrue(not chipShown("TabsView", { station: "Jazz" }), "a station off air has no song")
 end sub

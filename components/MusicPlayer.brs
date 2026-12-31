@@ -59,6 +59,16 @@ sub onCommand(event as object)
         stopAll()
         return
     end if
+    ' A video is starting: the song stops where it is and the queue stays
+    ' for play to go on with; a station, which cannot pause, stops.
+    if c.op = "hold"
+        if m.station <> invalid
+            stopStation()
+        else if m.index >= 0 and m.heldMs = invalid
+            holdSong()
+        end if
+        return
+    end if
     if m.station <> invalid and c.op <> "play" then return
     if c.op = "play"
         dropStation()
@@ -186,8 +196,8 @@ end sub
 
 sub onSong(event as object)
     r = event.getData()
-    if m.index < 0 or m.station <> invalid
-        ' Stopped or tuned away while it started: the session the server opened is closed.
+    if m.index < 0 or m.station <> invalid or m.heldMs <> invalid
+        ' Stopped, held or tuned away while it started: the session the server opened is closed.
         if r.ok then netCall("endPlayback", { sessionId: r.data.sessionId }, {}, invalid, "onReported")
         return
     end if
@@ -233,13 +243,7 @@ sub failed(r as object, message as string)
     nextIndex = musicAdvance(m.index, m.queue.Count(), m.repeat, 1)
     after = musicAfterFailure(r, m.failures + 1, nextIndex)
     if after = "hold"
-        ' Where the song was, or where it was to start when no stream played.
-        heldMs = m.startMs
-        if m.stream <> invalid then heldMs = nowMs()
-        endSession()
-        m.audio.control = "stop"
-        m.heldMs = heldMs
-        publish()
+        holdSong()
         return
     end if
     m.failures = m.failures + 1
@@ -249,6 +253,17 @@ sub failed(r as object, message as string)
     end if
     stopAll()
     alert(message)
+end sub
+
+' Stops the song where it was, or where it was to start when no stream
+' played, and ends its session; play starts it there again.
+sub holdSong()
+    heldMs = m.startMs
+    if m.stream <> invalid then heldMs = nowMs()
+    endSession()
+    m.audio.control = "stop"
+    m.heldMs = heldMs
+    publish()
 end sub
 
 sub alert(message as string)
