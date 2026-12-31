@@ -471,6 +471,7 @@ end sub
 sub onJoinedOffer(event as object)
     r = event.getData()
     if r.ok
+        if m.stack.Count() > 0 then leaveBehind(m.stack.Peek())
         push("details", togetherDetails(r.data))
     else
         say(r.message)

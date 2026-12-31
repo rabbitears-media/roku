@@ -70,6 +70,7 @@ test("the scene hands keys to the banner, and the tabs leave Up to it", () => {
 test("Join joins, then opens the title's details; Dismiss holds for this run", () => {
   assert.match(body(scene, "joinOffer"), /netCall\("joinWatchTogether", \{ watchTogetherId: m\.offer\.id \}/);
   assert.ok(calls(body(scene, "onJoinedOffer"), 'push("details", togetherDetails(r.data))'));
+  assert.match(body(scene, "onJoinedOffer"), /then leaveBehind\(m\.stack\.Peek\(\)\)\s+push\("details"/, "the page it covers leaves its Watch together");
   assert.ok(calls(body(scene, "dismissOffer"), "m.dismissed.AddReplace(m.offer.id, true)"));
 });
 
