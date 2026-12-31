@@ -190,6 +190,18 @@ function videoTile(v as object, today as string) as object
     return t
 end function
 
+sub onShuffleVideos(event as object)
+    r = event.getData()
+    if r.ok then playShuffled(r.data)
+end sub
+
+sub playShuffled(videos as object)
+    n = libraryQueueNext(controlsVideoShuffle(videos, libraryDraw))
+    if n = invalid then return
+    n.to = "player"
+    m.top.navigate = n
+end sub
+
 sub onPick(event as object)
     m.top.navigate = { to: "details", view: "VideoView", video: m.videos[event.getData()] }
 end sub
@@ -210,10 +222,12 @@ function onKeyEvent(key as string, press as boolean) as boolean
         return true
     end if
     if key = "OK" and m.current = "shuffle"
-        n = libraryQueueNext(controlsVideoShuffle(m.videos, libraryDraw))
-        if n <> invalid
-            n.to = "player"
-            m.top.navigate = n
+        ' Shuffle deals from every video, as tvOS, read whole while the grid
+        ' has some still to load.
+        if batchMore()
+            netLoad("rest", { op: "listYouTubeVideos", params: {}, query: { channelId: m.channel.id }, offset: 0 }, "onShuffleVideos")
+        else
+            playShuffled(m.videos)
         end if
         return true
     end if

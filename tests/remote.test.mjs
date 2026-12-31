@@ -688,6 +688,64 @@ end function
   assert.match(body(read("components/common/menu.brs"), "onItemMenuChannel"), /controlsChannelPlay\(r\.data\.resume, r\.data\.videos\)/, "a tile plays what the page plays");
 });
 
+// libraryDraw is Rnd's: the test holds which videos are dealt, not where.
+test("a channel's Shuffle deals every video, read whole while some are still to load", () => {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  writeFileSync(
+    join(root, "build/tests/channel-shuffle-stub.brs"),
+    `sub netLoad(name as string, args as object, callback as string)
+    m.loaded = { name: name, args: args, callback: callback }
+end sub
+
+function batchMore() as boolean
+    return m.more
+end function
+
+function everyVideo() as object
+    return { ok: true, data: [{ id: "v1", title: "One" }, { id: "v2", title: "Two" }] }
+end function
+
+function dealt(n as dynamic) as object
+    if n = invalid then return invalid
+    ids = [n.item.id]
+    for each v in n.queue
+        ids.Push(v.id)
+    end for
+    ids.Sort()
+    return { to: n.to, ids: ids }
+end function
+
+function shufflePress(more as boolean) as object
+    m.global = { me: { profiles: [{ id: "p1", kid: false }] }, profileId: "p1", music: {} }
+    m.top = {}
+    m.menuNode = invalid
+    m.page = {}
+    m.current = "shuffle"
+    m.channel = { id: "c1" }
+    m.videos = [{ id: "v1", title: "One" }]
+    m.more = more
+    m.loaded = invalid
+    onKeyEvent("OK", true)
+    return { loaded: m.loaded, played: dealt(m.top.navigate) }
+end function
+
+function shuffleRead() as object
+    m.top = {}
+    onShuffleVideos({ getData: everyVideo })
+    return dealt(m.top.navigate)
+end function
+`,
+  );
+  const v = brsValues(
+    { loaded: "shufflePress(false)", more: "shufflePress(true)", read: "shuffleRead()" },
+    ["components/common/ui.brs", "components/common/view.brs", "components/common/menu.brs", "components/views/ChannelView.brs", "build/tests/channel-shuffle-stub.brs"],
+  );
+  assert.deepEqual(v.loaded, { loaded: null, played: { to: "player", ids: ["v1"] } }, "every video loaded: dealt from them");
+  assert.deepEqual(v.more.played, null, "nothing plays before the rest is read");
+  assert.deepEqual(v.more.loaded, { name: "rest", args: { op: "listYouTubeVideos", params: {}, query: { channelId: "c1" }, offset: 0 }, callback: "onShuffleVideos" }, "every video of the channel");
+  assert.deepEqual(v.read, { to: "player", ids: ["v1", "v2"] }, "dealt from every video read");
+});
+
 test("Play on a show or season tile plays what its page's Play plays: the next episode the progress names, else read from its episodes", () => {
   mkdirSync(join(root, "build/tests"), { recursive: true });
   const tasks = read("components/tasks/ApiTask.brs");
