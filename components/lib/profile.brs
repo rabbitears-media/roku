@@ -132,17 +132,12 @@ function profileAvatarRows(p as object) as object
     return rows
 end function
 
-' The server's eight profile colors, in its order.
-function profileColors() as object
-    return ["#3C4170", "#2E6B5B", "#6B3A2E", "#5B4A8A", "#8A5A2B", "#2E5B8A", "#6B2E5A", "#4A6B2E"]
-end function
-
 ' The disc of the color hex among the eight, compared ignoring case; the
 ' first for none, as a monogram without one is drawn.
 function profileColorSwatch(hex as dynamic) as string
     discs = formatServerColors()
-    for i = 0 to discs.Count() - 1
-        if hex <> invalid and UCase(hex) = profileColors()[i] then return discs[i]
+    for each disc in discs
+        if hex <> invalid and formatProfileColor(UCase(hex)) = disc then return disc
     end for
     return discs[0]
 end function
@@ -217,7 +212,7 @@ function profileChoiceSave(row as object, i as integer, p as object) as object
     if row.key = "audioLanguage" or row.key = "subtitleLanguage"
         body.AddReplace(row.key, profileChoices(row, p)[i].code)
     else if row.key = "color"
-        body.AddReplace("color", profileColors()[i])
+        body.AddReplace("color", "#" + Mid(formatServerColors()[i], 3, 6))
     else if row.key = "introSkip" or row.key = "creditsSkip"
         body.AddReplace(row.key, profileChoices(row, p)[i].mode)
     else
@@ -253,7 +248,7 @@ function profileColorOptions(current as dynamic) as object
     rows = []
     discs = formatServerColors()
     for i = 0 to discs.Count() - 1
-        rows.Push({ swatch: discs[i], checked: current <> invalid and UCase(current) = profileColors()[i], disabled: false })
+        rows.Push({ swatch: discs[i], checked: current <> invalid and formatProfileColor(UCase(current)) = discs[i], disabled: false })
     end for
     return rows
 end function
