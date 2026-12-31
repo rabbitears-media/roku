@@ -209,8 +209,10 @@ sub onSong(event as object)
 end sub
 
 ' The song playing, from where it is, at the server's new address: the
-' session and its key go on.
+' session and its key go on. A paused one, which would resume at the old
+' address, is held for play to start it there again.
 sub onServerMoved()
+    if m.stream <> invalid and m.audio.state = "paused" then holdSong()
     if m.stream = invalid or (m.audio.state <> "playing" and m.audio.state <> "buffering") then return
     stream = m.stream
     stream.positionMs = Int(m.audio.position * 1000)

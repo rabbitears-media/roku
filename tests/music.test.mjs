@@ -242,6 +242,11 @@ end sub
 
 sub netDrop(handler as string)
 end sub
+
+' brs has no Uptime.
+function Uptime(dummy as integer) as float
+    return 0.0
+end function
 ${stub}`,
   );
   return [`build/tests/${name}-player.brs`, `build/tests/${name}-stub.brs`];
@@ -328,4 +333,27 @@ end function
   const scene = read("../components/MainScene.brs");
   assert.match(body(scene, "push"), /if name = "player" then m\.global\.music\.command = \{ op: "hold" \}/);
   assert.match(body(scene, "root"), /m\.global\.music\.command = \{ op: "stop" \}/, "leaving for a root view still stops it");
+});
+
+// A paused Audio node would resume against the old address and fail there.
+test("a song paused when the server moves starts again at the new address where it was", () => {
+  const files = musicPlayer(
+    "music-moved",
+    `function moved() as object
+    musicSetUp("off")
+    startSong()
+    onSong(started("x1"))
+    m.audio.state = "paused"
+    m.audio.position = 30
+    m.global.server = "http://t"
+    onServerMoved()
+    out = { ended: ended(), control: m.audio.control, playing: m.top.now.playing }
+    onCommand(reply({ op: "toggle" }))
+    out.at = songLoads()[1].positionMs
+    return out
+end function
+`,
+  );
+  const v = brsValues({ r: "moved()" }, files);
+  assert.deepEqual(v.r, { ended: ["x1"], control: "stop", playing: false, at: 30000 });
 });
