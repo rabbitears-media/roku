@@ -5,13 +5,13 @@
 ' defines decorDrawn(read), which draws its rows again, or only the places
 ' liveDecorAt names when a read was of some titles.
 
-' A watch change to a title shown is owed, and what it names kept for the read.
+' A watch change to a title shown, or that may be to an episode of a show
+' shown, is owed, and what it moves kept for the read.
 sub decorWatched(change as dynamic)
-    if not liveTouches(change, m.ids) then return
+    named = liveDecorTouched(change, m.ids, m.titles)
+    if named = invalid then return
     if m.touched = invalid then m.touched = {}
-    for each id in change.ids
-        m.touched[id] = true
-    end for
+    m.touched.Append(named)
     owe("watch")
 end sub
 

@@ -178,15 +178,40 @@ function liveTouches(change as dynamic, shown as object) as boolean
     return false
 end function
 
+' What a watch change moves in a list of titles, as the ids to keep: those
+' of it that are shown, and, for any that is not, the list's shows, as it
+' may be one of their episodes, which the list does not hold; invalid for
+' none.
+function liveDecorTouched(change as dynamic, shown as object, titles as object) as dynamic
+    if change = invalid then return invalid
+    named = {}
+    unshown = false
+    for each id in change.ids
+        if shown.DoesExist(id) then named[id] = true else unshown = true
+    end for
+    if unshown
+        for each t in titles
+            if t.kind = enumKinds().show then named[t.id.ToStr()] = true
+        end for
+    end if
+    if named.Count() = 0 then return invalid
+    return named
+end function
+
 ' What a list of titles reads after watch changes to touched, ids as
 ' liveIds gives them: { items, shows }, the titles whose watch states and
-' the shows whose progress to read, an episode by its show too; invalid
-' past ten, for reading every state and every show's progress instead.
+' the shows whose progress to read, an episode by its show too and a show
+' by its episode; invalid past ten, for reading every state and every
+' show's progress instead.
 function liveDecorAsk(titles as object, touched as object) as dynamic
     ask = { items: [], shows: [] }
+    shows = {}
+    for each t in titles
+        if t.showId <> invalid and touched.DoesExist(t.id.ToStr()) then shows[t.showId.ToStr()] = true
+    end for
     for each t in titles
         id = t.id.ToStr()
-        if touched.DoesExist(id) or (t.showId <> invalid and touched.DoesExist(t.showId.ToStr()))
+        if touched.DoesExist(id) or shows.DoesExist(id) or (t.showId <> invalid and touched.DoesExist(t.showId.ToStr()))
             if t.kind = enumKinds().show then ask.shows.Push(id) else ask.items.Push(id)
         end if
     end for

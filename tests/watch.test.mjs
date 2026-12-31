@@ -401,7 +401,7 @@ end sub
     { watch: "decorReads({ watch: true }, false)", state: "decorReads({ watch: true, stateVersion: true }, false)", busy: "decorReads({ watch: true }, true)", merged: "decorMerges()", full: "decorFull()" },
     ["components/common/decor.brs", "build/tests/decor-stub.brs"],
   );
-  assert.deepEqual(v.watch.owed, ["watch", "watch"], "only changes to a title shown are owed");
+  assert.deepEqual(v.watch.owed, ["watch", "watch", "watch"], "a change to a title shown, or to an id that may be an episode of a show shown, is owed");
   assert.deepEqual(v.watch.asked, { name: "decor", args: { profileId: "p1", items: ["m1"], shows: ["s1"] }, handler: "decorOnRead" });
   assert.deepEqual(v.watch.touched, {}, "what was read is no longer kept");
   assert.deepEqual(v.state.asked.args, { profileId: "p1" }, "a change to the profile's state reads every state");

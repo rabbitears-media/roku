@@ -245,6 +245,21 @@ sub testAListAddsTheIdsOfTheRowsItAppends()
     assertTrue(liveTouches({ ids: keyed([uid(1)]) }, shown), "a row loaded first")
 end sub
 
+sub testAChangeToAnUnshownTitleMayBeAnEpisodeOfAShownShow()
+    titles = [{ id: uid(1), kind: "movie" }, { id: uid(2), kind: "show" }, { id: uid(3), kind: "show" }]
+    shown = liveIds([titles])
+    assertEqual(liveDecorTouched({ ids: keyed([uid(1)]) }, shown, titles), keyed([uid(1)]), "a title shown names itself alone")
+    assertEqual(liveDecorTouched({ ids: keyed([uid(9)]) }, shown, titles), keyed([uid(2), uid(3)]), "an id not shown names the shows")
+    assertEqual(liveDecorTouched({ ids: keyed([uid(1), uid(9)]) }, shown, titles), keyed([uid(1), uid(2), uid(3)]), "a title and an id not shown")
+    assertEqual(liveDecorTouched({ ids: keyed([uid(9)]) }, liveIds([[titles[0]]]), [titles[0]]), invalid, "no show, nothing to read")
+    assertEqual(liveDecorTouched(invalid, shown, titles), invalid, "no change")
+end sub
+
+sub testAWatchChangeReadsAShowOfAnEpisodeItTouched()
+    titles = [{ id: uid(2), kind: "show" }, { id: uid(3), kind: "episode", showId: uid(2) }]
+    assertEqual(liveDecorAsk(titles, keyed([uid(3)])), { items: [uid(3)], shows: [uid(2)] }, "an episode and its show, both listed")
+end sub
+
 sub testAWatchChangeReadsOnlyTheTitlesItTouched()
     titles = [{ id: uid(1), kind: "movie" }, { id: uid(2), kind: "show" }, { id: uid(3), kind: "episode", showId: uid(2) }, { id: uid(4), kind: "episode", showId: uid(8) }]
     assertEqual(liveDecorAsk(titles, keyed([uid(1), uid(7)])), { items: [uid(1)], shows: [] }, "a movie's state; what it does not show, nothing")
