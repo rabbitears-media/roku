@@ -5,7 +5,7 @@ function stationMovie(title as string, startsAt as string, endsAt as string) as 
 end function
 
 function stationSong(title as string, startsAt as string) as object
-    return { itemId: 77, editionId: 77, kind: "song", startsAt: startsAt, endsAt: startsAt, durationMs: 215000, song: { id: 77, albumId: 12, title: title, posterUrl: "/api/v2/artwork/caa/a.jpg" } }
+    return { itemId: 77, editionId: 77, kind: "song", startsAt: startsAt, endsAt: startsAt, durationMs: 215000, song: { id: 77, albumId: 12, title: title, artistName: "The Tides", posterUrl: "/api/v2/artwork/caa/a.jpg" } }
 end function
 
 sub testOnAirSaysWhatIsOnAndWhatIsNextInLocalTime()
@@ -33,7 +33,15 @@ end sub
 
 sub testMusicNextHasNoTime()
     onAir = { status: "on_air", now: stationSong("Paper Lanterns", "2026-11-13T21:00:00Z"), next: stationSong("Slow Tide", "2026-11-13T21:03:38Z") }
-    assertEqual(stationLines("music", onAir), ["On now: Paper Lanterns", "Next: Slow Tide"])
+    assertEqual(stationLines("music", onAir), ["On now: Paper Lanterns · The Tides", "Next: Slow Tide · The Tides"], "a song by its artist")
+end sub
+
+sub testAnEpisodeIsNamedByItsShowAndCode()
+    episode = { itemId: 52, editionId: 52, kind: "episode", startsAt: "2026-11-13T21:00:00Z", endsAt: "2026-11-13T21:30:00Z", durationMs: 1800000, item: { id: 52, parsedTitle: "pilot", metadata: { title: "Pilot" }, seasonNumber: 1, episodeNumber: 2 }, show: { id: 50, parsedTitle: "moon pie", metadata: { title: "Moon Pie" } } }
+    onAir = { status: "on_air", now: episode, next: stationMovie("Salt and Ember", "2026-11-13T21:30:00Z", "2026-11-13T23:10:00Z") }
+    onAir.next.editionName = "Director's Cut"
+    assertEqual(stationLines("tv", onAir), ["On now: Moon Pie · S1 E2", "Next: Salt and Ember · Director's Cut at 4:30 PM"], "a movie by its title and edition")
+    assertEqual(stationLines("tv", { status: "between_programs", next: episode }), ["Next up at 4:00 PM: Moon Pie · S1 E2"])
 end sub
 
 sub testClockIsTheDevicesLocalTimeOfThatInstant()

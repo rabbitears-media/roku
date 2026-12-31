@@ -34,7 +34,7 @@ end function
 function stationLines(kind as string, onAir as object, nowSeconds = -1 as integer) as object
     lines = []
     upcoming = onAir["next"]
-    if onAir.status = enumOnAir().onAir and onAir.now <> invalid then lines.Push("On now: " + playlistEntryTitle(onAir.now))
+    if onAir.status = enumOnAir().onAir and onAir.now <> invalid then lines.Push("On now: " + stationProgramTitle(onAir.now))
     if upcoming = invalid
         if onAir.status <> enumOnAir().onAir then lines.Push("Off the air")
         return lines
@@ -48,13 +48,21 @@ function stationLines(kind as string, onAir as object, nowSeconds = -1 as intege
         if Left(back.ToISOString(), 10) = Left(now.ToISOString(), 10) then day = "today"
         lines.Push("Back " + day + " at " + stationClock(upcoming.startsAt))
     else if onAir.status = enumOnAir().betweenPrograms
-        lines.Push("Next up at " + stationClock(upcoming.startsAt) + ": " + playlistEntryTitle(upcoming))
+        lines.Push("Next up at " + stationClock(upcoming.startsAt) + ": " + stationProgramTitle(upcoming))
     else if kind = enumLibraries().music
-        lines.Push("Next: " + playlistEntryTitle(upcoming))
+        lines.Push("Next: " + stationProgramTitle(upcoming))
     else
-        lines.Push("Next: " + playlistEntryTitle(upcoming) + " at " + stationClock(upcoming.startsAt))
+        lines.Push("Next: " + stationProgramTitle(upcoming) + " at " + stationClock(upcoming.startsAt))
     end if
     return lines
+end function
+
+'' A song by its title and artist, an episode by its show and code, anything
+' else as a playlist entry.
+function stationProgramTitle(p as object) as string
+    if p.song <> invalid then return p.song.title + " · " + p.song.artistName
+    if p.show <> invalid and p.item <> invalid then return itemTitle(p.show) + " · " + formatEpisodeCode(p.item)
+    return playlistEntryTitle(p)
 end function
 
 ' The artwork a tile shows, of what is on else what is next, as { id,
