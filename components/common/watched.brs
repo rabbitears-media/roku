@@ -8,6 +8,15 @@ function watchedControl(parent as object, watchStep as integer, small = false as
     return m.controls.watched
 end function
 
+' The button as watchStep has it, where it stands; a page with none draws none.
+sub watchedRefresh(watchStep as integer)
+    if m.controls.watched = invalid then return
+    b = watchedButton(watchStep)
+    m.controls.watched.kind = b.kind
+    m.controls.watched.icon = b.icon
+    m.controls.watched.text = b.text
+end sub
+
 ' A mark reaches the views that show what it marked.
 sub onMarked(event as object)
     netWrote(event)

@@ -71,12 +71,7 @@ sub refresh()
         m.controls.play.text = controlsPlayLabel(m.place.resuming)
         m.span.text = m.place.span
     end if
-    if m.controls.watched <> invalid
-        b = watchedButton(controlsRowsStep(m.holder, m.rows, m.states))
-        m.controls.watched.kind = b.kind
-        m.controls.watched.icon = b.icon
-        m.controls.watched.text = b.text
-    end if
+    watchedRefresh(controlsRowsStep(m.holder, m.rows, m.states))
     favoriteRefresh()
     at = m.list.itemFocused
     root = CreateObject("roSGNode", "ContentNode")

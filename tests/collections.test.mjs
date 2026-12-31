@@ -101,3 +101,25 @@ end function
     assert.match(handler(read(`components/views/${view}.brs`), "refresh"), /^\s+favoriteRefresh\(\)$/m, view);
   }
 });
+
+test("a reload of a playlist or collection turns the watched button to the step it read", () => {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  writeFileSync(
+    join(root, "build/tests/watched-stub.brs"),
+    `function markShown(at as integer, drawn as boolean) as object
+    m.controls = {}
+    if drawn then m.controls.watched = { text: "", kind: "x", icon: "" }
+    watchedRefresh(at)
+    return m.controls.watched
+end function
+`,
+  );
+  const v = brsValues({ all: "markShown(100, true)", none: "markShown(0, true)", absent: "markShown(100, false)" }, ["components/common/watched.brs", "build/tests/watched-stub.brs"]);
+  assert.equal(v.all.kind, "s", "a watched holder shows the plain ring");
+  assert.equal(v.none.kind, "a", "an unwatched one the amber");
+  assert.notEqual(v.all.icon, v.none.icon);
+  assert.equal(v.absent, null, "a page with no watched button has none made");
+  for (const view of ["PlaylistView", "CollectionView"]) {
+    assert.match(handler(read(`components/views/${view}.brs`), "refresh"), /^\s+watchedRefresh\(controlsRowsStep\(m\.holder, m\.(rows|movies), m\.states\)\)$/m, view);
+  }
+});
