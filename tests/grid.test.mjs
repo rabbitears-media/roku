@@ -69,6 +69,91 @@ end function
   );
 });
 
+test("a library's later answer remakes only the tiles that moved, and counts again when the filters hid a title", () => {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  // The kids' filter on; the first answer draws the grid, the second follows it.
+  writeFileSync(
+    join(root, "build/tests/grid-answer-stub.brs"),
+    `function movie(id as string, name as string, audience as string) as object
+    return { id: id, kind: "movie", parsedTitle: name, shownAudience: audience }
+end function
+
+function reply(items as object, states as object) as object
+    return { items: items, states: states, getData: function() as object
+            return { ok: true, data: { items: m.items, states: m.states, progress: {}, favorites: {}, genres: [] } }
+        end function }
+end function
+
+function answered(first as object, second as object, states as object) as object
+    m.global = { server: "https://media.example" }
+    m.top = { params: { kind: "movie" } }
+    m.view = "library"
+    m.wide = false
+    m.on = { audience: "kids" }
+    m.pick = invalid
+    m.sort = "title"
+    m.reversed = false
+    m.width = 200
+    m.artHeight = 300
+    m.asked = false
+    m.items = []
+    m.grid = { content: invalid, itemFocused: -1 }
+    m.empty = { text: "" }
+    m.bars = 0
+    onGrid(reply(first, {}))
+    content = m.grid.content
+    before = []
+    for i = 0 to content.getChildCount() - 1
+        before.Push(content.getChild(i))
+    end for
+    bars = m.bars
+    onGrid(reply(second, states))
+    out = { sameContent: content.isSameNode(m.grid.content), tiles: [], redrawn: m.bars - bars, note: m.note, ids: m.ids.Count(), items: m.items.Count() }
+    for i = 0 to m.grid.content.getChildCount() - 1
+        c = m.grid.content.getChild(i)
+        out.tiles.Push({ id: c.itemId, title: c.title, kept: i < before.Count() and c.isSameNode(before[i]), watchStep: c.watchStep })
+    end for
+    return out
+end function
+
+function barOn() as boolean
+    return true
+end function
+
+sub drawBar()
+    m.bars = m.bars + 1
+end sub
+`,
+  );
+  const abc = 'movie("m1", "A", "kids"), movie("m2", "B", "kids"), movie("m3", "C", "kids")';
+  const v = brsValues(
+    {
+      states: `answered([${abc}], [${abc}], { m2: { watched: true, positionMs: 0, watchStep: 100 } })`,
+      hidden: `answered([${abc}], [${abc}, movie("h1", "H", "adults")], {})`,
+      renamed: `answered([${abc}], [movie("m1", "A", "kids"), movie("m2", "B2", "kids"), movie("m3", "C", "kids")], {})`,
+      added: `answered([movie("m1", "A", "kids"), movie("m3", "C", "kids")], [${abc}], {})`,
+    },
+    ["components/common/ui.brs", "components/common/tiles.brs", "components/views/GridView.brs", "build/tests/grid-answer-stub.brs"],
+  );
+  assert.deepEqual(
+    v.states.tiles.map((t) => [t.id, t.kept, t.watchStep]),
+    [
+      ["m1", true, 0],
+      ["m2", false, 100],
+      ["m3", true, 0],
+    ],
+    "only the tile whose mark moved is made again",
+  );
+  assert.equal(v.states.redrawn, 0, "the bar stands");
+  assert.deepEqual(v.hidden.tiles.map((t) => t.kept), [true, true, true], "a title the filters hide leaves the tiles");
+  assert.equal(v.hidden.redrawn, 1, "the bar counts it");
+  assert.match(v.hidden.note, /of 4 movies$/);
+  assert.equal(v.hidden.ids, 4, "the view shows the titles of the second answer");
+  assert.deepEqual(v.renamed.tiles.map((t) => [t.title, t.kept]), [["A", true], ["B2", false], ["C", true]], "a title's new name is drawn");
+  assert.equal(v.added.sameContent, false, "titles listed anew fill the grid anew");
+  assert.deepEqual(v.added.tiles.map((t) => t.kept), [false, false, false]);
+});
+
 test("a listing that answers after the viewer moved on keeps its rows and draws nothing", () => {
   mkdirSync(join(root, "build/tests"), { recursive: true });
   // The Library view shows; a Playlists reply asked before lands.

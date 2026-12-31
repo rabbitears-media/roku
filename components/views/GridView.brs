@@ -141,8 +141,8 @@ sub onGridStates(event as object)
 end sub
 
 ' Titles listed as before and in the same order keep their tiles but for
-' those whose mark, bar or caption moved, which are made again; else the
-' grid fills anew.
+' those whose name, art, mark, bar or caption moved, which are made again;
+' else the grid fills anew.
 sub restate()
     list = keptTitles()
     same = m.grid.content <> invalid and list.Count() = m.items.Count()
@@ -154,11 +154,12 @@ sub restate()
         refill()
         return
     end if
+    m.items = list
     root = m.grid.content
     for i = 0 to list.Count() - 1
         c = root.getChild(i)
         t = libraryTitleMarks(list[i], m.data.states, m.data.progress)
-        if c.shortDescriptionLine1 <> t.caption or c.watchStep <> t.watchStep or not libraryFractionSame(c.progress, t.progress) then root.replaceChild(titleTile(list[i], m.data.states, m.data.progress, m.width, m.artHeight), i)
+        if c.title <> itemTitle(list[i]) or c.hdPosterUrl <> uiArtUrl(list[i], "poster") or c.shortDescriptionLine1 <> t.caption or c.watchStep <> t.watchStep or not libraryFractionSame(c.progress, t.progress) then root.replaceChild(titleTile(list[i], m.data.states, m.data.progress, m.width, m.artHeight), i)
     end for
 end sub
 
@@ -233,7 +234,18 @@ sub onGrid(event as object)
     for each x in m.all
         m.titleIds[x.id.ToStr()] = true
     end for
-    refill()
+    ' A later answer of the library's own keeps the tiles it can.
+    if m.view = "library" and m.grid.content <> invalid
+        m.ids = m.titleIds
+        restate()
+        note = titleCount()
+        if note <> m.note
+            m.note = note
+            drawBar()
+        end if
+    else
+        refill()
+    end if
 end sub
 
 ' A reload keeps the same title in focus while it stays listed.
@@ -257,8 +269,7 @@ sub fill()
     m.listed = ""
     m.ids = m.titleIds
     m.items = keptTitles()
-    m.note = formatCountOf(m.items.Count(), m.top.params.kind)
-    if barOn() and m.count <> invalid then m.note = formatCountOfAll(m.items.Count(), m.count, m.top.params.kind, false)
+    m.note = titleCount()
     drawBar()
     root = CreateObject("roSGNode", "ContentNode")
     for each item in m.items
@@ -267,6 +278,12 @@ sub fill()
     m.grid.content = root
     m.empty.text = uiPick(m.items.Count() = 0, libraryEmptyText(m.top.params.kind, m.view), "")
 end sub
+
+' The count of the titles m.items lists, of all when the filters hide some.
+function titleCount() as string
+    if barOn() and m.count <> invalid then return formatCountOfAll(m.items.Count(), m.count, m.top.params.kind, false)
+    return formatCountOf(m.items.Count(), m.top.params.kind)
+end function
 
 ' The library's titles the filters keep, in the sort's order.
 function keptTitles() as object
