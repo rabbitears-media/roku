@@ -334,6 +334,31 @@ end function
   assert.match(body(scene, "root"), /m\.global\.music\.command = \{ op: "stop" \}/, "leaving for a root view still stops it");
 });
 
+// tuneIn sets the queue aside where holdSong would hold it: at the stream's
+// position once one plays, else where the song was to start.
+test("tuning in sets the song aside where it was, or where it was to start", () => {
+  const files = musicPlayer(
+    "music-tune",
+    `function tunedFrom(playing as boolean) as object
+    musicSetUp("off")
+    m.heldMs = 90000
+    startSong()
+    if playing
+        onSong(started("x1"))
+        m.audio.state = "playing"
+        m.audio.position = 42.5
+    end if
+    tuneIn({ id: "st1", name: "Radio" })
+    stopStation()
+    return { heldMs: m.heldMs, index: m.index }
+end function
+`,
+  );
+  const v = brsValues({ starting: "tunedFrom(false)", playing: "tunedFrom(true)" }, files);
+  assert.deepEqual(v.starting, { heldMs: 90000, index: 0 }, "a song still starting comes back at its start");
+  assert.deepEqual(v.playing, { heldMs: 42500, index: 0 }, "a playing song comes back where it was");
+});
+
 // A paused Audio node would resume against the old address and fail there.
 test("a song paused when the server moves starts again at the new address where it was", () => {
   const files = musicPlayer(

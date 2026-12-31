@@ -257,11 +257,16 @@ sub failed(r as object, message as string)
     alert(message)
 end sub
 
-' Stops the song where it was, or where it was to start when no stream
-' played, and ends its session; play starts it there again.
+' Where the song is, or where it was to start when no stream played.
+function songMs() as integer
+    if m.stream <> invalid then return nowMs()
+    return m.startMs
+end function
+
+' Stops the song where it was, and ends its session; play starts it there
+' again.
 sub holdSong()
-    heldMs = m.startMs
-    if m.stream <> invalid then heldMs = nowMs()
+    heldMs = songMs()
     endSession()
     m.audio.control = "stop"
     m.heldMs = heldMs
@@ -424,7 +429,7 @@ end sub
 sub tuneIn(station as object)
     if m.station = invalid
         m.saved = { queue: m.queue, ordered: m.ordered, index: m.index, from: m.from, playlistId: m.playlistId, shuffle: m.shuffle, heldMs: m.heldMs }
-        if m.heldMs = invalid and m.index >= 0 then m.saved.heldMs = nowMs()
+        if m.heldMs = invalid and m.index >= 0 then m.saved.heldMs = songMs()
     end if
     endSession()
     m.ends.control = "stop"
