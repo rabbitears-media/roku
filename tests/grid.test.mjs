@@ -306,6 +306,10 @@ end sub
 sub batchStop()
 end sub
 
+sub loadShared()
+    GetGlobalAA().owed.Push("shared")
+end sub
+
 sub netDraw(name as string, args as object, handler as string)
     GetGlobalAA().owed.Push("read " + name)
     GetGlobalAA().asked = args
@@ -332,8 +336,9 @@ function gridWatch(view as string, change as object) as object
     return m.owed
 end function
 
-function gridOwed(owed as object) as object
+function gridOwed(owed as object, view as string) as object
     m.owed = []
+    m.view = view
     m.top = { params: { kind: "movie" } }
     m.global = { profileId: "p1" }
     onOwed(owed)
@@ -374,14 +379,23 @@ end function
       named: 'gridWatch("library", changeOf())',
       other: 'gridWatch("library", otherChange())',
       listing: 'gridWatch("playlists", changeOf())',
-      owed: "gridOwed({ watch: true })",
+      owed: 'gridOwed({ watch: true }, "library")',
+      playlistsOwed: 'gridOwed({ watch: true }, "playlists")',
+      collectionsOwed: 'gridOwed({ watch: true }, "collections")',
+      starred: 'gridOwed({ stateVersion: true }, "collections")',
     },
     grid,
   );
   assert.deepEqual(g.named, ["watch"], "a title the list holds is read at once");
   assert.deepEqual(g.other, ["minute true"], "another may move what the list follows");
-  assert.deepEqual(g.listing, ["minute true"], "a listing holds no titles");
+  assert.deepEqual(g.listing, ["watch"], "a playlist or collection the listing holds is read at once");
   assert.deepEqual(g.owed, ["now", "read gridStates"], "the states are read, which serves the minute rule");
+  assert.deepEqual(g.playlistsOwed, ["now", "read list", "shared"], "the playlists are listed again");
+  assert.deepEqual(g.collectionsOwed, ["now", "read list"], "the collections are listed again");
+  assert.deepEqual(g.starred, ["now", "read gridStates"], "a star reads the states, whatever the view");
+  const view = readRoot("components/views/GridView.brs");
+  assert.match(body(view, "fillListing"), /m\.ids = liveIds\(\[m\.items\]\)/, "a listing's ids are its own");
+  assert.match(body(view, "fill"), /m\.ids = m\.titleIds/, "the library's are its titles'");
   const media = ["components/views/MediaView.brs", "build/tests/watch-names-stub.brs"];
   const v = brsValues(
     {

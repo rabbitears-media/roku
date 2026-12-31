@@ -11,6 +11,7 @@ sub init()
     m.note = ""
     m.all = []
     m.ids = {}
+    m.titleIds = {}
     m.items = []
     m.playlists = []
     m.collections = []
@@ -68,9 +69,10 @@ sub onOwed(owed as object)
     if owed.libraryVersion = true
         load()
     else if owed.stateVersion = true or owed.watch = true
-        ' A read made for a change to a title shown serves the list as one for the others.
+        ' A read made for a change to something shown serves the list as one for the others.
         watchedNow()
-        reloadStates()
+        if owed.stateVersion = true then reloadStates()
+        if owed.watch = true then onWatchRead()
     end if
     if m.view = "stations" and owed.stationVersion = true then loadStations()
     if m.view = "playlists" and owed.playlistVersion = true then loadPlaylists()
@@ -102,11 +104,12 @@ sub reloadStates()
     netDraw("gridStates", { kind: m.top.params.kind, profileId: m.global.profileId }, "onGridStates")
 end sub
 
-' A change to a title the library lists reads the states at once; any other
-' may move what the list follows, which reads under the once-a-minute rule.
+' A change to a title, playlist or collection the view lists reads it at
+' once; any other may move what the list follows, which reads under the
+' once-a-minute rule.
 sub onWatch(event as object)
     if uiDropped(m.global, "watch") then return
-    if m.view = "library" and liveTouches(event.getData(), m.ids)
+    if liveTouches(event.getData(), m.ids)
         owe("watch")
     else
         watchedList(liveListFollows(m.view, m.sort))
@@ -222,9 +225,9 @@ sub onGrid(event as object)
     m.kidsOnly = m.asked
     if not m.asked then m.count = r.data.items.Count()
     m.all = r.data.items
-    m.ids = {}
+    m.titleIds = {}
     for each x in m.all
-        m.ids[x.id.ToStr()] = true
+        m.titleIds[x.id.ToStr()] = true
     end for
     refill()
 end sub
@@ -248,6 +251,7 @@ sub fill()
     end if
     makeGrid(false)
     m.listed = ""
+    m.ids = m.titleIds
     m.items = keptTitles()
     m.note = formatCountOf(m.items.Count(), m.top.params.kind)
     if barOn() and m.count <> invalid then m.note = formatCountOfAll(m.items.Count(), m.count, m.top.params.kind, false)
@@ -276,6 +280,7 @@ sub fillListing(items as object)
     if m.listed = m.view then at = m.grid.itemFocused
     m.listed = m.view
     m.items = items
+    m.ids = liveIds([m.items])
     countNote()
     root = CreateObject("roSGNode", "ContentNode")
     addTiles(root, m.items)
