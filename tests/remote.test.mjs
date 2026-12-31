@@ -970,6 +970,7 @@ end function
   assert.deepEqual(v.page.songs.map((s) => s.id), ["s2", "s1"], "in the server's order");
   assert.equal(v.page.index, 0, "from its first");
   assert.ok(read("components/views/ArtistView.brs").includes("musicArtistLoad(m.artist.id)"), "oldest album first, as musicArtistLoad has it");
+  assert.match(read("components/views/ArtistView.brs"), /if m\.shuffle\n(?:\s+'[^\n]*\n)*\s+netLoad\("rest", \{ op: "listMusicSongs", params: \{\}, query: \{ artistId: m\.artist\.id, sort: "released" \}, offset: 0 \}, "onAllSongs"\)/, "a Shuffle deals from every song");
 });
 
 test("Play on a playlist or collection reads only its rows, its place and the edition the movie it starts resumes in", () => {

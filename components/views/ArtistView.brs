@@ -1,6 +1,6 @@
 ' params.artist is the MusicArtist; Popular and the albums are loaded.
-' Play and Shuffle take the artist's songs, album by album: the first 400
-' at once, the rest as the queue plays.
+' Play takes the artist's songs, album by album: the first 400 at once, the
+' rest as the queue plays; Shuffle takes every song at once.
 sub init()
     m.top.observeField("focusedChild", "uiRestore")
     m.global.music.observeFieldScoped("now", "onNow")
@@ -147,7 +147,12 @@ function onKeyEvent(key as string, press as boolean) as boolean
     key = uiPlayKey(key)
     if key = "OK" and (m.current = "play" or m.current = "shuffle")
         m.shuffle = m.current = "shuffle"
-        netLoad("list", musicArtistLoad(m.artist.id), "onAllSongs")
+        if m.shuffle
+            ' A Shuffle deals from every song, as Apple's does.
+            netLoad("rest", { op: "listMusicSongs", params: {}, query: { artistId: m.artist.id, sort: "released" }, offset: 0 }, "onAllSongs")
+        else
+            netLoad("list", musicArtistLoad(m.artist.id), "onAllSongs")
+        end if
         return true
     end if
     if key = "OK" and m.current = "favorite"
