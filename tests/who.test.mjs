@@ -19,3 +19,11 @@ test("a PIN digit or Delete changes only the dots", () => {
   assert.doesNotMatch(select, /draw\(\)/, "no digit rebuilds the screen");
   assert.match(/^sub markDots\(.*?^end sub/ms.exec(view)[0], /m\.dots\[i\]\.blendColor = /);
 });
+
+test("a lock heard before the launch's first view leaves Who's watching to the launch, whose unlock clears it", () => {
+  const scene = read("../components/MainScene.brs");
+  const body = (name) => new RegExp(`^sub ${name}\\(.*?^end sub`, "ms").exec(scene)[0];
+  assert.match(body("onLocked"), /if m\.stack\.Count\(\) = 0 then return/);
+  assert.match(body("onRemembered"), /then home\(\)/);
+  assert.match(body("home"), /m\.global\.locked = false\n\s+root\("TabsView"/, "the tabs follow and keep as unlocked");
+});

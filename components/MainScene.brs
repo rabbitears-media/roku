@@ -253,7 +253,9 @@ sub onRemembered(event as object)
     if event.getData().ok then home() else pick({})
 end sub
 
+' The launch found the profile unlocked, whatever a reply said before.
 sub home()
+    m.global.locked = false
     root("TabsView", {})
     route()
 end sub
@@ -299,7 +301,9 @@ sub forgotten()
     root("SignInView", {})
 end sub
 
+' Before the launch's first view, the launch decides whether Who's watching shows.
 sub onLocked()
+    if m.stack.Count() = 0 then return
     if m.global.locked and m.stack.Peek().subtype() <> "WhoView" then pick({})
 end sub
 
