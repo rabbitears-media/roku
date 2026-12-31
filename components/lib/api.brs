@@ -183,7 +183,7 @@ end function
 ' was built for; make spec sets it, and tests/spec.test.mjs holds it to
 ' openapi.yaml.
 function queueApiVersion() as string
-    return "0.61.1"
+    return "0.63.0"
 end function
 
 ' The headers every request carries: the app version, which error reports
@@ -234,8 +234,8 @@ function apiNames() as object
         "discNumber", "discoveredLocally", "dismissedAt", "diskFreeBytes", "diskTotalBytes", "downloadId", "durationMs"
         "editionId", "editionName", "effectiveAtMs", "effectivePositionMs", "endMs", "endedAt", "endsAt", "entryId", "episodeNumber"
         "expiresAt", "expiresInDays", "externalId", "fetchedAt", "ffmpegCommand", "filterMode"
-        "finishedAt", "floorMs", "folderId", "forKids", "fromAvatarUrl", "fromColor", "frameRate", "frameUrl", "fromName", "fromProfileId", "fromSessionId", "genreId", "hasPin"
-        "hdrFormat", "hdrFormats", "headshotUrl", "hideKidsContent", "householdId", "householdIds", "householdName", "identityId", "identityReviewId", "imageUrl", "inProgress"
+        "finishedAt", "firstEpisodeYear", "floorMs", "folderId", "forKids", "fromAvatarUrl", "fromColor", "frameRate", "frameUrl", "fromName", "fromProfileId", "fromSessionId", "genreId", "hasPin"
+        "hdrFormat", "hdrFormats", "headshotUrl", "hideKidsContent", "householdId", "householdIds", "householdName", "identityId", "identityReviewId", "ifModifiedAt", "imageUrl", "inProgress"
         "intervalMs", "intervalSeconds", "inviteExpiresAt", "invitedBy", "isAdmin", "isDefault"
         "isForced", "itemCount", "itemId", "itemIds", "itemKind", "joinBy", "joinCode", "joinCodeId", "joinMsLeft"
         "joinedAt", "kidNames", "kidsContent", "kidsContentOverride", "lastPlayedAt", "lastRun", "lastScannedAt"
@@ -267,7 +267,7 @@ function apiNames() as object
         "accountName", "apiKey", "apiKeyId", "fromHomeNetwork", "lastUsedAt", "passwordReset", "passwordSet"
         "setupFromHere", "shownAudience"
         "bitrateBps", "clientIp", "deviceAccountId", "deviceModel", "endMessage", "endReason", "endedById", "endedByName"
-        "measuredBitrateBps", "pauseChangedAt", "rungBitrateBps", "serverId", "showTitle", "stationName", "telemetryAt"
+        "measuredBitrateBps", "pauseChangedAt", "rungBitrateBps", "serverId", "showIds", "showTitle", "stationName", "telemetryAt"
         "videoCodec", "videoHeight", "videoWidth", "driftMs", "holdId"
         "friendsSince", "serverKey", "spkiSha256"
         "afterVersion", "hasClientSecret", "hasPassword", "hasTmdbKey", "mediaCookie", "ownerAccountId", "ownerHouseholdId", "videoEncoder"
