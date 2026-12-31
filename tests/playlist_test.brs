@@ -70,7 +70,63 @@ sub testPlayOrderStartsAtAnEntrysFirstRow()
     assertEqual(r.playables.Count(), 4, "nothing is deduplicated")
     assertEqual(r.playables[2].id, 41)
     assertEqual(playOrderFrom(rows, invalid).index, 0)
-    assertEqual(playOrderFrom(rows, 99).index, 0, "an unknown entry plays from the top")
+    assertEqual(playOrderFrom(rows, 99).index, invalid, "an unknown entry plays nothing")
+end sub
+
+function showRows() as object
+    return [
+        { entryId: 1, itemId: 5, kind: "movie", item: { id: 5 } }
+        { entryId: 2, itemId: 11, kind: "episode", item: { id: 11, seasonNumber: 1 } }
+        { entryId: 2, itemId: 12, kind: "episode", item: { id: 12, seasonNumber: 1 } }
+        { entryId: 2, itemId: 13, kind: "episode", item: { id: 13, seasonNumber: 1 } }
+    ]
+end function
+
+sub testAShowEntryPlaysAtItsResumePoint()
+    states = { "12": { positionMs: 5000, watched: false, lastPlayedAt: "2025-01-02T00:00:00Z" } }
+    assertEqual(playOrderFrom(showRows(), 2, states).index, 2, "the episode in progress")
+    states = { "11": { positionMs: 0, watched: true, lastPlayedAt: "2025-01-02T00:00:00Z" } }
+    assertEqual(playOrderFrom(showRows(), 2, states).index, 2, "the episode after the last watched")
+    assertEqual(playOrderFrom(showRows(), 2, {}).index, 1, "nothing played: the first")
+    assertEqual(playOrderFrom(showRows(), 2).index, 1, "no states: the first")
+    states = { "11": { positionMs: 0, watched: true, lastPlayedAt: "a" }, "12": { positionMs: 0, watched: true, lastPlayedAt: "b" }, "13": { positionMs: 0, watched: true, lastPlayedAt: "c" } }
+    assertEqual(playOrderFrom(showRows(), 2, states).index, 1, "all watched: the first")
+end sub
+
+sub testAnEntryOfNoPlayingRowsPlaysNothing()
+    rows = [{ entryId: 1, itemId: 5, kind: "movie", item: { id: 5 } }, { entryId: 2, itemId: 6, kind: "podcast" }]
+    assertEqual(playOrderFrom(rows, 2, {}).index, invalid, "its row plays nothing")
+    assertEqual(playOrderFrom(rows, 3, {}).index, invalid, "it has no row")
+    assertEqual(playOrderFrom(rows, invalid, {}).index, 0, "the whole order starts at the top")
+end sub
+
+sub testACollectionEntryPlaysItsMovieInProgressElseAfterTheLastWatched()
+    rows = [
+        { entryId: 1, itemId: 41, kind: "movie", item: { id: 41 } }
+        { entryId: 1, itemId: 42, kind: "movie", item: { id: 42 } }
+        { entryId: 1, itemId: 43, kind: "movie", item: { id: 43 } }
+        { entryId: 2, itemId: 51, kind: "movie", item: { id: 51 } }
+    ]
+    states = { "42": { positionMs: 9000, watched: false, lastPlayedAt: "2025-01-02T00:00:00Z" } }
+    assertEqual(playOrderFrom(rows, 1, states).index, 1, "in progress")
+    states = { "41": { positionMs: 0, watched: true, lastPlayedAt: "2025-01-02T00:00:00Z" } }
+    assertEqual(playOrderFrom(rows, 1, states).index, 1, "after the last watched")
+    states = { "41": { positionMs: 0, watched: true, lastPlayedAt: "a" }, "43": { positionMs: 0, watched: true, lastPlayedAt: "b" } }
+    assertEqual(playOrderFrom(rows, 1, states).index, 0, "the last watched is the last: the first, not the first unwatched")
+    assertEqual(playOrderFrom(rows, 1, {}).index, 0, "nothing played: the first")
+end sub
+
+sub testAChannelEntryPlaysItsNewestVideoInProgressElseItsNewest()
+    rows = [
+        { entryId: "a", itemId: "v1", kind: "video", video: { id: "v1", publishedOn: "2025-01-01", positionMs: 0 } }
+        { entryId: "a", itemId: "v2", kind: "video", video: { id: "v2", publishedOn: "2025-03-01", positionMs: 0 } }
+        { entryId: "a", itemId: "v3", kind: "video", video: { id: "v3", publishedOn: "2025-02-01", positionMs: 4000 } }
+        { entryId: "a", itemId: "v4", kind: "video", video: { id: "v4", publishedOn: "2024-12-01", positionMs: 8000 } }
+    ]
+    assertEqual(playOrderFrom(rows, "a", {}).index, 2, "the newest in progress")
+    rows[2].video.positionMs = 0
+    rows[3].video.positionMs = 0
+    assertEqual(playOrderFrom(rows, "a", {}).index, 1, "none in progress: the newest")
 end sub
 
 sub testPlayOrderOfSongsIsTheirSongObjects()
@@ -156,7 +212,7 @@ sub testAnEntryOfAnUnknownKindShowsNeutrally()
     assertEqual(playlistEntryCaption(e), "")
     assertEqual(playlistEntryArtId(e), uid(9))
     assertEqual(playlistEntryArtPath(e), "")
-    assertEqual(playOrderFrom([e], uid(9)), { playables: [], index: 0 })
+    assertEqual(playOrderFrom([e], uid(9)), { playables: [], index: invalid })
 end sub
 
 ' OK on a row opens what the row is; a song has no page and plays instead.

@@ -79,23 +79,69 @@ function playlistEntryRoute(e as object) as dynamic
 end function
 
 ' What the play order plays, an item or a song per row carrying the row's
-' editionId, and where an entry's first row sits among them; an unknown or
-' absent entry starts at the top.
-function playOrderFrom(rows as object, entryId as dynamic) as object
+' editionId, and where an entry's place sits among them, as playlistEntryStart
+' has it with states, the profile's watch states by item id: invalid for an
+' entry that plays nothing; without an entry, the top.
+function playOrderFrom(rows as object, entryId as dynamic, states = {} as object) as object
     playables = []
-    index = invalid
+    own = []
     for each r in rows
         p = r.item
         if r.kind = enumKinds().song then p = r.song
         if r.kind = enumKinds().video then p = r.video
         if p <> invalid
             if r.editionId <> invalid then p.AddReplace("editionId", r.editionId)
-            if index = invalid and entryId <> invalid and r.entryId = entryId then index = playables.Count()
+            if entryId <> invalid and r.entryId = entryId then own.Push({ at: playables.Count(), row: r })
             playables.Push(p)
         end if
     end for
-    if index = invalid then index = 0
+    index = 0
+    if entryId <> invalid then index = playlistEntryStart(own, states)
     return { playables: playables, index: index }
+end function
+
+' Which of an entry's playing rows, each { at, row }, its Play starts, as the
+' other clients start it: a show or season's by libraryNextEpisode, a
+' collection's movie by libraryResumePoint, a channel's newest video in
+' progress, else its newest; else the first. Gives at of that row; invalid
+' for none.
+function playlistEntryStart(own as object, states as object) as dynamic
+    if own.Count() = 0 then return invalid
+    items = []
+    for each o in own
+        items.Push(o.row.item)
+    end for
+    k = 0
+    kind = own[0].row.kind
+    if kind = enumKinds().episode
+        k = libraryNextEpisode(items, states)
+    else if kind = enumKinds().movie
+        k = libraryResumePoint(items, states)
+    else if kind = enumKinds().video
+        k = playlistNewestVideo(own)
+    end if
+    if k < 0 then k = 0
+    return own[k].at
+end function
+
+' Index of the video of own with the latest publishedOn among those in
+' progress, else among all of them; the first of equals.
+function playlistNewestVideo(own as object) as integer
+    best = -1
+    bestGoing = false
+    bestAt = ""
+    for i = 0 to own.Count() - 1
+        v = own[i].row.video
+        going = v.positionMs <> invalid and v.positionMs > 0
+        at = ""
+        if v.publishedOn <> invalid then at = v.publishedOn
+        if best < 0 or (going and not bestGoing) or (going = bestGoing and at > bestAt)
+            best = i
+            bestGoing = going
+            bestAt = at
+        end if
+    end for
+    return best
 end function
 
 ' What a queue starting at songs[index] takes from songs, as { songs, index,

@@ -1,7 +1,7 @@
 ' params.list is a Playlist of movies, tv or music. Each entry is one row,
 ' a container too; Play, and the remote's Play on a row, play the play
 ' order, which the server expands and this view reads whole, from the top or
-' from that entry. OK on a row opens its page, and plays from a song.
+' from that entry's place. OK on a row opens its page, and plays from a song.
 sub init()
     m.top.observeField("focusedChild", "uiRestore")
     m.list = invalid
@@ -229,9 +229,9 @@ sub onOrder(event as object)
         m.notice.text = "Couldn't play: " + r.message
         return
     end if
-    order = playOrderFrom(r.data, m.entryId)
+    order = playOrderFrom(r.data, m.entryId, m.states)
     count = order.playables.Count()
-    if count = 0 then return
+    if count = 0 or order.index = invalid then return
     list = m.top.params.list
     if m.music
         at = order.index
