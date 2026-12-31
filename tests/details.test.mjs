@@ -161,7 +161,7 @@ test("a video's neighbors are the server's, read in one request on every load", 
 test("a details answer like the one drawn redraws nothing", () => {
   const on = body(readRoot("components/common/details.brs"), "onDetails");
   assert.match(on, /answer = FormatJson\(d\)\s+if answer <> "" and answer = m\.answer then return\s+m\.answer = answer\s+m\.d = d\s+redraw\(\)/);
-  assert.match(on, /if not r\.ok\s+m\.answer = invalid/, "a failure clears the page, so the next answer draws");
+  assert.match(on, /if not r\.ok\s+'[^\n]*\n\s+if m\.d <> invalid then return/, "a failure leaves a drawn page, with its answer");
 });
 
 test("a redraw keeps each list's place, over the place the draw jumps to", async () => {
@@ -306,6 +306,23 @@ function merged() as object
     return { d: m.d, drawn: m.drawn }
 end function
 
+function failedReload(drawn as boolean) as object
+    m.top = CreateObject("roSGNode", "Group")
+    m.top.CreateChild("Group")
+    m.d = invalid
+    m.answer = invalid
+    if drawn
+        m.d = { item: { id: "se1" } }
+        m.answer = FormatJson(m.d)
+    end if
+    onDetails({ getData: failedAnswer })
+    return { drawn: m.d <> invalid, answer: m.answer <> invalid, children: m.top.getChildCount() }
+end function
+
+function failedAnswer() as object
+    return { ok: false, message: "down" }
+end function
+
 function keptAnswer() as object
     return { ok: true, data: { kept: true, item: { id: "se1", name: "new" }, states: { e1: { watched: true } }, progress: invalid } }
 end function
@@ -326,6 +343,8 @@ end sub
       first: "asked({ watch: true }, false, false)",
       flight: "asked({ watch: true }, true, true)",
       merged: "merged()",
+      failedDrawn: "failedReload(true)",
+      failedFirst: "failedReload(false)",
     },
     ["components/common/ui.brs", "components/common/details.brs", "build/tests/details-kept-stub.brs"],
   );
@@ -340,6 +359,8 @@ end sub
   assert.deepEqual(v.merged.d.states, { e1: { watched: true } });
   assert.equal(v.merged.d.favorite, true);
   assert.equal(v.merged.d.kept, undefined);
+  assert.deepEqual(v.failedDrawn, { drawn: true, answer: true, children: 1 }, "a failed reload leaves the drawn page, and what answers it");
+  assert.deepEqual(v.failedFirst, { drawn: false, answer: false, children: 1 }, "a failed first read draws the error alone");
 });
 
 test("Cast and Crew list every person in a row that scrolls, each opening their page", async () => {

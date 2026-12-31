@@ -24,7 +24,8 @@ end sub
 sub onDetails(event as object)
     r = event.getData()
     if not r.ok
-        m.answer = invalid
+        ' A reload that fails leaves the page drawn; only a first read draws the error.
+        if m.d <> invalid then return
         focused = m.top.isInFocusChain()
         uiClear(m.top)
         uiLoadFailed(m.top, r)
