@@ -74,7 +74,7 @@ test("a watch-state change has only the grid on screen read its states again, no
   const grid = readRoot("components/views/GridView.brs");
   const handler = body(grid, "onOwed");
   assert.match(handler, /owed\.libraryVersion = true\s+load\(\)/);
-  assert.match(handler, /owed\.stateVersion = true\s+reloadStates\(\)/);
+  assert.match(handler, /owed\.stateVersion = true or owed\.watch = true\n(?:\s+'[^\n]*\n)*\s+watchedNow\(\)\s+reloadStates\(\)\s+end if/);
   // owed.brs holds a hidden or covered grid's reads; its own visible stays
   // true under a pushed view.
   assert.match(grid, /m\.global\.observeFieldScoped\("stateVersion", "onVersion"\)/);
