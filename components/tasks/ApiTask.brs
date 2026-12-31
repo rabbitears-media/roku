@@ -167,9 +167,9 @@ function statesById(profileId as string, parentId = invalid as dynamic, kinds = 
 end function
 
 ' Watch states that only decorate a screen, as its resume bars: none when
-' they fail.
+' they fail. Only a movie's and an episode's mark a title.
 function decorStates(profileId as string, parentId = invalid as dynamic) as object
-    r = statesById(profileId, parentId)
+    r = statesById(profileId, parentId, [enumKinds().movie, enumKinds().episode])
     if r.ok then return r.data
     return {}
 end function

@@ -16,7 +16,7 @@ function stub() {
   const file = "build/tests/states-stub.brs";
   writeFileSync(
     join(root, file),
-    `${["statesById", "loadGridStates", "progressById"].map((n) => body(tasks, n)).join("\n\n")}
+    `${["statesById", "decorStates", "loadGridStates", "progressById"].map((n) => body(tasks, n)).join("\n\n")}
 
 function sendAll(op as string, params as object, query as object, max = 0 as integer, offset = 0 as dynamic) as object
     GetGlobalAA().calls.Push({ op: op, query: query })
@@ -41,6 +41,10 @@ function pull(features as dynamic, load as string, kind as string) as object
     if load = "grid"
         r = loadGridStates({ profileId: "p1", kind: kind })
         for each id in r.data.states
+            ids.Push(id)
+        end for
+    else
+        for each id in decorStates("p1")
             ids.Push(id)
         end for
     end if
@@ -68,4 +72,13 @@ test("a grid reads only its kind's watch states from a server that filters them,
   assert.deepEqual(v.movies, { ids: ["m1"], queries: [{ kind: "movie" }] });
   assert.deepEqual(v.shows, { ids: [], queries: [{ kind: "show" }] });
   assert.deepEqual(v.older, { ids: ["e1", "m1", "s1"], queries: [{}] }, "no feature, the old pull");
+});
+
+test("a screen's decoration reads a server's movie and episode states, never the songs', and every state from one that cannot filter", () => {
+  const v = brsValues(
+    { filtered: 'pull(["watch-state-filters"], "decor", "")', older: 'pull([], "decor", "")' },
+    [stub()],
+  );
+  assert.deepEqual(v.filtered, { ids: ["e1", "m1"], queries: [{ kind: "movie" }, { kind: "episode" }] });
+  assert.deepEqual(v.older, { ids: ["e1", "m1", "s1"], queries: [{}] });
 });
