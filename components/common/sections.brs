@@ -4,6 +4,8 @@
 ' The rows at x, w wide, under the bar; from names where a song plays from.
 sub sectionsInit(x as integer, w as integer, from as string)
     m.sections = []
+    m.titles = []
+    m.ids = {}
     m.states = {}
     m.progress = {}
     m.from = from
@@ -25,6 +27,7 @@ end sub
 sub show(sections as object)
     m.none.text = ""
     m.sections = sections
+    m.titles = []
     root = CreateObject("roSGNode", "ContentNode")
     sizes = []
     heights = []
@@ -43,6 +46,7 @@ sub show(sections as object)
         for each x in s.items
             if s.kind = "movies" or s.kind = "shows"
                 row.appendChild(titleTile(x, m.states, m.progress, w, h))
+                m.titles.Push(x)
             else
                 c = row.CreateChild("ContentNode")
                 c.addFields({ itemId: x.id, artWidth: w, artHeight: h, watchStep: -1, glyph: s.kind, round: s.kind = "artists" or s.kind = "channels" or s.kind = "people" })
@@ -72,6 +76,7 @@ sub show(sections as object)
         sizes.Push([w, h + 80])
         heights.Push(h + 150)
     end for
+    m.ids = liveIds([m.titles])
     m.results.rowItemSize = uiRowSizes(sizes)
     m.results.rowHeights = heights
     m.results.content = root

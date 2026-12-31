@@ -2,7 +2,7 @@
 // OK and Play on a result play it alone, never the results after it.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { brsValues } from "./brs-eval.mjs";
 
@@ -220,4 +220,43 @@ end function
   );
   const v = brsValues({ r: "searchFailed()" }, ["components/common/ui.brs", "components/common/tiles.brs", "components/common/sections.brs", "components/views/SearchView.brs", "build/tests/search-failed-stub.brs"]);
   assert.deepEqual(v.r, { rows: 0, sections: 0, none: "Couldn't load: timed out" });
+});
+
+test("Search tests a watch change against the titles it shows, not its songs or videos", () => {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  writeFileSync(
+    join(root, "build/tests/search-titles-stub.brs"),
+    `function searchTitles() as object
+    m.states = {}
+    m.progress = {}
+    m.none = { text: "" }
+    m.results = {}
+    show([
+        { title: "Movies", kind: "movies", items: [{ id: "m1", kind: "movie", parsedTitle: "Dune" }] },
+        { title: "TV", kind: "shows", items: [{ id: "e1", kind: "episode", showId: "s1", parsedTitle: "Pilot" }, { id: "s1", kind: "show", parsedTitle: "Show" }] },
+        { title: "Songs", kind: "songs", items: [{ id: "x1", title: "Song", artistName: "A" }] },
+        { title: "Videos", kind: "videos", items: [{ id: "v1", title: "Clip", positionMs: 0, watched: false }] }
+    ])
+    ids = []
+    for each t in m.titles
+        ids.Push(t.id)
+    end for
+    return { titles: ids, ids: m.ids }
+end function
+`,
+  );
+  const v = brsValues({ r: "searchTitles()" }, ["components/common/ui.brs", "components/common/tiles.brs", "components/common/sections.brs", "build/tests/search-titles-stub.brs"]);
+  assert.deepEqual(v.r.titles, ["m1", "e1", "s1"]);
+  assert.deepEqual(Object.keys(v.r.ids).sort(), ["e1", "m1", "s1"], "the show of an episode is shown by its own tile");
+});
+
+test("a watch change to a result reads only the titles it touched, as Person does", () => {
+  const source = readFileSync(join(root, "components/views/SearchView.brs"), "utf8");
+  const handler = (name) => source.match(new RegExp(`^sub ${name}\\([\\s\\S]*?^end sub$`, "m"))[0];
+  assert.match(readFileSync(join(root, "components/views/SearchView.xml"), "utf8"), /common\/decor\.brs/);
+  assert.match(handler("onWatch"), /decorWatched\(event\.getData\(\)\)/);
+  assert.match(handler("onOwed"), /decorRead\(owed\)/);
+  assert.match(handler("decorDrawn"), /show\(m\.sections\)/);
+  assert.match(handler("init"), /netDraw\("decor", \{ profileId: m\.global\.profileId \}, "decorOnRead"\)/, "the first open reads every state");
+  assert.doesNotMatch(source, /onStates/);
 });

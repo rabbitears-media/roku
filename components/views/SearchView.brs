@@ -8,7 +8,7 @@ sub init()
     m.keyboard.translation = [uiMargin(), 200]
     m.keyboard.observeFieldScoped("text", "onText")
     sectionsInit(680, 1240, "Search")
-    netDraw("decor", { profileId: m.global.profileId }, "onStates")
+    netDraw("decor", { profileId: m.global.profileId }, "decorOnRead")
     m.global.observeFieldScoped("stateVersion", "onVersion")
     m.global.observeFieldScoped("watch", "onWatch")
     m.global.observeFieldScoped("shownVersion", "onUncovered")
@@ -28,9 +28,10 @@ function close() as dynamic
     return invalid
 end function
 
-' Results already shown follow the profile's state.
-sub onOwed(_owed as object)
-    netDraw("decor", { profileId: m.global.profileId }, "onStates")
+' Results already shown follow the profile's state and the watch changes they
+' show.
+sub onOwed(owed as object)
+    decorRead(owed)
 end sub
 
 sub onUncovered()
@@ -38,11 +39,7 @@ sub onUncovered()
 end sub
 
 ' Results showing are drawn again with the states read, the same tile in focus.
-sub onStates(event as object)
-    r = event.getData()
-    if not r.ok then return
-    m.states = r.data.states
-    m.progress = r.data.progress
+sub decorDrawn(_read as dynamic)
     if m.sections.Count() = 0 then return
     at = m.results.rowItemFocused
     show(m.sections)
@@ -101,5 +98,5 @@ end function
 ' Only a change to a title among the results reads the states again.
 sub onWatch(event as object)
     if uiDropped(m.global, "watch") then return
-    if liveTouches(event.getData(), liveIds([m.sections])) then owe("watch")
+    decorWatched(event.getData())
 end sub
