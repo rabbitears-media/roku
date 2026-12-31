@@ -37,7 +37,6 @@ sub draw()
         label = uiLabel(m.top, m.top.text, size, true, color, x, 0)
         label.height = h
         label.vertAlign = "center"
-        if m.top.maxWidth > 0 and x + label.boundingRect().width + pad > m.top.maxWidth then label.width = m.top.maxWidth - x - pad
         w = x + label.boundingRect().width + pad
     end if
     fill.width = w

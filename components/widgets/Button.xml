@@ -12,7 +12,5 @@
         <field id="kind" type="string" value="s" />
         <field id="small" type="boolean" value="false" />
         <field id="icon" type="string" />
-        <!-- Past this width the label ends in an ellipsis; 0 for none. -->
-        <field id="maxWidth" type="integer" onChange="draw" />
     </interface>
 </component>

@@ -305,7 +305,7 @@ sub onArtStatus(event as object)
 end sub
 
 ' Details' facts: text and tags ({ text, tag: true }) in one line, left to
-'' right, 18 apart, or with dots joined by the subline standard's
+' right, 18 apart, or with dots joined by the subline standard's
 ' separator; color is a uiColor name for text.
 sub uiFacts(parent as object, parts as object, x as integer, y as integer, dots = false as boolean)
     gap = 18
