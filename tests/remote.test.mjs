@@ -502,6 +502,82 @@ end function
   assert.equal(album.play.menu, null, "an album's Play is the music's, not a menu");
 });
 
+test("a shelf show's menu and Play read its progress as they open, and a failed read offers no mark", () => {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  writeFileSync(
+    join(root, "build/tests/remote-shelf-show-stub.brs"),
+    `sub shelfSetup()
+    m.global = { me: { profiles: [{ id: "p1", kind: "adult" }] }, profileId: "p1", music: {} }
+    m.top = {}
+    m.menuNode = invalid
+    m.menuTarget = invalid
+    m.calls = []
+    m.layout = [["related0"]]
+    m.current = "related0"
+    m.d = { item: { id: "m0", kind: "movie" }, states: {} }
+    m.related = [{ items: [{ id: "m1", kind: "movie", title: "m1" }, { id: "sh1", kind: "show", title: "Show" }] }]
+    m.controls = { related0: { rowItemFocused: [0, 1] } }
+end sub
+
+sub netCall(op as string, params as object, query as object, body as dynamic, callback as string)
+    m.calls.Push({ op: op, params: params, callback: callback })
+end sub
+
+sub netLoad(name as string, args as object, callback as string)
+end sub
+
+function answerData() as object
+    return GetGlobalAA().answer
+end function
+
+function shelfAsk(key as string) as object
+    shelfSetup()
+    taken = onKeyEvent(key, true)
+    return { taken: taken, calls: m.calls, menu: m.menuTarget <> invalid, navigate: m.top.navigate }
+end function
+
+function shelfAnswer(key as string, answer as object) as object
+    shelfSetup()
+    m.answer = answer
+    onKeyEvent(key, true)
+    onShelfShow({ getData: answerData })
+    labels = []
+    if m.menuTarget <> invalid
+        for each r in controlsMenu(m.menuTarget)
+            labels.Push(r.label)
+        end for
+    end if
+    return { labels: labels, navigate: m.top.navigate, calls: m.calls.Count() }
+end function
+`,
+  );
+  const progress = (p) => `{ ok: true, data: { showId: "sh1", seasons: 1, episodes: 5, ${p} } }`;
+  const v = brsValues(
+    {
+      ask: 'shelfAsk("options")',
+      askPlay: 'shelfAsk("play")',
+      done: `shelfAnswer("options", ${progress('unwatched: 0, inProgress: false, nextEpisodeId: invalid')})`,
+      going: `shelfAnswer("options", ${progress('unwatched: 3, inProgress: true, nextEpisodeId: "e2"')})`,
+      failed: 'shelfAnswer("options", { ok: false, status: 500, data: invalid })',
+      play: `shelfAnswer("play", ${progress('unwatched: 3, inProgress: true, nextEpisodeId: "e2"')})`,
+    },
+    ["components/common/ui.brs", "components/common/view.brs", "components/common/menu.brs", "components/views/DetailsView.brs", "build/tests/remote-shelf-show-stub.brs"],
+  );
+  for (const k of ["ask", "askPlay"]) {
+    assert.deepEqual(v[k].calls, [{ op: "getShowProgress", params: { profileId: "p1", showId: "sh1" }, callback: "onShelfShow" }], "reads the show's progress");
+    assert.equal(v[k].taken, true);
+    assert.equal(v[k].menu, false, "nothing opens until it answers");
+    assert.equal(v[k].navigate, null);
+  }
+  assert.ok(v.done.labels.includes("Mark all as unwatched") && !v.done.labels.includes("Mark all as watched"), "a fully watched show");
+  assert.ok(v.done.labels.includes("Play"));
+  assert.ok(v.going.labels.includes("Mark all as watched") && !v.going.labels.includes("Mark all as unwatched"), "a show in progress");
+  assert.ok(v.going.labels.includes("Resume"));
+  assert.ok(v.failed.labels.includes("Play") && !v.failed.labels.some((l) => l.startsWith("Mark")), "no mark without its progress");
+  assert.deepEqual(v.play.navigate, { to: "player", item: { id: "e2" } }, "Play plays the next episode its progress names");
+  assert.equal(v.play.calls, 1, "and reads no episodes");
+});
+
 test("Play in a station's player shows the overlay, its pause dimmed and never focused, and pauses nothing", () => {
   const player = readRoot("components/views/PlayerView.brs");
   const handler = body(player, "onKeyEvent");

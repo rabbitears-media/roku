@@ -488,7 +488,13 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if (key = "options" or key = "play") and m.current <> invalid and Left(m.current, 7) = "related"
         at = m.controls[m.current].rowItemFocused[1]
         if at < 0 then return false
-        t = itemMenuTitle(m.related[m.current.Mid(7).ToInt()].items[at], m.d.states, {})
+        m.shelfItem = m.related[m.current.Mid(7).ToInt()].items[at]
+        m.shelfKey = key
+        if m.shelfItem.kind = enumKinds().show
+            netCall("getShowProgress", { profileId: m.global.profileId, showId: m.shelfItem.id }, {}, invalid, "onShelfShow")
+            return true
+        end if
+        t = itemMenuTitle(m.shelfItem, m.d.states, {})
         if key = "play" then return itemMenuPlay(t)
         itemMenu(t)
         return true
@@ -501,3 +507,14 @@ function onKeyEvent(key as string, press as boolean) as boolean
     lift(m.current)
     return moved
 end function
+
+' A shelf show's menu or Play reads the show's progress as it opens; a read
+' that fails leaves the mark out, as no mark is better than a wrong one.
+sub onShelfShow(event as object)
+    r = event.getData()
+    progress = {}
+    if r.ok then progress[m.shelfItem.id.ToStr()] = r.data
+    t = itemMenuTitle(m.shelfItem, m.d.states, progress)
+    if not r.ok then t.unwatched = invalid
+    if m.shelfKey = "play" then itemMenuPlay(t) else itemMenu(t)
+end sub
