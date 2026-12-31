@@ -18,8 +18,8 @@ end function
 
 ' The context one ApiTask run starts with, the profile now active, with the
 ' folder's files listed, as the interpreter stops at reading a missing one.
-function cacheFresh(expired = 0 as integer) as object
-    ctx = cacheContext("tmp:/", cacheFakeSlot, cacheFakeFetch, expired)
+function cacheFresh(expired = 0 as integer, replies = invalid as dynamic) as object
+    ctx = cacheContext("tmp:/", cacheFakeSlot, cacheFakeFetch, expired, replies)
     ctx.files = {}
     for each f in ListDir("tmp:/")
         ctx.files[f] = true
@@ -98,6 +98,32 @@ sub testAnswersRefreshedTogetherSignalOnce()
     ctx = cacheFresh()
     assertEqual(cacheList(ctx), [21])
     assertEqual(apiResult(200, cacheGet(ctx, "listShowProgress", progress).text).data.items[0].id, 6)
+end sub
+
+sub testADrawnReadAnswersAgainAskingNothingThatIsNotKept()
+    ctx = cacheFixture()
+    cacheList(ctx)
+    cacheServes("/api/v2/items", cacheMovies(21))
+    states = { method: "GET", path: "/api/v2/profiles/1/watch-state", body: "" }
+    cacheServes(states.path, cacheMovies(7))
+    check = { method: "POST", path: "/api/v2/playability", body: "{""a"":1}" }
+    cacheServes(check.path, "{}")
+    replies = {}
+    ctx = cacheFresh(0, replies)
+    cacheList(ctx)
+    cacheGet(ctx, "listWatchStates", states)
+    cacheAsk(ctx, check)
+    assertTrue(cacheRefresh(ctx))
+    ctx = cacheFresh(0, replies)
+    assertEqual(cacheList(ctx), [21], "what the refresh kept")
+    assertEqual(cacheGet(ctx, "listWatchStates", states).text, cacheMovies(7))
+    cacheAsk(ctx, check)
+    assertEqual(cacheTimesAsked(states.path), 1, "a read nothing keeps is not asked again")
+    assertEqual(cacheTimesAsked(check.path), 1, "nor a question")
+    cacheAsk(ctx, { method: "POST", path: check.path, body: "{""a"":2}" })
+    assertEqual(cacheTimesAsked(check.path), 2, "one asked of another body is")
+    cacheAsk(cacheFresh(), check)
+    assertEqual(cacheTimesAsked(check.path), 3, "a run that answers once asks each time")
 end sub
 
 sub testTheSameAnswerFromTheServerSignalsNothing()

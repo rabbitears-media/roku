@@ -221,6 +221,10 @@ test("a read answers again only to a handler that draws it again", () => {
   const read = (p) => readFileSync(join(root, p), "utf8");
   const task = read("components/tasks/ApiTask.brs");
   assert.match(task, /if cacheRefresh\(m\.cache\) and apiAnswersAgain\(r\) then m\.top\.response = answer\(r\)/);
+  // Its second answer asks again only what is kept, as cacheAsk holds the rest.
+  assert.match(task, /if apiAnswersAgain\(r\) then m\.replies = \{\}/);
+  assert.match(task, /cacheContext\([^\n]*, m\.replies\)/);
+  assert.match(read("components/tasks/transport.brs"), /^\s+else\n\s+reply = cacheAsk\(m\.cache, req\)/m, "a question too");
   assert.doesNotMatch(read("components/MainScene.brs"), /cacheVersion/);
   const files = ["components/MainScene.brs", "components/MusicPlayer.brs", ...["components/common", "components/views"].flatMap((d) => readdirSync(join(root, d)).filter((f) => f.endsWith(".brs")).map((f) => `${d}/${f}`))];
   const once = ["onAllSongs", "onOrder", "onDeepItem", "onContainerRows", "onAddLists", "batchOnRows"];

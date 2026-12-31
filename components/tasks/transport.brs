@@ -156,7 +156,7 @@ function send(op as string, params = {} as object, query = {} as object, body = 
     if req.method = "GET"
         reply = cacheGet(m.cache, op, req)
     else
-        reply = deliver(req)
+        reply = cacheAsk(m.cache, req)
         if cacheMarks(op, reply.code)
             m.cache.expired = CreateObject("roDateTime").AsSeconds()
             m.global.cacheExpired = m.cache.expired

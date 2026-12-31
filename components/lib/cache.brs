@@ -11,8 +11,9 @@
 ' once a read may be kept. fetch: a function asking the server for
 ' { method, path } and answering { code, text, type, retryAfter }.
 ' expired: the second at or before which a kept answer is asked for first.
-function cacheContext(dir as string, slot as function, fetch as function, expired as integer) as object
-    return { dir: dir, slot: slot, at: invalid, fetch: fetch, expired: expired, behind: [], files: invalid }
+' replies: invalid, or what cacheAsk holds for a drawn read's two answers.
+function cacheContext(dir as string, slot as function, fetch as function, expired as integer, replies = invalid as dynamic) as object
+    return { dir: dir, slot: slot, at: invalid, fetch: fetch, expired: expired, behind: [], files: invalid, replies: replies }
 end function
 
 ' Reads never kept: what something waits on to change or what changes with
@@ -39,7 +40,7 @@ end function
 ' one when the server is down.
 function cacheGet(ctx as object, op as string, req as object) as object
     fetch = ctx.fetch
-    if cacheAsked().DoesExist(LCase(op)) then return fetch(req)
+    if cacheAsked().DoesExist(LCase(op)) then return cacheAsk(ctx, req)
     if ctx.at = invalid
         slot = ctx.slot
         ctx.at = slot()
@@ -59,6 +60,17 @@ function cacheGet(ctx as object, op as string, req as object) as object
         return cacheReply(kept)
     end if
     return reply
+end function
+
+' The server's reply to req, which nothing kept answers. With replies, a
+' request asked once more, as a drawn read's second answer asks it, takes
+' the reply held rather than ask again; only kept answers changed.
+function cacheAsk(ctx as object, req as object) as object
+    fetch = ctx.fetch
+    if ctx.replies = invalid then return fetch(req)
+    key = req.method + " " + req.path + " " + req.body
+    if not ctx.replies.DoesExist(key) then ctx.replies[key] = fetch(req)
+    return ctx.replies[key]
 end function
 
 ' Asks the server for each answer read from what is kept, taking a changed

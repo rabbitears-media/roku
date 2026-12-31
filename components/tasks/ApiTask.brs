@@ -9,8 +9,10 @@ end sub
 sub work()
     try
         r = m.top.request
+        if apiAnswersAgain(r) then m.replies = {}
         m.top.response = answer(r)
-        ' The second answer reads what the refresh just kept.
+        ' The second answer reads what the refresh just kept, and takes the
+        ' rest as the first had it.
         if cacheRefresh(m.cache) and apiAnswersAgain(r) then m.top.response = answer(r)
     catch e
         reportError(e.message, reportTrace(e))
@@ -31,7 +33,7 @@ function answer(r as object) as object
     ' shortcut: cachefs: is RAM the system shares, evicts when another app
     ' needs it, and empties at reboot, so a launch after one waits on the
     ' server; no other Roku store holds more than the registry's 32 KB.
-    m.cache = cacheContext("cachefs:/", cacheSlot, deliver, m.global.cacheExpired)
+    m.cache = cacheContext("cachefs:/", cacheSlot, deliver, m.global.cacheExpired, m.replies)
     if r.load = invalid then return send(r.op, r.params, r.query, r.body)
     a = r.args
     if r.load = "grid"
