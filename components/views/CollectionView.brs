@@ -109,6 +109,7 @@ sub refresh()
         m.controls.watched.icon = b.icon
         m.controls.watched.text = b.text
     end if
+    favoriteRefresh()
     list = m.controls.movies
     at = list.itemFocused
     root = CreateObject("roSGNode", "ContentNode")

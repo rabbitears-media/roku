@@ -81,3 +81,23 @@ end function
   assert.deepEqual(v.music.data.states, {});
   assert.ok(v.movies.calls.includes("listWatchStates") && !v.movies.calls.includes("listPlaylistEntries"));
 });
+
+test("a reload of a playlist or collection turns the Favorite button to the star it read", () => {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  writeFileSync(
+    join(root, "build/tests/favorite-stub.brs"),
+    `function starShown(on as boolean) as object
+    m.favorite = on
+    m.controls = { favorite: { text: "", kind: "s", icon: "lucide-star.png" } }
+    favoriteRefresh()
+    return m.controls.favorite
+end function
+`,
+  );
+  const v = brsValues({ on: "starShown(true)", off: "starShown(false)" }, ["components/common/favorite.brs", "build/tests/favorite-stub.brs"]);
+  assert.deepEqual(v.on, { text: "", kind: "p", icon: "lucide-star-filled.png" });
+  assert.deepEqual(v.off, { text: "", kind: "s", icon: "lucide-star.png" });
+  for (const view of ["PlaylistView", "CollectionView"]) {
+    assert.match(handler(read(`components/views/${view}.brs`), "refresh"), /^\s+favoriteRefresh\(\)$/m, view);
+  }
+});

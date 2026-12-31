@@ -13,6 +13,14 @@ sub favoriteToggle(kind as string, itemId as string)
     if c <> invalid then netCall(c.op, c.params, {}, invalid, "onFavorited")
 end sub
 
+' The button as m.favorite has it, where it stands.
+sub favoriteRefresh()
+    f = favoriteButton(m.favorite)
+    m.controls.favorite.kind = f.kind
+    m.controls.favorite.icon = f.icon
+    m.controls.favorite.text = f.text
+end sub
+
 ' Once the server has it, the button turns where it stands, and the views
 ' that read the profile's state, a Favorites filter among them, read it
 ' again. A failure leaves it as it was.

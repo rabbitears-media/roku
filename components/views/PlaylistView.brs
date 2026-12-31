@@ -77,6 +77,7 @@ sub refresh()
         m.controls.watched.icon = b.icon
         m.controls.watched.text = b.text
     end if
+    favoriteRefresh()
     at = m.list.itemFocused
     root = CreateObject("roSGNode", "ContentNode")
     addRows(root, m.entries)
