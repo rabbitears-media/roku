@@ -80,7 +80,10 @@ sub onOwed(owed as object)
     if owed.playlistVersion = true then loadShared()
     listing = { stations: "stationVersion", playlists: "playlistVersion" }[m.view]
     if owed.libraryVersion = true or (listing <> invalid and owed[listing] = true)
-        if owed.libraryVersion = true then m.channels = []
+        if owed.libraryVersion = true
+            m.channels = []
+            m.genres = []
+        end if
         if m.grid <> invalid then m.keep = m.grid.itemFocused
         load()
     else if owed.stateVersion = true and (not m.music or m.on.DoesExist("favorites"))

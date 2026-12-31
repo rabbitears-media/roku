@@ -179,6 +179,40 @@ end function
   assert.equal(v.latest.items, 1);
 });
 
+test("a scan makes a Music view read its Genre menu again", () => {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  writeFileSync(
+    join(root, "build/tests/media-scan-stub.brs"),
+    `function scanArgs() as object
+    m.top = { params: { kind: "music" } }
+    m.global = { profileId: "p1" }
+    m.view = "albums"
+    m.sorts = { albums: "added" }
+    m.reversed = {}
+    m.genres = [{ id: "g1", name: "Rock" }]
+    m.channels = []
+    m.on = {}
+    m.pick = invalid
+    m.grid = invalid
+    onOwed({ libraryVersion: true })
+    return m.asked
+end function
+
+sub netDraw(name as string, args as object, handler as string)
+    m.asked = args
+end sub
+
+sub watchedNow()
+end sub
+
+sub batchStop()
+end sub
+`,
+  );
+  const v = brsValues({ r: "scanArgs().genres" }, ["components/common/ui.brs", "components/views/MediaView.brs", "build/tests/media-scan-stub.brs"]);
+  assert.equal(v.r, true);
+});
+
 test("MediaView asks for the channels only while it has none, and counts every video from them", async () => {
   const { readFileSync } = await import("node:fs");
   mkdirSync(join(root, "build/tests"), { recursive: true });
@@ -221,5 +255,5 @@ end sub
   assert.match(on, /if r\.data\.channels\.Count\(\) > 0 then m\.channels = r\.data\.channels/);
   assert.match(on, /m\.all = r\.data\.all\s+(?:'[^\n]*\s+)*if m\.view = "videos" then m\.all = libraryVideoCount\(m\.channels\)/);
   const owed = /^sub onOwed\(.*?^end sub/ms.exec(view)[0];
-  assert.match(owed, /if owed\.libraryVersion = true then m\.channels = \[\]/, "a scan lists them again");
+  assert.match(owed, /if owed\.libraryVersion = true\s+m\.channels = \[\]\s+m\.genres = \[\]\s+end if/, "a scan lists them again");
 });
