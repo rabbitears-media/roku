@@ -77,8 +77,16 @@ end sub
 sub testLanguage()
     assertEqual(formatLanguage("eng"), "English")
     assertEqual(formatLanguage("spa"), "Spanish")
-    assertEqual(formatLanguage("xho"), "XHO")
     assertEqual(formatLanguage(invalid), "Unknown")
+    assertEqual([formatLanguage(""), formatLanguage("UND"), formatLanguage("und-US")], ["Unknown", "Unknown", "Unknown"])
+end sub
+
+sub testALanguageIsNamedByAnyIsoCodeAsTheOtherClientsNameIt()
+    assertEqual([formatLanguage("tur"), formatLanguage("heb"), formatLanguage("tha"), formatLanguage("xho")], ["Turkish", "Hebrew", "Thai", "Xhosa"])
+    assertEqual([formatLanguage("cze"), formatLanguage("ces"), formatLanguage("cs")], ["Czech", "Czech", "Czech"], "B, T and two-letter codes alike")
+    assertEqual([formatLanguage("en"), formatLanguage("EN"), formatLanguage("pt-BR"), formatLanguage("zh_Hant")], ["English", "English", "Portuguese", "Chinese"], "case and region dropped, as web")
+    assertEqual([formatLanguage("gre"), formatLanguage("nob"), formatLanguage("gla")], ["Greek", "Norwegian Bokmål", "Scottish Gaelic"], "the common name, not ISO's long one")
+    assertEqual([formatLanguage("xyz"), formatLanguage("xx-YY")], ["XYZ", "XX"], "a code no table names shows as itself, as web")
 end sub
 
 sub testAudioTrackIsItsLanguageAndChannels()
@@ -123,7 +131,7 @@ sub testSubtitlesLineListsAFewAndSummarizesMany()
     assertEqual(formatSubtitles(subs(["eng", "eng", "eng", "eng"])), "English")
     assertEqual(formatSubtitles(subs(["spa", "fre", "ger", "ita"])), "4 languages")
     assertEqual(formatSubtitles(subs(["spa", "spa/SDH", "spa", "spa"])), "Spanish, Spanish SDH")
-    assertEqual(formatSubtitles(subs(["EN-us", "en", "spa", "fre"])), "EN-US, EN, +2 other languages", "en and a region count as English")
+    assertEqual(formatSubtitles(subs(["EN-us", "en", "spa", "fre"])), "English, +2 other languages", "en and a region count as English, named once")
     assertEqual(formatSubtitles(subs(["eng", "und", "", "spa"])), "English, +2 other languages", "missing and und are one language")
     assertEqual(formatSubtitles(subs([])), "")
 end sub
