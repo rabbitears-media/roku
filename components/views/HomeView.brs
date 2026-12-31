@@ -30,23 +30,36 @@ function close() as dynamic
     return invalid
 end function
 
-' A change to a title Home shows reads it at once; one to any other title may
-' start or end a watch row, so it reads under the once-a-minute rule.
+' A change to a title Home shows reads it at once: the watch rows alone,
+' unless a row outside them marks it too. One to any other title may start
+' or end a watch row, so it reads under the once-a-minute rule.
 sub onWatch(event as object)
     if uiDropped(m.global, "watch") then return
-    if m.model <> invalid and liveTouches(event.getData(), liveIds([m.model.hero, m.model.rows]))
+    change = event.getData()
+    if m.model = invalid
+        watchedList(true)
+        return
+    end if
+    watch = [m.model.hero]
+    marks = []
+    for each row in m.model.rows
+        if row.tiles = "title" or row.tiles = "video" then marks.Push(row) else watch.Push(row)
+    end for
+    if liveTouches(change, liveIds(marks))
+        owe("marks")
+    else if liveTouches(change, liveIds(watch))
         owe("watch")
     else
         watchedList(true)
     end if
 end sub
 
-' Home reads whole once for whatever it owes; for a station's next
-' program only while a row shows stations.
+' Home reads once the rows libraryHomeKinds names for whatever it owes; for
+' a station's next program only while a row shows stations.
 sub onOwed(owed as object)
     if owed.Count() = 1 and owed.stationVersion = true and not showsStations() then return
     watchedNow()
-    load()
+    load(libraryHomeKinds(owed))
 end sub
 
 function showsStations() as boolean
@@ -58,7 +71,7 @@ function showsStations() as boolean
 end function
 
 sub onWatchRead()
-    load()
+    load(libraryHomeKinds({ watch: true }))
 end sub
 
 sub onUncovered()
@@ -67,8 +80,16 @@ sub onUncovered()
     watchedShown()
 end sub
 
-sub load()
-    netCall("getHome", { profileId: m.global.profileId }, { date: formatToday() }, invalid, "onHome")
+' Reads Home's rows of kinds, or with kinds invalid every row, as it does
+' until an answer is drawn; a read in flight, which this one drops, is read
+' with it.
+sub load(kinds = invalid as dynamic)
+    if m.home = invalid then kinds = invalid
+    if m.netTasks <> invalid and m.netTasks.DoesExist("onHome") then kinds = libraryHomeUnion(m.homeKinds, kinds)
+    m.homeKinds = kinds
+    query = { date: formatToday() }
+    if kinds <> invalid then query.rows = kinds
+    netCall("getHome", { profileId: m.global.profileId }, query, invalid, "onHome")
 end sub
 
 ' One ContentNode per tile, as TileItem draws it.
@@ -145,9 +166,12 @@ sub onHome(event as object)
     m.global.homeLoaded = true
     ' A failed reload keeps the Home drawn; only a first load says why.
     if not r.ok and m.model <> invalid then return
+    ' An answer of some rows takes their places in the one drawn.
+    data = r.data
+    if r.ok and m.homeKinds <> invalid then data = libraryHomePatched(m.home, r.data, m.homeKinds, profileActive(m.global.me, m.global.profileId).homeRows)
     ' "" for an answer FormatJson cannot write, which is drawn whatever it holds.
     drawn = ""
-    if r.ok then drawn = FormatJson(r.data)
+    if r.ok then drawn = FormatJson(data)
     if drawn <> "" and drawn = m.drawn then return
     m.drawn = drawn
     ' Read before the redraw removes the focused control.
@@ -162,7 +186,10 @@ sub onHome(event as object)
     m.controls = {}
     m.rings = {}
     m.layout = []
-    if r.ok then m.model = libraryHome(r.data)
+    if r.ok
+        m.home = data
+        m.model = libraryHome(data)
+    end if
     notice = libraryHomeNotice(r, m.model)
     if notice <> ""
         uiLabel(m.page, notice, 30, false, "dim", uiMargin(), 200)

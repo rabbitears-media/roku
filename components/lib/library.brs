@@ -175,6 +175,77 @@ function libraryHomeNotice(r as object, model as dynamic) as string
     return ""
 end function
 
+' The row kinds Home reads again for what it owes, as owe names it: the
+' watch rows for watch changes, On now alone for a station's, and invalid,
+' every row, for anything else.
+function libraryHomeKinds(owed as object) as dynamic
+    kinds = ["on_now"]
+    for each what in owed
+        if what = "watch"
+            kinds = ["continue_watching", "next_up", "on_now"]
+        else if what <> "stationVersion"
+            return invalid
+        end if
+    end for
+    return kinds
+end function
+
+' The row kinds of two reads of Home, a and b, together; invalid when either
+' reads every row.
+function libraryHomeUnion(a as dynamic, b as dynamic) as dynamic
+    if a = invalid or b = invalid then return invalid
+    kinds = []
+    seen = {}
+    for each k in a
+        kinds.Push(k)
+        seen[k] = true
+    end for
+    for each k in b
+        if not seen.DoesExist(k) then kinds.Push(k)
+    end for
+    return kinds
+end function
+
+' Home's answer home with each row of kinds as fresh, getHome's answer for
+' those kinds alone, has it: replaced, added where homeRows, the profile's
+' Account.homeRows, places its kind, or gone when fresh has none.
+function libraryHomePatched(home as object, fresh as object, kinds as object, homeRows as dynamic) as object
+    order = ["continue_watching"]
+    if homeRows <> invalid
+        for each r in homeRows
+            order.Push(r.kind)
+        end for
+    end if
+    order.Append(["next_up", "on_now", "occasion", "recently_added", "new_videos"])
+    place = {}
+    for i = 0 to order.Count() - 1
+        if not place.DoesExist(order[i]) then place[order[i]] = i
+    end for
+    read = {}
+    for each k in kinds
+        read[k] = true
+    end for
+    rows = []
+    for each r in home.rows
+        if not read.DoesExist(r.kind) then rows.Push(r)
+    end for
+    for each f in fresh.rows
+        if read.DoesExist(f.kind)
+            out = []
+            for each r in rows
+                if f <> invalid and place[r.kind] <> invalid and place[r.kind] > place[f.kind]
+                    out.Push(f)
+                    f = invalid
+                end if
+                out.Push(r)
+            end for
+            if f <> invalid then out.Push(f)
+            rows = out
+        end if
+    end for
+    return { rows: rows }
+end function
+
 ' A details page's occasion rows, as libraryRelated's shelves: each active
 ' occasion's titles but itemId, titled with the occasion's name; one left
 ' with no title has no row.

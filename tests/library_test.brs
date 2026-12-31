@@ -153,6 +153,67 @@ sub testHomeSaysWhyItFailedOrThatItHasNothingYet()
     assertEqual(libraryHomeNotice({ ok: true }, libraryHome({ rows: [{ kind: "recently_added", entries: [homeItem(2)] }] })), "", "rows to draw")
 end sub
 
+function homeRowKinds(home as object) as object
+    kinds = []
+    for each r in home.rows
+        kinds.Push(r.kind)
+    end for
+    return kinds
+end function
+
+sub testHomeReadsOnlyTheWatchRowsForWatchChangesAndOnNowForAStation()
+    watch = ["continue_watching", "next_up", "on_now"]
+    assertEqual(libraryHomeKinds({ watch: true }), watch)
+    assertEqual(libraryHomeKinds({ watch: true, stationVersion: true }), watch)
+    assertEqual(libraryHomeKinds({ stationVersion: true }), ["on_now"])
+    assertEqual(libraryHomeKinds({ watch: true, libraryVersion: true }), invalid, "every row")
+    assertEqual(libraryHomeKinds({ playlistVersion: true }), invalid)
+    assertEqual(libraryHomeKinds({ stateVersion: true }), invalid)
+    assertEqual(libraryHomeKinds({ marks: true }), invalid, "a mark a row outside the watch rows draws")
+end sub
+
+sub testAReadOfHomeAlsoReadsTheRowsOfTheOneItDrops()
+    assertEqual(libraryHomeUnion(["on_now"], ["continue_watching", "on_now"]), ["on_now", "continue_watching"])
+    assertEqual(libraryHomeUnion(invalid, ["on_now"]), invalid, "every row")
+    assertEqual(libraryHomeUnion(["on_now"], invalid), invalid)
+end sub
+
+sub testAReadOfSomeRowsReplacesThemInPlaceAndDropsTheEmptied()
+    home = {
+        rows: [
+            { kind: "continue_watching", entries: [homeItem(1)] }
+            { kind: "next_up", entries: [homeItem(2, "episode")] }
+            { kind: "recently_added", entries: [homeItem(3)] }
+            { kind: "on_now", entries: [{ station: { id: uid(4) } }] }
+        ]
+    }
+    order = [{ kind: "next_up", enabled: true }, { kind: "recently_added", enabled: true }, { kind: "on_now", enabled: true }]
+    p = libraryHomePatched(home, { rows: [{ kind: "next_up", entries: [homeItem(5, "episode")] }] }, ["continue_watching", "next_up", "on_now"], order)
+    assertEqual(homeRowKinds(p), ["next_up", "recently_added"])
+    assertEqual([p.rows[0].entries[0].item.id, p.rows[1].entries[0].item.id], [uid(5), uid(3)], "the row it did not read stays")
+    p = libraryHomePatched(home, { rows: [{ kind: "on_now", entries: [{ station: { id: uid(6) } }] }] }, ["on_now"], order)
+    assertEqual(homeRowKinds(p), ["continue_watching", "next_up", "recently_added", "on_now"], "only the rows read")
+    assertEqual(p.rows[3].entries[0].station.id, uid(6))
+end sub
+
+' Account.homeRows orders every row after continue_watching; a kind it
+' lacks follows in getHome's default order.
+sub testAReadOfSomeRowsAddsARowWhereTheProfilesOrderPlacesIt()
+    home = { rows: [{ kind: "recently_added", entries: [homeItem(3)] }, { kind: "new_videos", entries: [{ video: { id: uid(4) } }] }] }
+    fresh = {
+        rows: [
+            { kind: "continue_watching", entries: [homeItem(1)] }
+            { kind: "next_up", entries: [homeItem(2, "episode")] }
+            { kind: "on_now", entries: [{ station: { id: uid(5) } }] }
+        ]
+    }
+    order = [{ kind: "recently_added", enabled: true }, { kind: "next_up", enabled: true }, { kind: "on_now", enabled: true }]
+    p = libraryHomePatched(home, fresh, ["continue_watching", "next_up", "on_now"], order)
+    assertEqual(homeRowKinds(p), ["continue_watching", "recently_added", "next_up", "on_now", "new_videos"])
+    p = libraryHomePatched(home, fresh, ["continue_watching", "next_up", "on_now"], invalid)
+    assertEqual(homeRowKinds(p), ["continue_watching", "next_up", "on_now", "recently_added", "new_videos"], "the default order")
+end sub
+
 sub testHomeKeepsEachEntrysStateAndShowProgressForItsTile()
     h = libraryHome({
         rows: [{
