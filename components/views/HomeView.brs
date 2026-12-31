@@ -250,12 +250,7 @@ sub onHome(event as object)
             row.title = group.title
             today = formatToday()
             for each v in group.entries
-                c = tile(v, v.title, formatVideoSubline(v, today, true), "poster", 400, 225)
-                c.glyph = "video"
-                c.watchStep = libraryStateStep(v)
-                done = libraryResumeFraction({ item: v, state: v, video: true })
-                if done <> invalid then c.addFields({ progress: done })
-                row.appendChild(c)
+                row.appendChild(videoTile(v, today, 400, 225, true))
             end for
             sizes.Push([400, 305])
             heights.Push(380)

@@ -47,6 +47,8 @@ sub show(sections as object)
             if s.kind = "movies" or s.kind = "shows"
                 row.appendChild(titleTile(x, m.states, m.progress, w, h))
                 m.titles.Push(x)
+            else if s.kind = "videos"
+                row.appendChild(videoTile(x, today, w, h, true))
             else
                 c = row.CreateChild("ContentNode")
                 c.addFields({ itemId: x.id, artWidth: w, artHeight: h, watchStep: -1, glyph: s.kind, round: s.kind = "artists" or s.kind = "channels" or s.kind = "people" })
@@ -61,12 +63,6 @@ sub show(sections as object)
                 else if s.kind = "channels"
                     c.title = x.title
                     c.shortDescriptionLine1 = formatChannelCaption(x)
-                else if s.kind = "videos"
-                    c.title = x.title
-                    c.shortDescriptionLine1 = formatVideoSubline(x, today, true)
-                    c.watchStep = libraryStateStep(x)
-                    done = libraryResumeFraction({ item: x, state: x, video: true })
-                    if done <> invalid then c.addFields({ progress: done })
                 else if s.kind = "albums" or s.kind = "songs"
                     c.title = x.title
                     c.shortDescriptionLine1 = x.artistName

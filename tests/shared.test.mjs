@@ -135,6 +135,35 @@ test("the mini player is the scene's alone, placed by chipShown and chipRoom and
   assert.match(body(readRoot("components/views/TabsView.brs"), "drawBar"), /chipShown\("TabsView", m\.global\.music\.now\)[\s\S]*chipWidth\(\)/);
 });
 
+test("every list of video tiles builds them with videoTile", () => {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  writeFileSync(
+    join(root, "build/tests/video-tile-stub.brs"),
+    `function videoFields(video as object, lead as boolean) as object
+    m.global = { server: "https://media.example" }
+    c = videoTile(video, "2026-11-14", 400, 225, lead)
+    out = { title: c.title, caption: c.shortDescriptionLine1, itemId: c.itemId, artWidth: c.artWidth, artHeight: c.artHeight, watchStep: c.watchStep, glyph: c.glyph }
+    if c.progress <> invalid then out.progress = c.progress
+    return out
+end function
+`,
+  );
+  const clip = '{ id: "v1", title: "Clip", durationMs: 600000, publishedOn: "2026-11-13", channelTitle: "Chan", positionMs: 150000, watched: false, watchStep: 25 }';
+  const tile = brsValues(
+    { lead: `videoFields(${clip}, true)`, plain: `videoFields(${clip}, false)` },
+    ["components/common/ui.brs", "components/common/tiles.brs", "build/tests/video-tile-stub.brs"],
+  );
+  const own = { title: "Clip", itemId: "v1", artWidth: 400, artHeight: 225, watchStep: 25, glyph: "video", progress: 0.25 };
+  assert.deepEqual(tile.lead, { ...own, caption: "10m \u00b7 yesterday \u00b7 Chan" });
+  assert.deepEqual(tile.plain, { ...own, caption: "10m \u00b7 yesterday" });
+  for (const view of ["HomeView", "MediaView", "SearchView"]) {
+    assert.match(readRoot(`components/views/${view}.xml`), /common\/tiles\.brs/, view);
+  }
+  for (const [file, source] of [...sources("components/views"), ...sources("components/common")].filter(([f]) => !["tiles.brs", "ChannelView.brs"].includes(f))) {
+    assert.doesNotMatch(source, /(shortDescriptionLine1|caption) = formatVideoSubline|tile\([^)]*formatVideoSubline/, `${file} builds no video tile of its own`);
+  }
+});
+
 // What of a title tile follows the watch state is libraryTitleMarks', in library_test.
 test("every list of title tiles builds them with titleTile", () => {
   mkdirSync(join(root, "build/tests"), { recursive: true });

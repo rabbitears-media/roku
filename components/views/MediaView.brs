@@ -222,16 +222,18 @@ sub addTiles(root as object, rows as object)
         end for
         return
     end if
+    if m.view = "videos"
+        for each x in rows
+            root.appendChild(videoTile(x, today, m.width, m.artHeight, true))
+        end for
+        return
+    end if
     for each x in rows
         t = { title: x.title, caption: "", artId: x.id, watchStep: -1 }
         if m.view = "albums" or m.view = "songs" then t.caption = x.artistName
         if m.view = "songs" then t.artId = x.albumId
         if m.view = "artists" then t = { title: x.name, caption: formatCountOf(x.albumCount, "album"), artId: x.id, watchStep: -1 }
         if m.view = "channels" then t.caption = formatChannelCaption(x)
-        if m.view = "videos"
-            t.caption = formatVideoSubline(x, today, true)
-            t.watchStep = libraryStateStep(x)
-        end if
         c = root.CreateChild("ContentNode")
         c.title = t.title
         c.shortDescriptionLine1 = t.caption
@@ -242,10 +244,6 @@ sub addTiles(root as object, rows as object)
             colorId = t.artId
         end if
         c.addFields({ itemId: colorId, artWidth: m.width, artHeight: m.artHeight, watchStep: t.watchStep, glyph: m.view, round: shapeOf(m.view) = "round" })
-        if m.view = "videos"
-            done = libraryResumeFraction({ item: x, state: x, video: true })
-            if done <> invalid then c.addFields({ progress: done })
-        end if
     end for
 end sub
 
