@@ -214,6 +214,23 @@ sub testAReadOfSomeRowsAddsARowWhereTheProfilesOrderPlacesIt()
     assertEqual(homeRowKinds(p), ["continue_watching", "next_up", "on_now", "recently_added", "new_videos"], "the default order")
 end sub
 
+' A patched answer redraws only the rows whose tiles read something new: a
+' row's own entries, and for a title row the marks its tiles read.
+sub testHomeNamesTheRowsAnAnswerChanged()
+    a = { rows: [{ kind: "next_up", entries: [homeItem(2, "episode")] }, { kind: "recently_added", entries: [homeItem(3, "movie")] }] }
+    b = { rows: [{ kind: "next_up", entries: [homeItem(5, "episode")] }, { kind: "recently_added", entries: [homeItem(3, "movie")] }] }
+    sigs = libraryHomeRowSigs(libraryHome(a))
+    assertEqual(libraryHomeStaleRows(sigs, libraryHomeRowSigs(libraryHome(a))), [], "the same answer changes none")
+    assertEqual(libraryHomeStaleRows(sigs, libraryHomeRowSigs(libraryHome(b))), [0], "only the row whose entries differ")
+    marked = { rows: [a.rows[0], { kind: "recently_added", entries: [{ item: homeItem(3, "movie").item, watchState: { itemId: uid(3), watched: true, positionMs: 0 } }] }] }
+    assertEqual(libraryHomeStaleRows(sigs, libraryHomeRowSigs(libraryHome(marked))), [1], "a title row whose mark changed")
+    dropped = libraryHome({ rows: [a.rows[1]] })
+    assertEqual(libraryHomeStaleRows(sigs, libraryHomeRowSigs(dropped)), invalid, "a row gone shifts the rest")
+    swapped = libraryHome({ rows: [a.rows[1], a.rows[0]] })
+    assertEqual(libraryHomeStaleRows(sigs, libraryHomeRowSigs(swapped)), invalid, "another kind of row in a place")
+    assertEqual(libraryHomeStaleRows(invalid, sigs), invalid, "nothing drawn to patch")
+end sub
+
 sub testHomeKeepsEachEntrysStateAndShowProgressForItsTile()
     h = libraryHome({
         rows: [{

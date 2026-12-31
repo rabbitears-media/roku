@@ -39,6 +39,15 @@ test("Home draws an answer again only when it differs, and keeps its RowList", (
   assert.match(home, /m\.rows\.content = rows/);
 });
 
+// libraryHomeStaleRows names the rows an answer changed (library_test); when
+// it names none to patch, every row's content is built again.
+test("Home replaces only the rows an answer changed, else builds every row", () => {
+  const home = body(view, "onHome");
+  assert.match(home, /m\.rows\.visible and m\.rows\.content <> invalid and m\.rows\.content\.getChildCount\(\) = sigs\.Count\(\) then stale = libraryHomeStaleRows\(m\.rowSigs, sigs\)/);
+  assert.match(home, /if stale = invalid\s+rows = CreateObject\("roSGNode", "ContentNode"\)[\s\S]*m\.rows\.content = rows[\s\S]*else\s+for each i in stale\s+row = homeRowNode\(m\.model\.rows\[i\]\)\s+m\.rows\.content\.replaceChild\(row, i\)/);
+  assert.match(home, /jumpToRowItem = \[i, was\.index\][\s\S]*jumpToRowItem = \[i, was\.index\]/, "the focus returns in either");
+});
+
 // As Apple: a watch change reads the watch rows alone, a station's On now,
 // and an answer of some rows takes their places in the one drawn.
 test("Home reads again only the rows a change moves", () => {

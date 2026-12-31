@@ -246,6 +246,36 @@ function libraryHomePatched(home as object, fresh as object, kinds as object, ho
     return { rows: rows }
 end function
 
+' What each row of model draws, for libraryHomeStaleRows: the row, and for a
+' title row the marks its tiles read from the model.
+function libraryHomeRowSigs(model as object) as object
+    sigs = []
+    for each group in model.rows
+        sig = FormatJson(group)
+        if group.tiles = "title"
+            for each item in group.entries
+                id = item.id.ToStr()
+                sig += FormatJson([model.states[id], model.progress[id]])
+            end for
+        end if
+        sigs.Push({ tiles: group.tiles, sig: sig })
+    end for
+    return sigs
+end function
+
+' The places of the rows whose sigs differ from the drawn ones, or invalid
+' when a row appeared, went or changed kind, which shifts the rest. A sig
+' FormatJson could not write always differs.
+function libraryHomeStaleRows(drawn as dynamic, sigs as object) as dynamic
+    if drawn = invalid or drawn.Count() <> sigs.Count() then return invalid
+    stale = []
+    for i = 0 to sigs.Count() - 1
+        if drawn[i].tiles <> sigs[i].tiles then return invalid
+        if sigs[i].sig = "" or drawn[i].sig <> sigs[i].sig then stale.Push(i)
+    end for
+    return stale
+end function
+
 ' A details page's occasion rows, as libraryRelated's shelves: each active
 ' occasion's titles but itemId, titled with the occasion's name; one left
 ' with no title has no row.

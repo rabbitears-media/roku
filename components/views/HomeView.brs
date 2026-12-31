@@ -233,38 +233,18 @@ sub onHome(event as object)
         m.layout = [["resume", "details"]]
         top = 540 + shift
     end if
-    rows = CreateObject("roSGNode", "ContentNode")
     sizes = []
     heights = []
     for each group in m.model.rows
-        if group.tiles = "station"
-            row = rows.CreateChild("ContentNode")
-            row.title = group.title
-            for each s in group.entries
-                row.appendChild(stationTile(s, 400, 225, true))
-            end for
-            sizes.Push([400, 337])
-            heights.Push(412)
-        else if group.tiles = "video"
-            row = rows.CreateChild("ContentNode")
-            row.title = group.title
-            today = formatToday()
-            for each v in group.entries
-                row.appendChild(videoTile(v, today, 400, 225, true))
-            end for
-            sizes.Push([400, 305])
-            heights.Push(380)
-        else if group.tiles = "title"
-            addTitleRow(rows, group.title, group.entries, m.model.states, m.model.progress)
-            if group.occasion <> invalid then addSeeAllTile(rows.getChild(rows.getChildCount() - 1), 220, 330)
-            sizes.Push([220, 410])
-            heights.Push(480)
-        else
-            addProgressRow(rows, group.title, group.entries, m.model.progress, group.tiles = "next")
-            sizes.Push([400, 305])
-            heights.Push(380)
-        end if
+        fit = homeRowFit(group.tiles)
+        sizes.Push(fit.size)
+        heights.Push(fit.height)
     end for
+    sigs = libraryHomeRowSigs(m.model)
+    ' Rows alone are replaced when the same kinds of row stand where they did.
+    stale = invalid
+    if m.rows <> invalid and m.rows.visible and m.rows.content <> invalid and m.rows.content.getChildCount() = sigs.Count() then stale = libraryHomeStaleRows(m.rowSigs, sigs)
+    m.rowSigs = sigs
     if m.rows = invalid
         m.rows = m.top.CreateChild("RowList")
         m.rows.itemComponentName = "TileItem"
@@ -282,10 +262,22 @@ sub onHome(event as object)
     m.rows.rowItemSize = uiRowSizes(sizes)
     m.rows.rowHeights = heights
     uiRowsAt(m.rows, uiMargin(), top, 18)
-    m.rows.content = rows
-    if was <> invalid
-        for i = 0 to rows.getChildCount() - 1
-            if rows.getChild(i).title = was.title and was.index < rows.getChild(i).getChildCount() then m.rows.jumpToRowItem = [i, was.index]
+    if stale = invalid
+        rows = CreateObject("roSGNode", "ContentNode")
+        for each group in m.model.rows
+            addHomeRow(rows, group)
+        end for
+        m.rows.content = rows
+        if was <> invalid
+            for i = 0 to rows.getChildCount() - 1
+                if rows.getChild(i).title = was.title and was.index < rows.getChild(i).getChildCount() then m.rows.jumpToRowItem = [i, was.index]
+            end for
+        end if
+    else
+        for each i in stale
+            row = homeRowNode(m.model.rows[i])
+            m.rows.content.replaceChild(row, i)
+            if was <> invalid and row.title = was.title and was.index < row.getChildCount() then m.rows.jumpToRowItem = [i, was.index]
         end for
     end if
     m.controls.rows = m.rows
@@ -293,6 +285,44 @@ sub onHome(event as object)
     if m.current = invalid or m.controls[m.current] = invalid then m.current = m.layout[0][0]
     if focused then uiFocus(m.current)
 end sub
+
+' One row's tiles appended to rows.
+sub addHomeRow(rows as object, group as object)
+    if group.tiles = "station"
+        row = rows.CreateChild("ContentNode")
+        row.title = group.title
+        for each s in group.entries
+            row.appendChild(stationTile(s, 400, 225, true))
+        end for
+    else if group.tiles = "video"
+        row = rows.CreateChild("ContentNode")
+        row.title = group.title
+        today = formatToday()
+        for each v in group.entries
+            row.appendChild(videoTile(v, today, 400, 225, true))
+        end for
+    else if group.tiles = "title"
+        addTitleRow(rows, group.title, group.entries, m.model.states, m.model.progress)
+        if group.occasion <> invalid then addSeeAllTile(rows.getChild(rows.getChildCount() - 1), 220, 330)
+    else
+        addProgressRow(rows, group.title, group.entries, m.model.progress, group.tiles = "next")
+    end if
+end sub
+
+function homeRowNode(group as object) as object
+    holder = CreateObject("roSGNode", "ContentNode")
+    addHomeRow(holder, group)
+    row = holder.getChild(0)
+    holder.removeChild(row)
+    return row
+end function
+
+' A row's tile size and height.
+function homeRowFit(tiles as string) as object
+    if tiles = "station" then return { size: [400, 337], height: 412 }
+    if tiles = "title" then return { size: [220, 410], height: 480 }
+    return { size: [400, 305], height: 380 }
+end function
 
 sub onFocus()
     uiBlur()
