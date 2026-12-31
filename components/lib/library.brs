@@ -285,7 +285,7 @@ function librarySort(items as object, by as string, states = {} as object, progr
             key = i.sortTitle
             if key = invalid then key = itemTitle(i)
             tie = Chr(1) + apiText(i.id)
-            key = LCase(key)
+            key = libraryTitleKey(key)
         else if by = "year"
             year = libraryYear(i)
             if year > 0 then key = Right("000" + year.ToStr(), 4)
@@ -310,6 +310,28 @@ end function
 ' An item's year, as its caption shows it; 0 for none.
 function libraryYear(item as object) as integer
     return Int(Val(formatYear(item)))
+end function
+
+' A title's sort key: lowercase, each digit run left-padded to 20 digits so
+' keys compare it by value, as Apple's localized standard compare does.
+function libraryTitleKey(text as string) as string
+    low = LCase(text)
+    if m.libraryDigits = invalid then m.libraryDigits = CreateObject("roRegex", "[0-9]", "")
+    if not m.libraryDigits.IsMatch(low) then return low
+    out = ""
+    digits = ""
+    for i = 1 to Len(low)
+        c = Mid(low, i, 1)
+        if c >= "0" and c <= "9"
+            digits += c
+        else
+            if digits <> "" then out += string(20 - Len(digits), "0") + digits
+            digits = ""
+            out += c
+        end if
+    end for
+    if digits <> "" then out += string(20 - Len(digits), "0") + digits
+    return out
 end function
 
 ' A list in the server's order of sort, backwards, but the rows lacking the
@@ -752,7 +774,15 @@ function libraryGenres(items as object) as object
             end for
         end if
     end for
-    out.SortBy("name", "i")
+    keyed = []
+    for each g in out
+        keyed.Push({ key: libraryTitleKey(g.name), genre: g })
+    end for
+    keyed.SortBy("key")
+    out = []
+    for each k in keyed
+        out.Push(k.genre)
+    end for
     return out
 end function
 

@@ -193,6 +193,13 @@ sub testSortByTitleFilesByTheServersSortTitle()
     assertEqual(ids(librarySort(items, "title")), [4, 5, 3, 1, 2], "digits first, then D, M, Q ignoring case; no sortTitle sorts by the title")
 end sub
 
+sub testSortByTitleOrdersDigitRunsByValue()
+    items = [{ id: 1, sortTitle: "10 Things" }, { id: 2, sortTitle: "2 Fast" }, { id: 3, sortTitle: "Apollo 13" }, { id: 4, sortTitle: "apollo 2" }, { id: 5, sortTitle: "100 Hits" }, { id: 6, sortTitle: "Area 51 Part 02" }, { id: 7, sortTitle: "Area 51 Part 1" }]
+    assertEqual(ids(librarySort(items, "title")), [2, 1, 5, 4, 3, 7, 6], "2 before 10 before 100; 02 after 1")
+    assertEqual(libraryTitleKey("Heat"), "heat", "no digits: lowercased only")
+    assertEqual(libraryTitleKey("01"), libraryTitleKey("1"), "leading zeros do not count")
+end sub
+
 sub testSortByYearNewestFirst()
     list = librarySort([{ id: 1, parsedTitle: "a", parsedYear: 1995 }, { id: 2, parsedTitle: "b" }, { id: 3, parsedTitle: "c", parsedYear: 2024 }], "year")
     assertEqual(ids(list), [3, 1, 2])
@@ -1060,6 +1067,7 @@ sub testTheGenreMenuListsTheGenresTheTitlesCarryOnce()
     items = [{ id: "1", genres: [{ id: "g2", name: "drama" }, { id: "g1", name: "Comedy" }] }, { id: "2" }, { id: "3", genres: [{ id: "g1", name: "Comedy" }, { id: "g3", name: "Action" }] }, { id: "4", genres: [] }]
     assertEqual(libraryGenres(items), [{ id: "g3", name: "Action" }, { id: "g1", name: "Comedy" }, { id: "g2", name: "drama" }], "by name, case aside; a title without genres adds none")
     assertEqual(libraryGenres([]), [])
+    assertEqual(libraryGenres([{ genres: [{ id: "a", name: "10s" }, { id: "b", name: "2s" }] }]), [{ id: "b", name: "2s" }, { id: "a", name: "10s" }], "digit runs by value")
 end sub
 
 sub testAPickedGenreKeepsTheTitlesThatCarryIt()
