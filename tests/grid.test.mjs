@@ -135,6 +135,33 @@ end sub
   assert.deepEqual(v.r, { items: 0, tiles: false, empty: "", note: "Couldn't load: timed out" });
 });
 
+// MediaView.onWatch reads m.ids only for YouTube; GridView always keeps one.
+test("a Music list gathers no ids from its rows, a YouTube or Grid list from each batch", () => {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  writeFileSync(
+    join(root, "build/tests/batch-ids-stub.brs"),
+    `function batched(ids as dynamic) as dynamic
+    m.ids = ids
+    m.items = []
+    m.grid = { content: invalid }
+    batchRows([{ id: "v2" }])
+    return m.ids
+end function
+
+sub addTiles(root as dynamic, rows as object)
+end sub
+
+sub countNote()
+end sub
+`,
+  );
+  const v = brsValues({ kept: "batched({ v1: true })", none: "batched(invalid)" }, ["components/common/listing.brs", "build/tests/batch-ids-stub.brs"]);
+  assert.deepEqual(v.kept, { v1: true, v2: true });
+  assert.equal(v.none, null);
+  const on = body(readRoot("components/views/MediaView.brs"), "onMedia");
+  assert.match(on, /m\.ids = invalid\n\s+if not m\.music then m\.ids = liveIds\(\[m\.items\]\)/);
+});
+
 test("YouTube lists its channels once a view, not again for each Videos load", async () => {
   const { readFileSync } = await import("node:fs");
   mkdirSync(join(root, "build/tests"), { recursive: true });

@@ -117,7 +117,9 @@ sub onMedia(event as object)
     if r.data.genres.Count() > 0 then m.genres = r.data.genres
     if r.data.channels.Count() > 0 then m.channels = r.data.channels
     m.items = r.data.items
-    m.ids = liveIds([m.items])
+    ' Only YouTube's onWatch reads them.
+    m.ids = invalid
+    if not m.music then m.ids = liveIds([m.items])
     m.list = r.data.list
     m.total = r.data.total
     m.all = r.data.all
