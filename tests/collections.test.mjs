@@ -123,3 +123,13 @@ end function
     assert.match(handler(read(`components/views/${view}.brs`), "refresh"), /^\s+watchedRefresh\(controlsRowsStep\(m\.holder, m\.(rows|movies), m\.states\)\)$/m, view);
   }
 });
+
+test("a collection page draws again when its movies come or go, and reads for changes while empty", () => {
+  const source = read("components/views/CollectionView.brs");
+  assert.match(handler(source, "onContainer"), /if not drawn or \(m\.controls\.movies <> invalid\) <> \(m\.movies\.Count\(\) > 0\)\n\s+draw\(\)\n\s+else if m\.controls\.movies <> invalid\n\s+refresh\(\)/);
+  const draw = handler(source, "draw");
+  assert.match(draw, /focused = m\.top\.isInFocusChain\(\)\n\s+uiClear\(m\.top\)\n\s+m\.controls = \{\}/, "it starts from a clean page");
+  assert.match(draw, /m\.current = invalid\n/, "an empty page names no control to focus");
+  assert.match(handler(source, "onOwed"), /m\.movies <> invalid/);
+  assert.match(handler(source, "onWatch"), /m\.movies <> invalid and liveTouches/);
+});

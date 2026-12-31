@@ -28,8 +28,8 @@ sub load()
     netDraw("container", { kind: enumKinds().collection, id: m.top.params.collection.id, profileId: m.global.profileId, music: false }, "onContainer")
 end sub
 
-' A reload after the first draw updates the page in place, and one that
-' fails leaves it as it is.
+' A reload after the first draw updates the page in place, drawing it again
+' only when its movies come or go, and one that fails leaves it as it is.
 sub onContainer(event as object)
     r = event.getData()
     drawn = m.movies <> invalid
@@ -43,7 +43,7 @@ sub onContainer(event as object)
     m.progress = r.data.progress
     m.favorite = r.data.favorite
     m.holder = r.data.holder
-    if not drawn
+    if not drawn or (m.controls.movies <> invalid) <> (m.movies.Count() > 0)
         draw()
     else if m.controls.movies <> invalid
         refresh()
@@ -51,6 +51,11 @@ sub onContainer(event as object)
 end sub
 
 sub draw()
+    focused = m.top.isInFocusChain()
+    uiClear(m.top)
+    m.controls = {}
+    m.rings = {}
+    m.current = invalid
     c = m.top.params.collection
     uiArt(m.top, c, "poster", uiMargin(), uiMargin(), 360, 360, uiArtUrl(c, "poster"), "collection")
     title = uiLabel(m.top, c.name, 60, true, "text", uiMargin(), 476, 560)
@@ -63,6 +68,8 @@ sub draw()
     end if
     if m.movies.Count() = 0
         uiLabel(m.top, "Nothing in this collection yet.", 28, false, "dim", 704, 196)
+        ' The focused control is gone; the view keeps focus so Back still works.
+        if focused then m.top.setFocus(true)
         return
     end if
     m.place = controlsContainerPlay(m.progress, m.movies)
@@ -93,7 +100,7 @@ sub draw()
     addRows(root, m.movies)
     list.content = root
     m.current = "movies"
-    if m.top.isInFocusChain() then uiFocus(m.current)
+    if focused then uiFocus(m.current)
 end sub
 
 ' What Play starts, and the rows and the watched mark as the place has them.
@@ -188,11 +195,11 @@ end function
 
 ' The place and the rows read again for whatever the view owes.
 sub onOwed(_owed as object)
-    if m.controls.movies <> invalid then load()
+    if m.movies <> invalid then load()
 end sub
 
 ' Only a change to a movie of the collection, or its own progress, reloads it.
 sub onWatch(event as object)
     if uiDropped(m.global, "watch") then return
-    if m.controls.movies <> invalid and liveTouches(event.getData(), m.ids) then owe("watch")
+    if m.movies <> invalid and liveTouches(event.getData(), m.ids) then owe("watch")
 end sub
