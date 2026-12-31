@@ -83,3 +83,8 @@ test("Sign in sends one request at a time and says so until it is answered", () 
   assert.match(body(view, "onSignedIn"), /kept = sessionSignedIn\([^\n]*\n\s+' [^\n]*\n\s+m\.signingIn = kept = "checking"\n/);
   assert.match(body(view, "onTrusted"), /^sub onTrusted\(event as object\)\n\s+m\.signingIn = false\n/);
 });
+
+test("the password is sent as typed; only the server and email are trimmed", () => {
+  const keyboard = body(view, "onKeyboard");
+  assert.match(keyboard, /if m\.editing = "password" then m\.values\.password = d\.text else m\.values\[m\.editing\] = d\.text\.Trim\(\)/);
+});

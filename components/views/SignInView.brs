@@ -451,7 +451,7 @@ sub onKeyboard(event as object)
     d = m.top.getScene().dialog
     d.close = true
     if event.getData() <> 0 then return
-    m.values[m.editing] = d.text.Trim()
+    if m.editing = "password" then m.values.password = d.text else m.values[m.editing] = d.text.Trim()
     if m.editing = "email" then m.emailFromRoku = false
     if m.editing = "server"
         m.found = invalid
