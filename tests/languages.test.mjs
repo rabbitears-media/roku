@@ -2,12 +2,10 @@
 // quality_test, library_test, player_test); these check the views wire them.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { body } from "./helpers.mjs";
+import { body, readRoot } from "./helpers.mjs";
 
-const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
-const prefs = read("components/views/PreferencesView.brs");
-const details = read("components/views/DetailsView.brs");
+const prefs = readRoot("components/views/PreferencesView.brs");
+const details = readRoot("components/views/DetailsView.brs");
 
 test("Preferences asks for the library's languages once and redraws a language row's list with them", () => {
   assert.match(body(prefs, "init"), /netDrawCall\("listTrackLanguages", \{\}, \{\}, "onLanguages"\)/);
@@ -33,5 +31,5 @@ test("the Audio row and menu name the track that plays, by the profile's languag
   assert.match(body(details, "audioPlaying"), /playerAudioPlaying\(m\.audio, m\.audioTrackId, profileLanguage\(profileActive\(m\.global\.me, m\.global\.profileId\)\.audioLanguage\)\)/);
   assert.match(body(details, "mediaRows"), /playing = audioPlaying\(\)[\s\S]*?qualityMediaRows\(m\.file, playing, /);
   assert.match(body(details, "openAudio"), /libraryAudioOptions\(m\.audio, audioPlaying\(\)\)/);
-  for (const lib of ["library", "player", "profile", "quality"]) assert.match(read("components/views/DetailsView.xml"), new RegExp(`lib/${lib}\\.brs`), lib);
+  for (const lib of ["library", "player", "profile", "quality"]) assert.match(readRoot("components/views/DetailsView.xml"), new RegExp(`lib/${lib}\\.brs`), lib);
 });

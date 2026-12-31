@@ -3,10 +3,8 @@
 // public addresses are asked; household_test.brs where a row moves the Roku.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { body } from "./helpers.mjs";
+import { body, read } from "./helpers.mjs";
 
-const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 const task = read("../components/tasks/ApiTask.brs");
 const view = read("../components/views/SignInView.brs");
 

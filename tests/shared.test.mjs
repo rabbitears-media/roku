@@ -1,16 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { brsValues } from "./brs-eval.mjs";
-import { body } from "./helpers.mjs";
+import { body, readRoot } from "./helpers.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
-const read = (file) => readFileSync(join(root, file), "utf8");
 const sources = (dir) =>
   readdirSync(join(root, dir))
     .filter((f) => f.endsWith(".brs"))
-    .map((f) => [f, read(`${dir}/${f}`)]);
+    .map((f) => [f, readRoot(`${dir}/${f}`)]);
 const tasks = sources("components/tasks")
   .map(([, source]) => source)
   .join("\n");
@@ -24,7 +23,7 @@ test("every playlist tile tells TileItem whether it is shared", () => {
 
 // Which badges, in which order, is tileBadges', in badges_test.
 test("TileItem draws the badges tileBadges names", () => {
-  assert.match(read("components/widgets/TileItem.brs"), /tileBadges\(c\.shared, c\.smart\)/);
+  assert.match(readRoot("components/widgets/TileItem.brs"), /tileBadges\(c\.shared, c\.smart\)/);
 });
 
 test("playlist and station tiles tell TileItem whether they are smart", () => {
@@ -37,15 +36,15 @@ test("playlist and station tiles tell TileItem whether they are smart", () => {
 
 // playlist_test has a smart list's caption say nothing of it.
 test("a smart list's own screen marks it with the sparkles icon", () => {
-  assert.match(read("components/views/PlaylistView.brs"), /icon: "lucide-sparkles\.png"/);
+  assert.match(readRoot("components/views/PlaylistView.brs"), /icon: "lucide-sparkles\.png"/);
 });
 
 // The router calls close on every view it drops; an observer of a global
 // field would otherwise keep the view alive.
 test("the sign-in views stop observing global fields when the router drops them", () => {
   for (const name of ["SignInView", "LinkView", "WhoView"]) {
-    const source = read(`components/views/${name}.brs`);
-    assert.match(read(`components/views/${name}.xml`), /<function name="close" \/>/, name);
+    const source = readRoot(`components/views/${name}.brs`);
+    assert.match(readRoot(`components/views/${name}.xml`), /<function name="close" \/>/, name);
     const close = body(source, "close");
     const fields = [...source.matchAll(/m\.global\.observeFieldScoped\("(\w+)"/g)].map((m) => m[1]);
     assert.ok(fields.length, name);
@@ -55,10 +54,10 @@ test("the sign-in views stop observing global fields when the router drops them"
 
 // Which key sends which op is musicKeyOp's, in music_test.
 test("Now Playing sends the op musicKeyOp names, and nothing seeks the music", () => {
-  const view = read("components/views/NowPlayingView.brs");
+  const view = readRoot("components/views/NowPlayingView.brs");
   assert.match(body(view, "onKeyEvent"), /musicKeyOp\(key, m\.current\)/);
   assert.doesNotMatch(view, /op: "seek"/);
-  assert.doesNotMatch(read("components/MusicPlayer.brs"), /c\.op = "seek"/);
+  assert.doesNotMatch(readRoot("components/MusicPlayer.brs"), /c\.op = "seek"/);
 });
 
 // A profile's watch states run to thousands, 200 a page.
@@ -72,7 +71,7 @@ test("a details page reads no more than one page of the profile's watch states o
 // Movies and TV both stay open under the tabs, and a library runs to
 // thousands of titles.
 test("a watch-state change has only the grid on screen read its states again, not its titles", () => {
-  const grid = read("components/views/GridView.brs");
+  const grid = readRoot("components/views/GridView.brs");
   const handler = body(grid, "onOwed");
   assert.match(handler, /owed\.libraryVersion = true\s+load\(\)/);
   assert.match(handler, /owed\.stateVersion = true\s+reloadStates\(\)/);
@@ -91,7 +90,7 @@ test("a watch-state change has only the grid on screen read its states again, no
 // tvOS's Sort menu: the sorts, then Reverse order, remembered with the sort.
 // The menu's rows, the choice and the server's Oldest are library_test's.
 test("every sort menu has Reverse order, stored next to the sort", () => {
-  const bar = read("components/common/bar.brs");
+  const bar = readRoot("components/common/bar.brs");
   assert.match(body(bar, "openSort"), /librarySortOptions\(barSorts\(\), barSorted\(\), barReversed\(\)\)/);
   assert.match(body(bar, "onBarChosen"), /librarySortChoice\(o, barSorted\(\), barReversed\(\)\)/);
   const views = sources("components/views").filter(([, source]) => /^sub barSort\(/m.test(source));
@@ -102,14 +101,14 @@ test("every sort menu has Reverse order, stored next to the sort", () => {
     assert.match(source, /\+ "\.reversed"/, file);
     assert.match(body(source, "barSort"), /listingSortSave\(/, file);
   }
-  assert.match(body(read("components/common/listing.brs"), "listingSortSave"), /listingKeep\(\[\[key, sort\], \[key \+ "\.reversed", uiPick\(reversed, "1", ""\)\]\]\)/);
+  assert.match(body(readRoot("components/common/listing.brs"), "listingSortSave"), /listingKeep\(\[\[key, sort\], \[key \+ "\.reversed", uiPick\(reversed, "1", ""\)\]\]\)/);
   // The render thread neither writes nor flushes a sort or a view; the queue's task does.
-  assert.match(body(read("components/common/listing.brs"), "listingKeep"), /m\.global\.queue\.command = \{ op: "keep", writes: writes \}/);
-  assert.match(body(read("components/views/MediaView.brs"), "choose"), /listingKeep\(\[\[registryViewKey\(m\.top\.params\.kind\), m\.view\]\]\)/);
-  for (const file of ["components/common/listing.brs", "components/views/MediaView.brs", "components/views/GridView.brs"]) assert.doesNotMatch(read(file), /\.Flush\(\)/, file);
-  assert.match(body(read("components/tasks/QueueTask.brs"), "handle"), /data\.op = "keep"\n\s+for each w in data\.writes\n\s+if w\[1\] = "" then m\.registry\.Delete\(w\[0\]\) else m\.registry\.Write\(w\[0\], w\[1\]\)\n\s+end for\n\s+m\.registry\.Flush\(\)/);
-  assert.match(read("components/views/GridView.brs"), /librarySort\([^\n]*m\.reversed\)/);
-  assert.match(read("components/views/MediaView.brs"), /libraryMediaSorts\(m\.view\)/);
+  assert.match(body(readRoot("components/common/listing.brs"), "listingKeep"), /m\.global\.queue\.command = \{ op: "keep", writes: writes \}/);
+  assert.match(body(readRoot("components/views/MediaView.brs"), "choose"), /listingKeep\(\[\[registryViewKey\(m\.top\.params\.kind\), m\.view\]\]\)/);
+  for (const file of ["components/common/listing.brs", "components/views/MediaView.brs", "components/views/GridView.brs"]) assert.doesNotMatch(readRoot(file), /\.Flush\(\)/, file);
+  assert.match(body(readRoot("components/tasks/QueueTask.brs"), "handle"), /data\.op = "keep"\n\s+for each w in data\.writes\n\s+if w\[1\] = "" then m\.registry\.Delete\(w\[0\]\) else m\.registry\.Write\(w\[0\], w\[1\]\)\n\s+end for\n\s+m\.registry\.Flush\(\)/);
+  assert.match(readRoot("components/views/GridView.brs"), /librarySort\([^\n]*m\.reversed\)/);
+  assert.match(readRoot("components/views/MediaView.brs"), /libraryMediaSorts\(m\.view\)/);
   const load = body(tasks, "loadMedia");
   assert.match(load, /libraryMediaQuery\(a\.sort, a\.reversed = true, /);
   assert.match(load, /libraryReversed\(data\.items, a\.sort\)/);
@@ -128,12 +127,12 @@ test("a load that fails before it answers still answers as unreadable, and genre
 // one chip, so no view draws or places its own.
 test("the mini player is the scene's alone, placed by chipShown and chipRoom and keyed by chipKey", () => {
   for (const [file, source] of sources("components/views")) assert.doesNotMatch(source, /NowChip|nowChip\(|"chip"/, file);
-  const scene = read("components/MainScene.brs");
+  const scene = readRoot("components/MainScene.brs");
   assert.match(scene, /CreateChild\("NowChip"\)/);
   assert.match(body(scene, "place"), /chipShown\(top, now\)[\s\S]*chipRoom\(top, now\)/);
   assert.match(body(scene, "chipKeyed"), /chipKey\(key, m\.chip\.isInFocusChain\(\), m\.chip\.visible,/);
   assert.match(body(scene, "onKeyEvent"), /chipKeyed\(key\)/);
-  assert.match(body(read("components/views/TabsView.brs"), "drawBar"), /chipShown\("TabsView", m\.global\.music\.now\)[\s\S]*chipWidth\(\)/);
+  assert.match(body(readRoot("components/views/TabsView.brs"), "drawBar"), /chipShown\("TabsView", m\.global\.music\.now\)[\s\S]*chipWidth\(\)/);
 });
 
 // What of a title tile follows the watch state is libraryTitleMarks', in library_test.
@@ -160,7 +159,7 @@ end function
   assert.deepEqual(tile.movie, { itemId: "m1", artWidth: 220, artHeight: 330, watchStep: 50, glyph: "movie", progress: 0.5, title: "A" });
   assert.deepEqual(tile.show, { itemId: "s1", artWidth: 160, artHeight: 240, watchStep: 40, glyph: "show", title: "B" });
   for (const view of ["GridView", "PersonView", "HomeView", "DetailsView", "SearchView"]) {
-    assert.match(read(`components/views/${view}.xml`), /common\/tiles\.brs/, view);
+    assert.match(readRoot(`components/views/${view}.xml`), /common\/tiles\.brs/, view);
   }
   for (const [file, source] of [...sources("components/views"), ...sources("components/common")].filter(([f]) => f !== "tiles.brs")) {
     assert.doesNotMatch(source, /artWidth: [^}]*watchStep: libraryTileStep\(/, `${file} builds no title tile of its own`);

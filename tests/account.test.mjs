@@ -2,10 +2,8 @@
 // check the view saves them through setProfilePreferences and reads Me again.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { body } from "./helpers.mjs";
+import { body, read } from "./helpers.mjs";
 
-const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 const prefs = read("../components/views/PreferencesView.brs");
 
 test("Use Gravatar saves with setProfilePreferences, which the profile keeps, and Me is read again for its picture", () => {

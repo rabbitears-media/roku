@@ -1,37 +1,37 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { brsValues } from "./brs-eval.mjs";
+import { readRoot } from "./helpers.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
-const read = (f) => readFileSync(join(root, f), "utf8");
 const views = readdirSync(join(root, "components/views"))
   .filter((f) => f.endsWith(".brs"))
-  .map((f) => read(`components/views/${f}`));
+  .map((f) => readRoot(`components/views/${f}`));
 
 // The server lists a collection's movies in release order.
 test("the collection view keeps the movies in the order they arrive", () => {
-  assert.doesNotMatch(read("components/views/CollectionView.brs"), /\.sort(by)?\(/i);
+  assert.doesNotMatch(readRoot("components/views/CollectionView.brs"), /\.sort(by)?\(/i);
 });
 
 // Which mark a step draws is formatWatchMark's, in format_test.
 test("collection tiles and the movie's collection buttons draw the watched mark", () => {
   assert.ok(views.some((v) => /watchStep: libraryCollectionStep\(/.test(v)), "a collection tile");
-  assert.match(read("components/views/DetailsView.brs"), /formatWatchMark\(libraryCollectionStep\(/);
+  assert.match(readRoot("components/views/DetailsView.brs"), /formatWatchMark\(libraryCollectionStep\(/);
 });
 
 const handler = (text, name) => text.match(new RegExp(`^sub ${name}\\([\\s\\S]*?^end sub$`, "m"))[0];
 
 test("a failed reload of a drawn playlist or collection leaves the page as it is", () => {
   for (const view of ["PlaylistView", "CollectionView"]) {
-    const on = handler(read(`components/views/${view}.brs`), "onContainer");
+    const on = handler(readRoot(`components/views/${view}.brs`), "onContainer");
     assert.match(on, /drawn = m\.\w+ <> invalid\n\s+if not r\.ok\n\s+if not drawn then uiLoadFailed\(m\.top, r\)\n\s+return/, view);
   }
 });
 
 test("a playlist builds its rows once per draw, and reads its entries on every load", () => {
-  const view = read("components/views/PlaylistView.brs");
+  const view = readRoot("components/views/PlaylistView.brs");
   assert.doesNotMatch(handler(view, "draw"), /\.content = /, "refresh builds them");
   assert.match(handler(view, "load"), /netDraw\("container", \{[^\n]*entries: true \}, "onContainer"\)/);
   assert.match(handler(view, "onWatchRead"), /^\s+load\(\)$/m);
@@ -42,7 +42,7 @@ test("a container load reads a playlist's entries when asked, and no watch state
   // The loader runs alone over a fake server: brs cannot parse the task's try.
   writeFileSync(
     join(root, "build/tests/container-stub.brs"),
-    `${read("components/tasks/ApiTask.brs").match(/^function loadContainer\([\s\S]*?^end function$/m)[0]}
+    `${readRoot("components/tasks/ApiTask.brs").match(/^function loadContainer\([\s\S]*?^end function$/m)[0]}
 
 function send(op as string, params = {} as object, query = {} as object, body = invalid as dynamic) as object
     GetGlobalAA().calls.Push(op)
@@ -98,7 +98,7 @@ end function
   assert.deepEqual(v.on, { text: "", kind: "p", icon: "lucide-star-filled.png" });
   assert.deepEqual(v.off, { text: "", kind: "s", icon: "lucide-star.png" });
   for (const view of ["PlaylistView", "CollectionView"]) {
-    assert.match(handler(read(`components/views/${view}.brs`), "refresh"), /^\s+favoriteRefresh\(\)$/m, view);
+    assert.match(handler(readRoot(`components/views/${view}.brs`), "refresh"), /^\s+favoriteRefresh\(\)$/m, view);
   }
 });
 
@@ -120,12 +120,12 @@ end function
   assert.notEqual(v.all.icon, v.none.icon);
   assert.equal(v.absent, null, "a page with no watched button has none made");
   for (const view of ["PlaylistView", "CollectionView"]) {
-    assert.match(handler(read(`components/views/${view}.brs`), "refresh"), /^\s+watchedRefresh\(controlsRowsStep\(m\.holder, m\.(rows|movies), m\.states\)\)$/m, view);
+    assert.match(handler(readRoot(`components/views/${view}.brs`), "refresh"), /^\s+watchedRefresh\(controlsRowsStep\(m\.holder, m\.(rows|movies), m\.states\)\)$/m, view);
   }
 });
 
 test("a collection page draws again when its movies come or go, and reads for changes while empty", () => {
-  const source = read("components/views/CollectionView.brs");
+  const source = readRoot("components/views/CollectionView.brs");
   assert.match(handler(source, "onContainer"), /if not drawn or \(m\.controls\.movies <> invalid\) <> \(m\.movies\.Count\(\) > 0\)\n\s+draw\(\)\n\s+else if m\.controls\.movies <> invalid\n\s+refresh\(\)/);
   const draw = handler(source, "draw");
   assert.match(draw, /focused = m\.top\.isInFocusChain\(\)\n\s+uiClear\(m\.top\)\n\s+m\.controls = \{\}/, "it starts from a clean page");
@@ -135,7 +135,7 @@ test("a collection page draws again when its movies come or go, and reads for ch
 });
 
 test("a playlist page drawn empty names no control to focus", () => {
-  const draw = handler(read("components/views/PlaylistView.brs"), "draw");
+  const draw = handler(readRoot("components/views/PlaylistView.brs"), "draw");
   assert.match(draw, /Nothing in this playlist yet\."[^\n]*\n\s+m\.current = invalid\n/);
 });
 

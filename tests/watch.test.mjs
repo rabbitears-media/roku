@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { brsValues } from "./brs-eval.mjs";
 import { join } from "node:path";
+import { readRoot } from "./helpers.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
 const views = readdirSync(join(root, "components/views"))
@@ -218,46 +219,44 @@ end sub
 // A refreshed kept answer reaches only the handler that drew it, never as a
 // reload of every view, and never a handler that acts or draws only once.
 test("a read answers again only to a handler that draws it again", () => {
-  const read = (p) => readFileSync(join(root, p), "utf8");
-  const task = read("components/tasks/ApiTask.brs");
+  const task = readRoot("components/tasks/ApiTask.brs");
   assert.match(task, /if cacheRefresh\(m\.cache\) and apiAnswersAgain\(r\) then m\.top\.response = answer\(r\)/);
   // Its second answer asks again only what is kept, as cacheAsk holds the rest.
   assert.match(task, /if apiAnswersAgain\(r\) then m\.replies = \{\}/);
   assert.match(task, /cacheContext\([^\n]*, m\.replies\)/);
-  assert.match(read("components/tasks/transport.brs"), /^\s+else\n\s+reply = cacheAsk\(m\.cache, req\)/m, "a question too");
-  assert.doesNotMatch(read("components/MainScene.brs"), /cacheVersion/);
+  assert.match(readRoot("components/tasks/transport.brs"), /^\s+else\n\s+reply = cacheAsk\(m\.cache, req\)/m, "a question too");
+  assert.doesNotMatch(readRoot("components/MainScene.brs"), /cacheVersion/);
   const files = ["components/MainScene.brs", "components/MusicPlayer.brs", ...["components/common", "components/views"].flatMap((d) => readdirSync(join(root, d)).filter((f) => f.endsWith(".brs")).map((f) => `${d}/${f}`))];
   const once = ["onAllSongs", "onOrder", "onDeepItem", "onContainerRows", "onAddLists", "batchOnRows"];
   let drawn = 0;
   for (const f of files) {
-    for (const m of read(f).matchAll(/\bnetDraw(?:Call)?\([^\n]*"(\w+)"\)$/gm)) {
+    for (const m of readRoot(f).matchAll(/\bnetDraw(?:Call)?\([^\n]*"(\w+)"\)$/gm)) {
       drawn++;
       assert.ok(!once.includes(m[1]) && !m[1].startsWith("onItemMenu"), `${f} ${m[1]} draws once or acts`);
     }
-    if (/(menu|container|adding|batch)\.brs$|MainScene|PlayerView|MusicPlayer/.test(f)) assert.doesNotMatch(read(f), /\bnetDraw/, f);
+    if (/(menu|container|adding|batch)\.brs$|MainScene|PlayerView|MusicPlayer/.test(f)) assert.doesNotMatch(readRoot(f), /\bnetDraw/, f);
   }
   assert.ok(drawn > 15, "the reads views draw again");
 });
 
 test("a write of this device's is told once, at once, and its echo is dropped", () => {
-  const read = (p) => readFileSync(join(root, p), "utf8");
   const writers = { "components/common/watched.brs": "onMarked", "components/common/favorite.brs": "onFavorited", "components/common/menu.brs": "onItemMenuDone", "components/common/container.brs": "onContainerMoved", "components/common/adding.brs": "onAdded" };
   for (const [f, handler] of Object.entries(writers)) {
-    const body = read(f).match(new RegExp(`^sub ${handler}\\([\\s\\S]*?^end sub$`, "m"))[0];
+    const body = readRoot(f).match(new RegExp(`^sub ${handler}\\([\\s\\S]*?^end sub$`, "m"))[0];
     assert.match(body, /netWrote\(event\)/, `${f} ${handler}`);
     assert.doesNotMatch(body, /Version = /, `${f} ${handler} raises no counter of its own`);
   }
-  assert.match(read("components/common/adding.brs").match(/^sub onAddCreated\([\s\S]*?^end sub$/m)[0], /netWrote\(event\)/, "a new playlist shows even when adding to it fails");
-  const scene = read("components/MainScene.brs");
+  assert.match(readRoot("components/common/adding.brs").match(/^sub onAddCreated\([\s\S]*?^end sub$/m)[0], /netWrote\(event\)/, "a new playlist shows even when adding to it fails");
+  const scene = readRoot("components/MainScene.brs");
   const tell = scene.match(/^sub tell\([\s\S]*?^end sub$/m)[0];
   assert.ok(tell.indexOf("liveUnechoed(") >= 0 && tell.indexOf("liveUnechoed(") < tell.indexOf("m.global.live = "), "echoes are dropped before anything hears the batch");
   assert.match(scene, /m\.global\.observeFieldScoped\("wrote", "onWrote"\)/);
   // A write the queue only kept (202) is told again by the server's event
   // once sent, so Home and show progress read what the server derived.
-  assert.match(read("components/common/net.brs").match(/^sub netWrote\([\s\S]*?^end sub$/m)[0], /status: r\.status/);
+  assert.match(readRoot("components/common/net.brs").match(/^sub netWrote\([\s\S]*?^end sub$/m)[0], /status: r\.status/);
   assert.match(scene.match(/^sub onWrote\([\s\S]*?^end sub$/m)[0], /if w\.status <> 202\n\s+for each id in wrote\.ids\n\s+m\.wrote\[id\] = now/, "a queued write's echo is told");
-  assert.match(read("components/tasks/ApiTask.brs").match(/^function loadMarkAll\([\s\S]*?^end function$/m)[0], /return send\("putWatchStates"/, "Mark all answers as the queue kept it");
-  const flush = read("components/tasks/QueueTask.brs").match(/^sub flush\(\)[\s\S]*?^end sub$/m)[0];
+  assert.match(readRoot("components/tasks/ApiTask.brs").match(/^function loadMarkAll\([\s\S]*?^end function$/m)[0], /return send\("putWatchStates"/, "Mark all answers as the queue kept it");
+  const flush = readRoot("components/tasks/QueueTask.brs").match(/^sub flush\(\)[\s\S]*?^end sub$/m)[0];
   assert.match(flush, /if rejected then m\.global\.stateVersion = /, "only a refused write has the views read again");
   assert.doesNotMatch(flush, /if removed\n[^\n]*stateVersion/);
 });
@@ -586,10 +585,9 @@ test("a list view tests a watch change against the ids it gathered as its rows l
 // netDraw answers a handler twice when the server's answer differs from
 // the kept one: each starts from a clean page, and builds its list detached.
 test("a page drawn from a refreshed kept answer clears what the first answer drew", () => {
-  const read = (p) => readFileSync(join(root, p), "utf8");
   const handlers = { AlbumView: ["onAlbum", /uiClear\(m\.top\)/], ArtistView: ["onArtist", /m\.top\.removeChild\(m\.page\)/], PersonView: ["onItems", /m\.top\.removeChild\(m\.controls\.grid\)/], OccasionView: ["onTitles", /m\.top\.removeChild\(m\.body\)/], PlaylistView: ["draw", /uiClear\(m\.top\)/] };
   for (const [view, [name, clears]] of Object.entries(handlers)) {
-    const source = read(`components/views/${view}.brs`);
+    const source = readRoot(`components/views/${view}.brs`);
     const on = source.match(new RegExp(`^sub ${name}\\([\\s\\S]*?^end sub$`, "m"))[0];
     assert.match(on, clears, view);
     assert.doesNotMatch(on, /\.content = CreateObject/, `${view} assigns its list's content once, built`);

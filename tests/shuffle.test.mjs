@@ -2,13 +2,9 @@
 // tests/library_test.brs and tests/player_test.brs.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { body } from "./helpers.mjs";
+import { body, readRoot } from "./helpers.mjs";
 
-const root = new URL("..", import.meta.url).pathname;
-const read = (f) => readFileSync(join(root, f), "utf8");
-const player = read("components/views/PlayerView.brs");
+const player = readRoot("components/views/PlayerView.brs");
 
 // One countdown, so the system auto-play setting is honored in one place.
 test("a shuffled Up next goes through the same card and countdown as the server's", () => {
@@ -25,10 +21,10 @@ test("Next follows the queue the player was given", () => {
 });
 
 test("show, season and collection shuffle their whole scope into the player", () => {
-  assert.ok(read("components/common/details.brs").includes("libraryQueueNext(libraryShuffle(items, series, libraryDraw))"));
-  assert.match(read("components/views/DetailsView.brs"), /id = "shuffle"[\s\S]*shuffle\(m\.episodes, item\)/);
-  assert.match(read("components/views/SeasonView.brs"), /m\.current = "shuffle"[\s\S]*shuffle\(m\.episodes, m\.d\.show\)/);
-  const collection = read("components/views/CollectionView.brs");
+  assert.ok(readRoot("components/common/details.brs").includes("libraryQueueNext(libraryShuffle(items, series, libraryDraw))"));
+  assert.match(readRoot("components/views/DetailsView.brs"), /id = "shuffle"[\s\S]*shuffle\(m\.episodes, item\)/);
+  assert.match(readRoot("components/views/SeasonView.brs"), /m\.current = "shuffle"[\s\S]*shuffle\(m\.episodes, m\.d\.show\)/);
+  const collection = readRoot("components/views/CollectionView.brs");
   assert.ok(collection.includes("libraryQueueNext(libraryShuffle(m.movies, invalid, libraryDraw))"));
   assert.match(collection, /uiButton\(m\.top, "shuffle", "", "s"/, "an icon-only Shuffle beside Play");
 });

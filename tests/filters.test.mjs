@@ -2,10 +2,9 @@
 // (library_test); these check the spec names them and the screens use them.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { body } from "./helpers.mjs";
+import { existsSync, readdirSync } from "node:fs";
+import { body, read } from "./helpers.mjs";
 
-const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 const tasks = readdirSync(new URL("../components/tasks/", import.meta.url))
   .filter((f) => f.endsWith(".brs"))
   .map((f) => read(`../components/tasks/${f}`))

@@ -2,10 +2,9 @@
 // spaces of indent, methods at four.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { brsValues } from "./brs-eval.mjs";
+import { read } from "./helpers.mjs";
 
-const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 const app = brsValues({ operations: "apiOperations()", names: "apiNames()", queued: "queueApiVersion()" });
 
 function specOperations(yaml) {

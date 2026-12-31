@@ -1,10 +1,8 @@
 // Settings' two columns: what a move in the left one redraws on the right.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { body } from "./helpers.mjs";
+import { body, read } from "./helpers.mjs";
 
-const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 const prefs = read("../components/views/PreferencesView.brs");
 const menu = read("../components/widgets/OptionMenu.brs");
 

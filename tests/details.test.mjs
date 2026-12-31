@@ -6,32 +6,31 @@ import assert from "node:assert/strict";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { brsValues } from "./brs-eval.mjs";
-import { body } from "./helpers.mjs";
+import { body, readRoot } from "./helpers.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
-const read = (file) => readFileSync(join(root, file), "utf8");
 const tasks = readdirSync(join(root, "components/tasks"))
   .filter((f) => f.endsWith(".brs"))
-  .map((f) => read(`components/tasks/${f}`))
+  .map((f) => readRoot(`components/tasks/${f}`))
   .join("\n");
 
-const details = read("components/views/DetailsView.brs");
-const channel = read("components/views/ChannelView.brs");
-const video = read("components/views/VideoView.brs");
-const together = read("components/common/together.brs");
-const menu = read("components/common/menu.brs");
+const details = readRoot("components/views/DetailsView.brs");
+const channel = readRoot("components/views/ChannelView.brs");
+const video = readRoot("components/views/VideoView.brs");
+const together = readRoot("components/common/together.brs");
+const menu = readRoot("components/common/menu.brs");
 const pages = {
   movie: body(details, "drawMovie"),
   episode: body(details, "drawEpisode"),
   show: body(details, "drawShow"),
-  season: read("components/views/SeasonView.brs"),
+  season: readRoot("components/views/SeasonView.brs"),
   video,
 };
 
 // A field notifies only when its value changes unless alwaysNotify is
 // set, so a button whose text stays "" would never draw.
 test("an icon-only button draws: Button's text notifies on every set", () => {
-  const field = /<field id="text"[^>]*>/.exec(read("components/widgets/Button.xml"))?.[0] ?? "";
+  const field = /<field id="text"[^>]*>/.exec(readRoot("components/widgets/Button.xml"))?.[0] ?? "";
   assert.match(field, /onChange="draw"/);
   assert.match(field, /alwaysNotify="true"/);
 });
@@ -75,7 +74,7 @@ test("a movie offers its editions and audio tracks, an episode its audio tracks"
 });
 
 test("the chosen audio track is the one the player plays", () => {
-  assert.match(read("components/common/details.brs"), /\.audioTrackId = m\.audioTrackId/);
+  assert.match(readRoot("components/common/details.brs"), /\.audioTrackId = m\.audioTrackId/);
   assert.match(together, /\.audioTrackId = m\.audioTrackId/);
 });
 
@@ -90,7 +89,7 @@ test("a movie, an episode and a video show neighbor cards, with no Previous or N
     assert.doesNotMatch(source, /neighborRow\(|upNext/, name);
     assert.match(source, /m\.top\.navigate = m\.neighbors\[/, name);
   }
-  const cards = body(read("components/common/neighbors.brs"), "neighborCards");
+  const cards = body(readRoot("components/common/neighbors.brs"), "neighborCards");
   assert.match(cards, /uiPanel\([^,]+, n\.id/);
   assert.match(cards, /m\.layout\.Push\(ids\)/, "the remote reaches the cards");
   assert.match(body(video, "onKeyEvent"), /lift\(m\.current\)/, "a card or tile below the screen comes into view");
@@ -118,12 +117,12 @@ test("a channel's Favorite toggles the channel's star, which the channel's load 
   assert.match(body(channel, "onChannel"), /m\.favorite = r\.data\.favorite/);
   assert.match(body(channel, "onKeyEvent"), /favoriteToggle\(enumKinds\(\)\.channel, m\.channel\.id\)/);
   assert.match(body(tasks, "loadChannel"), /favorite: favoriteOf\(a\.profileId, a\.channelId\)/);
-  assert.match(read("components/views/ChannelView.xml"), /common\/favorite\.brs/);
+  assert.match(readRoot("components/views/ChannelView.xml"), /common\/favorite\.brs/);
 });
 
 test("no More menu offers Audio; it is a row of the facts, for a file of several tracks", () => {
   for (const file of ["components/common/together.brs", "components/common/menu.brs", "components/lib/controls.brs", "components/lib/together.brs", "components/lib/favorite.brs"])
-    assert.doesNotMatch(read(file), /label: "Audio"/, file);
+    assert.doesNotMatch(readRoot(file), /label: "Audio"/, file);
 });
 
 // A redraw clears the page and the menu with it; the page must not wait on
@@ -140,7 +139,7 @@ test("a More or tile menu opens on its first row, not the For row in force", () 
 });
 
 test("shuffle, repeat and stop are icon-only on Now playing", () => {
-  const view = read("components/views/NowPlayingView.brs");
+  const view = readRoot("components/views/NowPlayingView.brs");
   for (const id of ["shuffle", "repeat", "stop"]) {
     const calls = [...view.matchAll(new RegExp(`uiButton\\([^,]+, "${id}", ([^,]+),`, "g"))].map((m) => m[1]);
     assert.ok(calls.length > 0, id);
@@ -149,18 +148,18 @@ test("shuffle, repeat and stop are icon-only on Now playing", () => {
 });
 
 test("Home darkens the top of its hero art under the tab bar", () => {
-  assert.match(read("components/views/HomeView.brs"), /(\w+) = uiImage\([^,]+, "fade\.png"[^\n]*\n[\s\S]*?\1\.rotation = 3\.14/);
+  assert.match(readRoot("components/views/HomeView.brs"), /(\w+) = uiImage\([^,]+, "fade\.png"[^\n]*\n[\s\S]*?\1\.rotation = 3\.14/);
 });
 
 // A channel runs to thousands of videos; its pages are never read for two.
 test("a video's neighbors are the server's, read in one request on every load", () => {
-  const load = body(read("components/tasks/ApiTask.brs"), "loadVideo");
+  const load = body(readRoot("components/tasks/ApiTask.brs"), "loadVideo");
   assert.match(load, /related = send\("getYouTubeVideoRelated", \{ videoId: a\.videoId \}\)\n\s+if related\.ok then d\.related = related\.data/);
   assert.doesNotMatch(load, /sendAll\(/);
 });
 
 test("a details answer like the one drawn redraws nothing", () => {
-  const on = body(read("components/common/details.brs"), "onDetails");
+  const on = body(readRoot("components/common/details.brs"), "onDetails");
   assert.match(on, /answer = FormatJson\(d\)\s+if answer <> "" and answer = m\.answer then return\s+m\.answer = answer\s+m\.d = d\s+redraw\(\)/);
   assert.match(on, /if not r\.ok\s+m\.answer = invalid/, "a failure clears the page, so the next answer draws");
 });
@@ -372,22 +371,22 @@ end function
 });
 
 test("the page's bottom is measured once a draw, not on every arrow", () => {
-  const neighbors = read("components/common/neighbors.brs");
+  const neighbors = readRoot("components/common/neighbors.brs");
   assert.doesNotMatch(body(neighbors, "lift"), /localBoundingRect/);
   assert.match(body(neighbors, "liftPageBottom"), /if m\.liftPage = invalid or not m\.liftPage\.first\.isSameNode\(first\)\n\s+page = m\.top\.localBoundingRect\(\)/);
 });
 
 test("Add to station asks only the stations of the item's kind", () => {
-  assert.match(body(read("components/common/adding.brs"), "addOpen"), /netLoad\("list", \{ op: "listStations", params: \{\}, query: \{ kind: kind \} \}, "onAddLists"\)/);
+  assert.match(body(readRoot("components/common/adding.brs"), "addOpen"), /netLoad\("list", \{ op: "listStations", params: \{\}, query: \{ kind: kind \} \}, "onAddLists"\)/);
 });
 
 test("a menu that loaded opens only while focus is still in its view", () => {
   assert.match(body(menu, "itemMenuShow"), /^sub itemMenuShow\(\)\n(?:\s+'[^\n]*\n)*\s+if not m\.top\.isInFocusChain\(\)\n\s+m\.menuTarget = invalid\n\s+return\n\s+end if/);
-  assert.match(body(read("components/common/adding.brs"), "onAddLists"), /^sub onAddLists\(event as object\)\n(?:\s+'[^\n]*\n)*\s+if not m\.top\.isInFocusChain\(\)\n\s+m\.addTarget = invalid\n\s+return\n\s+end if/);
+  assert.match(body(readRoot("components/common/adding.brs"), "onAddLists"), /^sub onAddLists\(event as object\)\n(?:\s+'[^\n]*\n)*\s+if not m\.top\.isInFocusChain\(\)\n\s+m\.addTarget = invalid\n\s+return\n\s+end if/);
 });
 
 test("an adult's playlist More adds its items to a playlist or a station, as tvOS does", () => {
-  const more = body(read("components/views/PlaylistView.brs"), "moreTarget");
+  const more = body(readRoot("components/views/PlaylistView.brs"), "moreTarget");
   assert.match(more, /t\.addIds = playlistAddIds\(m\.entries, m\.rows, m\.music\)\n(?:.*\n)?\s+t\.addable = itemMenuAdds\(\) and t\.addIds\.Count\(\) > 0/);
   assert.match(more, /if m\.music and batchMore\(\) then t\.addRest = m\.batch\.rest/, "a music playlist's entries not yet loaded are read for the add");
 });

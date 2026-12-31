@@ -4,10 +4,8 @@
 // counts as a mismatch and what it says.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { body } from "./helpers.mjs";
+import { body, read } from "./helpers.mjs";
 
-const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 
 test("the checked load asks the server in use for Health only when its answer can't be used", () => {
   const task = read("../components/tasks/ApiTask.brs");

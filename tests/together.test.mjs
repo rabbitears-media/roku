@@ -3,10 +3,8 @@
 // themselves are tested in tests/together_test.brs and tests/player_test.brs.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { body } from "./helpers.mjs";
+import { body, read } from "./helpers.mjs";
 
-const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 const calls = (text, call) => text.includes(call);
 const scene = read("../components/MainScene.brs");
 // The player's scripts: the view and its Watch Together sync.

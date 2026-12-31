@@ -2,10 +2,8 @@
 // profile_test's; these check Preferences and the tabs wire them.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { body } from "./helpers.mjs";
+import { body, read } from "./helpers.mjs";
 
-const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 const tabs = read("../components/views/TabsView.brs");
 const prefs = read("../components/views/PreferencesView.brs");
 

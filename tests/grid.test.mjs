@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { brsValues } from "./brs-eval.mjs";
-import { body } from "./helpers.mjs";
+import { body, readRoot } from "./helpers.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
 
@@ -99,14 +99,12 @@ end function
 
 // libraryGenres and libraryOfGenre are library_test's.
 test("a grid's Genre menu and filter read the genres its titles carry, with no request of their own", async () => {
-  const { readFileSync } = await import("node:fs");
-  const read = (p) => readFileSync(join(root, p), "utf8");
-  const task = read("components/tasks/ApiTask.brs");
+  const task = readRoot("components/tasks/ApiTask.brs");
   const load = body(task, "loadGrid");
   assert.match(load, /data\.genres = libraryGenres\(items\.data\)/);
   assert.doesNotMatch(load, /genresOf|listGenres|genreId/);
   assert.doesNotMatch(task, /r\.load = "genre"/);
-  const grid = read("components/views/GridView.brs");
+  const grid = readRoot("components/views/GridView.brs");
   assert.match(body(grid, "keptTitles"), /libraryOfGenre\(list, m\.pick\.id\)/);
   assert.doesNotMatch(grid, /netDraw\("genre"|genreId/);
 });

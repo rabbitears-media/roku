@@ -3,13 +3,12 @@
 // tile or row opens it.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { brsValues } from "./brs-eval.mjs";
-import { body } from "./helpers.mjs";
+import { body, readRoot } from "./helpers.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
-const read = (p) => readFileSync(join(root, p), "utf8");
 
 test("Play is OK on Play, Resume, Play together and Play now, and Play elsewhere", () => {
   mkdirSync(join(root, "build/tests"), { recursive: true });
@@ -50,7 +49,7 @@ end function
 
 test("every view with a Play button reads Play through uiPlayKey before its OK", () => {
   for (const name of ["AlbumView", "ArtistView", "ChannelView", "CollectionView", "DetailsView", "HomeView", "PlaylistView", "SeasonView", "VideoView"]) {
-    const handler = body(read(`components/views/${name}.brs`), "onKeyEvent");
+    const handler = body(readRoot(`components/views/${name}.brs`), "onKeyEvent");
     const at = handler.indexOf("key = uiPlayKey(key)");
     assert.ok(at > 0, `${name} maps Play`);
     assert.ok(at < handler.indexOf('key = "OK"') || !handler.includes('key = "OK"'), `${name} maps Play before its first OK`);
@@ -59,7 +58,7 @@ test("every view with a Play button reads Play through uiPlayKey before its OK",
 });
 
 test("the player maps Play only on its Up next card, so Play and Pause toggle once", () => {
-  const handler = body(read("components/views/PlayerView.brs"), "onKeyEvent");
+  const handler = body(readRoot("components/views/PlayerView.brs"), "onKeyEvent");
   assert.match(handler, /if m\.upNext <> invalid\n\s+key = uiPlayKey\(key\)\n\s+if key = "OK" and m\.current = "upPlay" then leave\("next"\)/);
   assert.equal(handler.match(/uiPlayKey/g).length, 1);
   assert.equal(handler.match(/toggle\(playerPaused/g).length, 2, "Play's toggle and OK on the seek bar's");
@@ -67,7 +66,7 @@ test("the player maps Play only on its Up next card, so Play and Pause toggle on
 });
 
 test("Play no view takes still toggles the music", () => {
-  assert.match(body(read("components/MainScene.brs"), "onKeyEvent"), /op = \{ play: "toggle"/);
+  assert.match(body(readRoot("components/MainScene.brs"), "onKeyEvent"), /op = \{ play: "toggle"/);
 });
 
 test("Play on Home does what each tile's menu Play does, tunes a station in, and leaves See all to the music; OK opens a tile", () => {
@@ -367,11 +366,11 @@ test("every other tile or row with a menu hands Play to itemMenuPlay with the me
     // A collection's movie plays inside the collection from its menu too.
     CollectionView: /\(key = "options" or key = "play"\) and m\.current = "movies"\n\s+t = itemMenuTitle\([^\n]+\n\s+t\.play = controlsCollectionRoute\(container\(\), m\.movies, [^\n]+\n\s+if key = "play" then return itemMenuPlay\(t\)/,
   };
-  for (const [name, re] of Object.entries(cases)) assert.match(body(read(`components/views/${name}.brs`), "onKeyEvent"), re, name);
-  const details = body(read("components/views/DetailsView.brs"), "onKeyEvent");
+  for (const [name, re] of Object.entries(cases)) assert.match(body(readRoot(`components/views/${name}.brs`), "onKeyEvent"), re, name);
+  const details = body(readRoot("components/views/DetailsView.brs"), "onKeyEvent");
   assert.match(details, /t = itemMenuSeason\([^\n]+\n\s+if key = "play" then return itemMenuPlay\(t\)/, "a season's tile");
   assert.match(details, /t = itemMenuTitle\(m\.neighbors\[m\.current\]\.item[^\n]+\n\s+if key = "play" then return itemMenuPlay\(t\)/, "a next or previous card");
-  assert.match(body(read("components/common/songs.brs"), "songMenuOpen"), /itemMenu\(songMenuTarget\(songs, hide\)\)/);
+  assert.match(body(readRoot("components/common/songs.brs"), "songMenuOpen"), /itemMenu\(songMenuTarget\(songs, hide\)\)/);
 });
 
 test("a video's next and previous cards and More from its channel open their menu on options and play on Play", () => {
@@ -418,11 +417,11 @@ end sub
   assert.equal(v.nextPlay.navigate.item.id, "v2");
   assert.equal(v.morePlay.navigate.item.id, "v4");
   // An open menu passes on only options, which closes it, as on every page.
-  assert.match(body(read("components/views/VideoView.brs"), "onKeyEvent"), /key = uiPlayKey\(key\)\n\s+if itemMenuKey\(key\) then return true\n/);
+  assert.match(body(readRoot("components/views/VideoView.brs"), "onKeyEvent"), /key = uiPlayKey\(key\)\n\s+if itemMenuKey\(key\) then return true\n/);
 });
 
 test("Play in a station's player shows the overlay, its pause dimmed and never focused, and pauses nothing", () => {
-  const player = read("components/views/PlayerView.brs");
+  const player = readRoot("components/views/PlayerView.brs");
   const handler = body(player, "onKeyEvent");
   assert.match(handler, /if m\.station <> invalid and key = "play"\n\s+show\(\)\n\s+return true\n\s+end if\n\s+if m\.station <> invalid and stationIgnores\(key\)/);
   assert.ok(handler.indexOf('m.station <> invalid and key = "play"') < handler.indexOf("toggle(playerPaused"), "before any toggle");
@@ -437,12 +436,12 @@ test("Play in a station's player shows the overlay, its pause dimmed and never f
 });
 
 test("a top-level section is built on its first visit and kept for the session", () => {
-  const tabs = read("components/views/TabsView.brs");
+  const tabs = readRoot("components/views/TabsView.brs");
   assert.match(body(tabs, "show"), /v = m\.views\[key\]\n\s+if v = invalid\n\s+route = libraryTabView\(key\)\n\s+v = CreateObject\("roSGNode", route\.view\)[^]*?m\.views\[key\] = v\n\s+end if\n\s+v\.visible = true/);
   // Only a library list change, Hide kids' content and Preferences' Home rows rebuild one.
   assert.equal(tabs.match(/drop\(/g).length, 4, "close, drop itself, onOwed and preferencesClosed");
   // The player covers the tabs and Back uncovers them: push only hides the view under it.
-  const scene = read("components/MainScene.brs");
+  const scene = readRoot("components/MainScene.brs");
   const push = body(scene, "push");
   assert.match(push, /if m\.stack\.Count\(\) > 0 then m\.stack\.Peek\(\)\.visible = false/);
   assert.doesNotMatch(push, /drop\(|removeChild|pop\(/);
@@ -664,7 +663,7 @@ end sub
 
 test("a channel's Play, on its page or its tile, resumes its video in progress, else plays its newest", () => {
   mkdirSync(join(root, "build/tests"), { recursive: true });
-  const tasks = read("components/tasks/ApiTask.brs");
+  const tasks = readRoot("components/tasks/ApiTask.brs");
   // The loader runs alone over a fake server: brs cannot parse the task's try.
   writeFileSync(
     join(root, "build/tests/remote-channel-stub.brs"),
@@ -746,11 +745,11 @@ end function
   assert.deepEqual(v.pageResume, { to: "player", item: { id: "v5", positionMs: 4000 } }, "the page resumes the video in progress");
   assert.deepEqual(v.pageNewest, { to: "player", item: { id: "v1" } }, "else its newest");
   assert.equal(v.pageEmpty, null);
-  const channel = read("components/views/ChannelView.brs");
+  const channel = readRoot("components/views/ChannelView.brs");
   assert.match(body(channel, "onChannel"), /m\.resume = r\.data\.resume/);
   assert.match(body(channel, "onPatch"), /m\.resume = r\.data\.resume/);
   assert.match(body(channel, "header"), /uiButton\(m\.head, "play", controlsPlayLabel\(m\.resume <> invalid\)/, "the button reads Resume when it resumes");
-  assert.match(body(read("components/common/menu.brs"), "onItemMenuChannel"), /controlsChannelPlay\(r\.data\.resume, r\.data\.videos\)/, "a tile plays what the page plays");
+  assert.match(body(readRoot("components/common/menu.brs"), "onItemMenuChannel"), /controlsChannelPlay\(r\.data\.resume, r\.data\.videos\)/, "a tile plays what the page plays");
 });
 
 // libraryDraw is Rnd's: the test holds which videos are dealt, not where.
@@ -813,7 +812,7 @@ end function
 
 test("Play on a show or season tile plays what its page's Play plays: the next episode the progress names, else read from its episodes", () => {
   mkdirSync(join(root, "build/tests"), { recursive: true });
-  const tasks = read("components/tasks/ApiTask.brs");
+  const tasks = readRoot("components/tasks/ApiTask.brs");
   writeFileSync(
     join(root, "build/tests/remote-show-stub.brs"),
     `${body(tasks, "loadNextEpisode")}
@@ -969,13 +968,13 @@ end function
   const v = brsValues({ page: "artistPlay()" }, ["components/common/ui.brs", "components/common/view.brs", "components/common/menu.brs", "components/common/music.brs", "components/common/songs.brs", "components/views/ArtistView.brs", "build/tests/remote-artist-stub.brs"]);
   assert.deepEqual(v.page.songs.map((s) => s.id), ["s2", "s1"], "in the server's order");
   assert.equal(v.page.index, 0, "from its first");
-  assert.ok(read("components/views/ArtistView.brs").includes("musicArtistLoad(m.artist.id)"), "oldest album first, as musicArtistLoad has it");
-  assert.match(read("components/views/ArtistView.brs"), /if m\.shuffle\n(?:\s+'[^\n]*\n)*\s+netLoad\("rest", \{ op: "listMusicSongs", params: \{\}, query: \{ artistId: m\.artist\.id, sort: "released" \}, offset: 0 \}, "onAllSongs"\)/, "a Shuffle deals from every song");
+  assert.ok(readRoot("components/views/ArtistView.brs").includes("musicArtistLoad(m.artist.id)"), "oldest album first, as musicArtistLoad has it");
+  assert.match(readRoot("components/views/ArtistView.brs"), /if m\.shuffle\n(?:\s+'[^\n]*\n)*\s+netLoad\("rest", \{ op: "listMusicSongs", params: \{\}, query: \{ artistId: m\.artist\.id, sort: "released" \}, offset: 0 \}, "onAllSongs"\)/, "a Shuffle deals from every song");
 });
 
 test("Play on a playlist or collection reads only its rows, its place and the edition the movie it starts resumes in", () => {
   mkdirSync(join(root, "build/tests"), { recursive: true });
-  const tasks = read("components/tasks/ApiTask.brs");
+  const tasks = readRoot("components/tasks/ApiTask.brs");
   writeFileSync(
     join(root, "build/tests/remote-container-stub.brs"),
     `${body(tasks, "loadContainerPlay")}
@@ -1048,7 +1047,7 @@ end function
 // when the music stops: only its own place in the stack goes.
 test("Back from a covered view takes it from the stack; from the top it pops", () => {
   mkdirSync(join(root, "build/tests"), { recursive: true });
-  const scene = read("components/MainScene.brs");
+  const scene = readRoot("components/MainScene.brs");
   const router = ["onNavigate", "unstack", "drop", "leaveBehind", "release"].map((name) => body(scene, name)).join("\n\n");
   writeFileSync(join(root, "build/tests/router-scene.brs"), router);
   writeFileSync(

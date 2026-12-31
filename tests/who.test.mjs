@@ -2,9 +2,8 @@
 // its own name, through householdLabel(), tested in household_test.brs.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { read } from "./helpers.mjs";
 
-const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 
 test("Who's watching names the household through householdLabel", () => {
   const view = read("../components/views/WhoView.brs");

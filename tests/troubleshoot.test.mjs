@@ -3,10 +3,8 @@
 // rows, the report sent, and when Reset tells the server.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { body } from "./helpers.mjs";
+import { body, read } from "./helpers.mjs";
 
-const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 const view = read("../components/views/TroubleshootingView.brs");
 const session = read("../components/common/session.brs");
 

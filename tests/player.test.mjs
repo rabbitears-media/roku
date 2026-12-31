@@ -2,12 +2,11 @@
 // are tested in tests/player_test.brs and tests/library_test.brs.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { brsValues } from "./brs-eval.mjs";
-import { body } from "./helpers.mjs";
+import { body, read } from "./helpers.mjs";
 
-const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 const player = read("../components/views/PlayerView.brs");
 
 // onHide leaves the controls up while paused and the timer runs once, so a
