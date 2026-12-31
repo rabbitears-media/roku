@@ -62,9 +62,10 @@ sub listingKeep(writes as object)
     m.global.queue.command = { op: "keep", writes: writes }
 end sub
 
-' m.items is the view's own list, so the batch joins it too.
+' m.items is the view's own list, so the batch joins it too, and m.ids.
 sub batchRows(rows as object)
     m.items.Append(rows)
+    liveCollect(rows, m.ids)
     addTiles(m.grid.content, rows)
     countNote()
 end sub

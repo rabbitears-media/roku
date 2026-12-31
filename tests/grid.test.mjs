@@ -257,3 +257,118 @@ end sub
   const owed = /^sub onOwed\(.*?^end sub/ms.exec(view)[0];
   assert.match(owed, /if owed\.libraryVersion = true\s+m\.channels = \[\]\s+m\.genres = \[\]\s+end if/, "a scan lists them again");
 });
+
+test("a watch change naming a title a Grid or YouTube list holds reads it at once, any other under the minute rule", () => {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  writeFileSync(
+    join(root, "build/tests/watch-names-stub.brs"),
+    `function uiDropped(node as object, name as string) as boolean
+    return false
+end function
+
+sub owe(what as string)
+    GetGlobalAA().owed.Push(what)
+end sub
+
+sub watchedList(depends as boolean)
+    GetGlobalAA().owed.Push("minute " + depends.ToStr())
+end sub
+
+sub watchedNow()
+    GetGlobalAA().owed.Push("now")
+end sub
+
+sub batchStop()
+end sub
+
+sub netDraw(name as string, args as object, handler as string)
+    GetGlobalAA().owed.Push("read " + name)
+end sub
+
+function changeOf() as object
+    return { getData: function() as object
+            return { ids: { m1: true } }
+        end function }
+end function
+
+function otherChange() as object
+    return { getData: function() as object
+            return { ids: { elsewhere: true } }
+        end function }
+end function
+
+function gridWatch(view as string, change as object) as object
+    m.owed = []
+    m.view = view
+    m.sort = "title"
+    m.ids = { m1: true }
+    onWatch(change)
+    return m.owed
+end function
+
+function gridOwed(owed as object) as object
+    m.owed = []
+    m.top = { params: { kind: "movie" } }
+    m.global = { profileId: "p1" }
+    onOwed(owed)
+    return m.owed
+end function
+
+function mediaWatch(music as boolean, view as string, change as object) as object
+    m.owed = []
+    m.music = music
+    m.view = view
+    m.sorts = { videos: "newest", songs: "popular" }
+    m.ids = { m1: true }
+    onWatch(change)
+    return m.owed
+end function
+
+function mediaOwed(owed as object) as object
+    m.owed = []
+    m.top = { params: { kind: "youtube" } }
+    m.global = { profileId: "p1" }
+    m.music = false
+    m.view = "videos"
+    m.sorts = { videos: "newest" }
+    m.reversed = {}
+    m.genres = []
+    m.channels = []
+    m.on = {}
+    m.pick = invalid
+    m.grid = { itemFocused: 3 }
+    onOwed(owed)
+    return { owed: m.owed, keep: m.keep }
+end function
+`,
+  );
+  const grid = ["components/views/GridView.brs", "build/tests/watch-names-stub.brs"];
+  const g = brsValues(
+    {
+      named: 'gridWatch("library", changeOf())',
+      other: 'gridWatch("library", otherChange())',
+      listing: 'gridWatch("playlists", changeOf())',
+      owed: "gridOwed({ watch: true })",
+    },
+    grid,
+  );
+  assert.deepEqual(g.named, ["watch"], "a title the list holds is read at once");
+  assert.deepEqual(g.other, ["minute true"], "another may move what the list follows");
+  assert.deepEqual(g.listing, ["minute true"], "a listing holds no titles");
+  assert.deepEqual(g.owed, ["now", "read gridStates"], "the states are read, which serves the minute rule");
+  const media = ["components/views/MediaView.brs", "build/tests/watch-names-stub.brs"];
+  const v = brsValues(
+    {
+      named: 'mediaWatch(false, "videos", changeOf())',
+      other: 'mediaWatch(false, "videos", otherChange())',
+      music: 'mediaWatch(true, "songs", changeOf())',
+      owed: "mediaOwed({ watch: true })",
+    },
+    media,
+  );
+  assert.deepEqual(v.named, ["watch"]);
+  assert.deepEqual(v.other, ["minute true"]);
+  assert.deepEqual(v.music, ["minute true"], "a song's play is no mark on a tile");
+  assert.deepEqual(v.owed.owed, ["now", "read media"]);
+  assert.equal(v.owed.keep, 3, "the tile in focus stays");
+});

@@ -10,6 +10,7 @@ sub init()
     m.count = invalid
     m.note = ""
     m.all = []
+    m.ids = {}
     m.items = []
     m.playlists = []
     m.collections = []
@@ -66,7 +67,9 @@ end function
 sub onOwed(owed as object)
     if owed.libraryVersion = true
         load()
-    else if owed.stateVersion = true
+    else if owed.stateVersion = true or owed.watch = true
+        ' A read made for a change to a title shown serves the list as one for the others.
+        watchedNow()
         reloadStates()
     end if
     if m.view = "stations" and owed.stationVersion = true then loadStations()
@@ -99,10 +102,15 @@ sub reloadStates()
     netDraw("gridStates", { kind: m.top.params.kind, profileId: m.global.profileId }, "onGridStates")
 end sub
 
-' A watch change names no title this list shows.
-sub onWatch()
+' A change to a title the library lists reads the states at once; any other
+' may move what the list follows, which reads under the once-a-minute rule.
+sub onWatch(event as object)
     if uiDropped(m.global, "watch") then return
-    watchedList(liveListFollows(m.view, m.sort))
+    if m.view = "library" and liveTouches(event.getData(), m.ids)
+        owe("watch")
+    else
+        watchedList(liveListFollows(m.view, m.sort))
+    end if
 end sub
 
 sub onWatchRead()
@@ -219,6 +227,10 @@ sub onGrid(event as object)
     m.kidsOnly = m.asked
     if not m.asked then m.count = r.data.items.Count()
     m.all = r.data.items
+    m.ids = {}
+    for each x in m.all
+        m.ids[x.id.ToStr()] = true
+    end for
     refill()
 end sub
 

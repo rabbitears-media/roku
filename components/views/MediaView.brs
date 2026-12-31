@@ -10,6 +10,7 @@ sub init()
     m.list = invalid
     m.total = invalid
     m.all = invalid
+    m.ids = {}
     m.note = ""
     m.x = uiMargin()
     m.on = {}
@@ -87,7 +88,8 @@ sub onOwed(owed as object)
         end if
         if m.grid <> invalid then m.keep = m.grid.itemFocused
         load()
-    else if owed.stateVersion = true and (not m.music or m.on.DoesExist("favorites"))
+    else if owed.watch = true or (owed.stateVersion = true and (not m.music or m.on.DoesExist("favorites")))
+        if owed.watch = true and m.grid <> invalid then m.keep = m.grid.itemFocused
         load()
     end if
 end sub
@@ -105,6 +107,7 @@ sub onMedia(event as object)
     r = event.getData()
     if not r.ok
         m.items = []
+        m.ids = {}
         ' drawBar drops an empty grid from the layout, out of reach but not out of sight.
         if m.grid <> invalid then m.grid.content = invalid
         m.empty.text = ""
@@ -115,6 +118,7 @@ sub onMedia(event as object)
     if r.data.genres.Count() > 0 then m.genres = r.data.genres
     if r.data.channels.Count() > 0 then m.channels = r.data.channels
     m.items = r.data.items
+    m.ids = liveIds([m.items])
     m.list = r.data.list
     m.total = r.data.total
     m.all = r.data.all
@@ -304,6 +308,7 @@ sub choose(chip as string)
     m.pick = kept.pick
     listingKeep([[registryViewKey(m.top.params.kind), m.view]])
     m.items = []
+    m.ids = {}
     m.total = invalid
     m.all = invalid
     m.note = ""
@@ -312,10 +317,16 @@ sub choose(chip as string)
     load()
 end sub
 
-' A watch change names no title this list shows.
-sub onWatch()
+' A change to a title or playlist a YouTube list holds reads it at once; any
+' other may move what the list follows, which reads under the once-a-minute
+' rule.
+sub onWatch(event as object)
     if uiDropped(m.global, "watch") then return
-    watchedList(liveListFollows(m.view, m.sorts[m.view]))
+    if not m.music and liveTouches(event.getData(), m.ids)
+        owe("watch")
+    else
+        watchedList(liveListFollows(m.view, m.sorts[m.view]))
+    end if
 end sub
 
 sub onWatchRead()
