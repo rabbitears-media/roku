@@ -312,7 +312,9 @@ function entryTarget(e as object, upNext as boolean) as object
         t = itemMenuTitle(e.item, states, m.model.progress)
         if upNext then t.play = libraryNextUpRoute(e)
     end if
-    inside = controlsEntryRoute(e, invalid)
+    editionId = invalid
+    if e.state <> invalid then editionId = e.state.editionId
+    inside = controlsEntryRoute(e, editionId)
     if inside <> invalid then t.play = inside
     if e.show <> invalid and t.show <> invalid then t.show = e.show
     return t
