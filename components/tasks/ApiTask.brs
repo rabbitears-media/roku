@@ -142,15 +142,26 @@ function probeHealth(base as string) as object
 end function
 
 ' Watch states keyed by item id; with a parentId only those of the episodes
-' and seasons under that show or season.
-function statesById(profileId as string, parentId = invalid as dynamic) as object
-    query = {}
-    if parentId <> invalid then query.AddReplace("parentId", parentId)
-    r = sendAll("listWatchStates", { profileId: profileId }, query)
-    if not r.ok then return r
+' and seasons under that show or season. Without one, a server that lists
+' watch-state-filters sends only those of kinds, as the songs a profile
+' played are states too; any other sends every one.
+function statesById(profileId as string, parentId = invalid as dynamic, kinds = invalid as dynamic) as object
+    queries = [{}]
+    if parentId <> invalid
+        queries[0].AddReplace("parentId", parentId)
+    else if kinds <> invalid and serverHas(m.global.health, "watch-state-filters")
+        queries = []
+        for each kind in kinds
+            queries.Push({ kind: kind })
+        end for
+    end if
     byId = {}
-    for each w in r.data
-        byId[w.itemId.ToStr()] = w
+    for each query in queries
+        r = sendAll("listWatchStates", { profileId: profileId }, query)
+        if not r.ok then return r
+        for each w in r.data
+            byId[w.itemId.ToStr()] = w
+        end for
     end for
     return { ok: true, data: byId }
 end function
@@ -259,7 +270,7 @@ end function
 ' What a watch state or a favorite moves in a grid: the profile's states,
 ' each show's progress and the favorites of the kind.
 function loadGridStates(a as object) as object
-    states = statesById(a.profileId)
+    states = statesById(a.profileId, invalid, [a.kind])
     if not states.ok then return states
     data = { states: states.data, progress: {}, favorites: {} }
     ' Favorites only feed their filter; failing them leaves it empty.

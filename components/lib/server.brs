@@ -187,7 +187,7 @@ end function
 ' tests/server_test.brs fails on one introduced by queueReplayVersion(),
 ' which every server has.
 function serverFeatures() as object
-    return {}
+    return { "watch-state-filters": "0.63.0" }
 end function
 
 ' Whether health, a Health, lists name; no list means none.
