@@ -90,7 +90,7 @@ sub onPatch(event as object)
         i = m.index[v.id]
         if i <> invalid
             m.videos[i] = v
-            m.controls.grid.content.replaceChild(videoTile(v, formatToday()), i)
+            m.controls.grid.content.replaceChild(videoTile(v, formatToday(), m.tileWidth, m.tileHeight, false), i)
         end if
     end for
     focused = m.current <> "grid" and m.top.isInFocusChain()
@@ -175,20 +175,9 @@ end sub
 sub addTiles(root as object, videos as object)
     today = formatToday()
     for each v in videos
-        root.appendChild(videoTile(v, today))
+        root.appendChild(videoTile(v, today, m.tileWidth, m.tileHeight, false))
     end for
 end sub
-
-function videoTile(v as object, today as string) as object
-    t = CreateObject("roSGNode", "ContentNode")
-    t.title = v.title
-    t.shortDescriptionLine1 = formatVideoSubline(v, today, false)
-    t.hdPosterUrl = uiArtUrl(v, "poster")
-    t.addFields({ itemId: v.id, artWidth: m.tileWidth, artHeight: m.tileHeight, watchStep: libraryStateStep(v), glyph: "video" })
-    done = libraryResumeFraction({ item: v, state: v, video: true })
-    if done <> invalid then t.addFields({ progress: done })
-    return t
-end function
 
 sub onShuffleVideos(event as object)
     r = event.getData()

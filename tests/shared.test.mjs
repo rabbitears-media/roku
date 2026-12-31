@@ -156,10 +156,10 @@ end function
   const own = { title: "Clip", itemId: "v1", artWidth: 400, artHeight: 225, watchStep: 25, glyph: "video", progress: 0.25 };
   assert.deepEqual(tile.lead, { ...own, caption: "10m \u00b7 yesterday \u00b7 Chan" });
   assert.deepEqual(tile.plain, { ...own, caption: "10m \u00b7 yesterday" });
-  for (const view of ["HomeView", "MediaView", "SearchView"]) {
+  for (const view of ["ChannelView", "HomeView", "MediaView", "SearchView"]) {
     assert.match(readRoot(`components/views/${view}.xml`), /common\/tiles\.brs/, view);
   }
-  for (const [file, source] of [...sources("components/views"), ...sources("components/common")].filter(([f]) => !["tiles.brs", "ChannelView.brs"].includes(f))) {
+  for (const [file, source] of [...sources("components/views"), ...sources("components/common")].filter(([f]) => f !== "tiles.brs")) {
     assert.doesNotMatch(source, /(shortDescriptionLine1|caption) = formatVideoSubline|tile\([^)]*formatVideoSubline/, `${file} builds no video tile of its own`);
   }
 });
