@@ -278,7 +278,8 @@ sub onStarted(event as object)
         syncFollow()
         syncReport()
     end if
-    if r.data.stream.previews <> invalid
+    ' A restarted session is the same title: its first session's frames serve it.
+    if r.data.stream.previews <> invalid and m.bifSession = invalid
         m.bifSession = r.data.stream.sessionId
         netLoad("bif", { url: r.data.stream.previews.bifUrl, sessionId: m.bifSession }, "onBif")
     end if
@@ -1059,7 +1060,7 @@ sub onBif(event as object)
     r = event.getData()
     ' Frames cut after close are dropped as close drops them.
     if m.gone and r.ok then netLoad("dropBif", { sessionId: m.bifSession }, "onReported")
-    if r.ok and m.stream <> invalid and r.data.file = bifFile(m.stream.sessionId) then m.bif = r.data
+    if r.ok then m.bif = r.data
 end sub
 
 ' Stops the player and answers what the router ends for it, { endSession,

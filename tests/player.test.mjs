@@ -241,3 +241,11 @@ end function
   assert.equal(v.unnumbered.nextId, "e3");
   assert.deepEqual(reads(v.unnumbered.calls), ["e2", "s1"], "its season for the number, never the show");
 });
+
+// A reaped session's restart plays the same title: the BIF already cut,
+// named for the first session, serves it, and close drops it.
+test("a restarted session keeps the previews it has and loads none again", () => {
+  assert.equal(player.match(/netLoad\("bif"/g).length, 1);
+  assert.match(body("onStarted"), /if r\.data\.stream\.previews <> invalid and m\.bifSession = invalid\n\s+m\.bifSession = r\.data\.stream\.sessionId\n\s+netLoad\("bif"/);
+  assert.doesNotMatch(body("onBif"), /m\.stream/, "the answer is the first session's, whatever stream plays now");
+});

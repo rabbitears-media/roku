@@ -8,8 +8,7 @@ function bifWord(b as object, i as integer) as longinteger
 end function
 
 ' Where a playback session's BIF is fetched to. A download still running
-' for an earlier stream, a dropped player's too, writes only its own file,
-' and its reply names a file that is not the current stream's.
+' for a dropped player writes only its own file.
 function bifFile(sessionId as dynamic) as string
     return "tmp:/rabbit-ears-" + sessionId.ToStr() + ".bif"
 end function

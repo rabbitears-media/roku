@@ -571,7 +571,7 @@ function loadBif(a as object) as object
         bytes.WriteFile(bifFrameFile(a.sessionId, n))
     end for
     DeleteFile(file)
-    return done({ file: file, index: index })
+    return done({ index: index })
 end function
 
 ' { library, art }: the bytes of the answers and artwork kept. The render
