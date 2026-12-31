@@ -218,6 +218,6 @@ function failedReply() as object
 end function
 `,
   );
-  const v = brsValues({ r: "searchFailed()" }, ["components/common/ui.brs", "components/common/sections.brs", "components/views/SearchView.brs", "build/tests/search-failed-stub.brs"]);
+  const v = brsValues({ r: "searchFailed()" }, ["components/common/ui.brs", "components/common/tiles.brs", "components/common/sections.brs", "components/views/SearchView.brs", "build/tests/search-failed-stub.brs"]);
   assert.deepEqual(v.r, { rows: 0, sections: 0, none: "Couldn't load: timed out" });
 });

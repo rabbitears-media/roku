@@ -141,11 +141,7 @@ sub addTitleRow(rows as object, title as string, items as object, states as obje
     row = rows.CreateChild("ContentNode")
     row.title = title
     for each t in items
-        c = tile(t, itemTitle(t), libraryCaption(t, progress), "poster", 220, 330)
-        c.watchStep = libraryTileStep(t, states, progress)
-        done = libraryResumeFraction({ item: t, state: states[t.id.ToStr()], video: false })
-        if done <> invalid then c.addFields({ progress: done })
-        row.appendChild(c)
+        row.appendChild(titleTile(t, states, progress, 220, 330))
     end for
 end sub
 

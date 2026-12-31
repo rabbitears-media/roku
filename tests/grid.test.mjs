@@ -28,7 +28,7 @@ test("a reload of watch states makes again only the tiles whose mark moved", () 
     m.items = keptTitles()
     content = CreateObject("roSGNode", "ContentNode")
     for each item in m.items
-        content.appendChild(titleTile(item))
+        content.appendChild(titleTile(item, m.data.states, m.data.progress, m.width, m.artHeight))
     end for
     before = []
     for i = 0 to 2
@@ -51,7 +51,7 @@ end function
       none: "restated({})",
       one: 'restated({ m2: { watched: true, positionMs: 0, watchStep: 100 } })',
     },
-    ["components/common/ui.brs", "components/views/GridView.brs", "build/tests/grid-stub.brs"],
+    ["components/common/ui.brs", "components/common/tiles.brs", "components/views/GridView.brs", "build/tests/grid-stub.brs"],
   );
   assert.deepEqual(
     v.none.map((t) => t.kept),

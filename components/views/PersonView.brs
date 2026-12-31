@@ -93,14 +93,7 @@ sub addTiles(root as object, items as object)
 end sub
 
 function tileOf(item as object) as object
-    c = CreateObject("roSGNode", "ContentNode")
-    c.title = itemTitle(item)
-    c.shortDescriptionLine1 = libraryCaption(item, m.progress)
-    c.hdPosterUrl = uiArtUrl(item, "poster")
-    c.addFields({ itemId: item.id, artWidth: m.width, artHeight: Int(m.width * 1.5), watchStep: libraryTileStep(item, m.states, m.progress), glyph: item.kind })
-    done = libraryResumeFraction({ item: item, state: m.states[item.id.ToStr()], video: false })
-    if done <> invalid then c.addFields({ progress: done })
-    return c
+    return titleTile(item, m.states, m.progress, m.width, Int(m.width * 1.5))
 end function
 
 sub onPick(event as object)

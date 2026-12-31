@@ -1205,3 +1205,17 @@ sub testAPlaylistEntrysStepIsItsOwnElseItsTitles()
     assertEqual(libraryEntryStep({ kind: "show", itemId: 7, item: { id: 7 } }, states), -1, "an older server: no mark for a container")
     assertEqual(libraryEntryStep({ kind: "song", itemId: 8, song: { id: 8 } }, states), -1, "a song has none")
 end sub
+
+sub testATitleTileFollowsItsCaptionStepAndResumeBar()
+    movie = { id: 1, kind: "movie", metadata: { runtimeMinutes: 60 } }
+    states = { "1": { watched: false, positionMs: 1800000 } }
+    marks = libraryTitleMarks(movie, states, {})
+    assertEqual(marks.caption, libraryCaption(movie, {}), "the standard's subline")
+    assertEqual(marks.watchStep, libraryTileStep(movie, states, {}), "the mark of its state")
+    assertEqual(marks.progress, 0.5, "the resume bar of its state")
+    show = { id: 2, kind: "show" }
+    marks = libraryTitleMarks(show, states, { "2": { seasons: 3, watchStep: 40 } })
+    assertEqual(marks.caption, "3 seasons", "a show counts the seasons its progress knows")
+    assertEqual(marks.watchStep, 40)
+    assertEqual(marks.progress, invalid, "a show has no resume bar")
+end sub

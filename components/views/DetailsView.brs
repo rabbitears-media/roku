@@ -209,13 +209,7 @@ function relatedRows(y as integer) as integer
         content = CreateObject("roSGNode", "ContentNode")
         row = content.CreateChild("ContentNode")
         for each item in m.related[i].items
-            c = row.CreateChild("ContentNode")
-            c.title = itemTitle(item)
-            c.shortDescriptionLine1 = libraryCaption(item, {})
-            c.hdPosterUrl = uiArtUrl(item, "poster")
-            c.addFields({ itemId: item.id, artWidth: 160, artHeight: 240, watchStep: libraryTileStep(item, m.d.states, {}), glyph: "movie" })
-            done = libraryResumeFraction({ item: item, state: m.d.states[item.id.ToStr()], video: false })
-            if done <> invalid then c.addFields({ progress: done })
+            row.appendChild(titleTile(item, m.d.states, {}, 160, 240))
         end for
         id = "related" + i.ToStr()
         rows = m.top.CreateChild("RowList")

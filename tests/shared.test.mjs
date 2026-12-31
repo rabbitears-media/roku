@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { brsValues } from "./brs-eval.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
 const read = (file) => readFileSync(join(root, file), "utf8");
@@ -133,4 +134,36 @@ test("the mini player is the scene's alone, placed by chipShown and chipRoom and
   assert.match(body(scene, "chipKeyed"), /chipKey\(key, m\.chip\.isInFocusChain\(\), m\.chip\.visible,/);
   assert.match(body(scene, "onKeyEvent"), /chipKeyed\(key\)/);
   assert.match(body(read("components/views/TabsView.brs"), "drawBar"), /chipShown\("TabsView", m\.global\.music\.now\)[\s\S]*chipWidth\(\)/);
+});
+
+// What of a title tile follows the watch state is libraryTitleMarks', in library_test.
+test("every list of title tiles builds them with titleTile", () => {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  writeFileSync(
+    join(root, "build/tests/tile-stub.brs"),
+    `function tileFields(item as object, states as object, progress as object, w as integer, h as integer) as object
+    m.global = { server: "https://media.example" }
+    c = titleTile(item, states, progress, w, h)
+    out = { title: c.title, itemId: c.itemId, artWidth: c.artWidth, artHeight: c.artHeight, watchStep: c.watchStep, glyph: c.glyph }
+    if c.progress <> invalid then out.progress = c.progress
+    return out
+end function
+`,
+  );
+  const tile = brsValues(
+    {
+      movie: 'tileFields({ id: "m1", kind: "movie", parsedTitle: "A", metadata: { runtimeMinutes: 60 } }, { m1: { watched: false, positionMs: 1800000 } }, {}, 220, 330)',
+      show: 'tileFields({ id: "s1", kind: "show", parsedTitle: "B" }, {}, { s1: { seasons: 2, watchStep: 40 } }, 160, 240)',
+    },
+    ["components/common/ui.brs", "components/common/tiles.brs", "build/tests/tile-stub.brs"],
+  );
+  assert.deepEqual(tile.movie, { itemId: "m1", artWidth: 220, artHeight: 330, watchStep: 50, glyph: "movie", progress: 0.5, title: "A" });
+  assert.deepEqual(tile.show, { itemId: "s1", artWidth: 160, artHeight: 240, watchStep: 40, glyph: "show", title: "B" });
+  for (const view of ["GridView", "PersonView", "HomeView", "DetailsView", "SearchView"]) {
+    assert.match(read(`components/views/${view}.xml`), /common\/tiles\.brs/, view);
+  }
+  for (const [file, source] of [...sources("components/views"), ...sources("components/common")].filter(([f]) => f !== "tiles.brs")) {
+    assert.doesNotMatch(source, /artWidth: [^}]*watchStep: libraryTileStep\(/, `${file} builds no title tile of its own`);
+    assert.doesNotMatch(source, /^function (titleTile|titleMarks)\(/m, file);
+  }
 });

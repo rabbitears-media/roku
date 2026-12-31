@@ -617,6 +617,12 @@ function libraryTileStep(item as object, states as object, progress as object) a
     return libraryStateStep(states[item.id.ToStr()])
 end function
 
+' What of a title tile follows the profile's watch state: its caption, its
+' step and its resume bar's fill (invalid for none).
+function libraryTitleMarks(item as object, states as object, progress as object) as object
+    return { caption: libraryCaption(item, progress), watchStep: libraryTileStep(item, states, progress), progress: libraryResumeFraction({ item: item, state: states[item.id.ToStr()], video: false }) }
+end function
+
 ' A playlist entry's step: its own, else, from a server older than 0.59.0,
 ' a movie or episode's by its state in states and a video's by itself; -1
 ' for a container's and a song's.

@@ -41,34 +41,32 @@ sub show(sections as object)
             h = 220
         end if
         for each x in s.items
-            c = row.CreateChild("ContentNode")
-            c.addFields({ itemId: x.id, artWidth: w, artHeight: h, watchStep: -1, glyph: s.kind, round: s.kind = "artists" or s.kind = "channels" or s.kind = "people" })
-            c.hdPosterUrl = uiArtUrl(x, "poster")
-            if s.kind = "people"
-                c.hdPosterUrl = uiPersonArtUrl(x)
-                c.addFields({ tint: formatPersonColor(x.id) })
-                c.title = x.name
-            else if s.kind = "artists"
-                c.title = x.name
-                c.shortDescriptionLine1 = formatCountOf(x.albumCount, "album")
-            else if s.kind = "channels"
-                c.title = x.title
-                c.shortDescriptionLine1 = formatChannelCaption(x)
-            else if s.kind = "videos"
-                c.title = x.title
-                c.shortDescriptionLine1 = formatVideoSubline(x, today, true)
-                c.watchStep = libraryStateStep(x)
-                done = libraryResumeFraction({ item: x, state: x, video: true })
-                if done <> invalid then c.addFields({ progress: done })
-            else if s.kind = "albums" or s.kind = "songs"
-                c.title = x.title
-                c.shortDescriptionLine1 = x.artistName
+            if s.kind = "movies" or s.kind = "shows"
+                row.appendChild(titleTile(x, m.states, m.progress, w, h))
             else
-                c.title = itemTitle(x)
-                c.shortDescriptionLine1 = libraryCaption(x, m.progress)
-                c.watchStep = libraryTileStep(x, m.states, m.progress)
-                done = libraryResumeFraction({ item: x, state: m.states[x.id.ToStr()], video: false })
-                if done <> invalid then c.addFields({ progress: done })
+                c = row.CreateChild("ContentNode")
+                c.addFields({ itemId: x.id, artWidth: w, artHeight: h, watchStep: -1, glyph: s.kind, round: s.kind = "artists" or s.kind = "channels" or s.kind = "people" })
+                c.hdPosterUrl = uiArtUrl(x, "poster")
+                if s.kind = "people"
+                    c.hdPosterUrl = uiPersonArtUrl(x)
+                    c.addFields({ tint: formatPersonColor(x.id) })
+                    c.title = x.name
+                else if s.kind = "artists"
+                    c.title = x.name
+                    c.shortDescriptionLine1 = formatCountOf(x.albumCount, "album")
+                else if s.kind = "channels"
+                    c.title = x.title
+                    c.shortDescriptionLine1 = formatChannelCaption(x)
+                else if s.kind = "videos"
+                    c.title = x.title
+                    c.shortDescriptionLine1 = formatVideoSubline(x, today, true)
+                    c.watchStep = libraryStateStep(x)
+                    done = libraryResumeFraction({ item: x, state: x, video: true })
+                    if done <> invalid then c.addFields({ progress: done })
+                else if s.kind = "albums" or s.kind = "songs"
+                    c.title = x.title
+                    c.shortDescriptionLine1 = x.artistName
+                end if
             end if
         end for
         sizes.Push([w, h + 80])
