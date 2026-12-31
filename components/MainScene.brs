@@ -684,7 +684,11 @@ sub root(name as string, params as object)
     m.stack = []
     m.offers = []
     m.held = invalid
-    if name = "SignInView" then discover()
+    if name = "SignInView"
+        ' A session's cursor means nothing to the next sign-in.
+        m.live = { cursor: "", waitMs: 1000 }
+        discover()
+    end if
     push(name, params)
     if name = "TabsView"
         follow()
