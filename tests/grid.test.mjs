@@ -281,6 +281,7 @@ end sub
 
 sub netDraw(name as string, args as object, handler as string)
     GetGlobalAA().owed.Push("read " + name)
+    GetGlobalAA().asked = args
 end sub
 
 function changeOf() as object
@@ -336,7 +337,7 @@ function mediaOwed(owed as object) as object
     m.pick = invalid
     m.grid = { itemFocused: 3 }
     onOwed(owed)
-    return { owed: m.owed, keep: m.keep }
+    return { owed: m.owed, keep: m.asked.keep }
 end function
 `,
   );
@@ -361,6 +362,8 @@ end function
       other: 'mediaWatch(false, "videos", otherChange())',
       music: 'mediaWatch(true, "songs", changeOf())',
       owed: "mediaOwed({ watch: true })",
+      starred: "mediaOwed({ stateVersion: true })",
+      scanned: "mediaOwed({ libraryVersion: true })",
     },
     media,
   );
@@ -369,4 +372,8 @@ end function
   assert.deepEqual(v.music, ["minute true"], "a song's play is no mark on a tile");
   assert.deepEqual(v.owed.owed, ["now", "read media"]);
   assert.equal(v.owed.keep, 3, "the tile in focus stays");
+  assert.deepEqual(v.starred, { owed: ["now", "read media"], keep: 3 }, "a star toggled keeps it too");
+  assert.deepEqual(v.scanned, { owed: ["now", "read media"], keep: 3 }, "as a scan does");
+  // A reload asks for the rows that reach the tile it keeps.
+  assert.match(body(readRoot("components/tasks/ApiTask.brs"), "loadMedia"), /libraryMediaQuery\(a\.sort, a\.reversed = true, on, a\.keep\)/);
 });

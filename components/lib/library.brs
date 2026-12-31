@@ -423,8 +423,9 @@ end function
 ' A Music or YouTube listing's query from its sort, whether it is reversed
 ' and the filters on: { query, reversed, max }. reversed is whether the
 ' rows still need reversing here, and max how many rows load before the
-' rest page in, 0 for all of them.
-function libraryMediaQuery(sort as dynamic, reversed as boolean, on as object) as object
+' rest page in, 0 for all of them. keep, the row a reload keeps in focus,
+' loads with them.
+function libraryMediaQuery(sort as dynamic, reversed as boolean, on as object, keep = invalid as dynamic) as object
     q = {}
     if sort <> invalid then q.sort = sort
     ' Videos' Newest reversed is the server's Oldest, which pages.
@@ -434,6 +435,7 @@ function libraryMediaQuery(sort as dynamic, reversed as boolean, on as object) a
     end if
     ' Two server pages; scrolling near their end loads the rest.
     max = 400
+    if keep <> invalid and keep >= max then max = keep + 1
     ' shortcut: the server sorts one way only, so a reversed list loads whole,
     ' as one filtered to favorites does; a direction parameter would page it.
     if on.DoesExist("favorites") or reversed then max = 0

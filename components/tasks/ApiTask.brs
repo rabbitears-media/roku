@@ -616,7 +616,7 @@ end function
 function loadMedia(a as object) as object
     on = a.on
     if on = invalid then on = {}
-    listing = libraryMediaQuery(a.sort, a.reversed = true, on)
+    listing = libraryMediaQuery(a.sort, a.reversed = true, on, a.keep)
     ' AddReplace keeps a key's case; dot assignment would lowercase it.
     q = listing.query
     reversed = listing.reversed

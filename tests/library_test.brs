@@ -358,6 +358,13 @@ sub testAReversedListingLoadsWholeUnlessTheServerSortsItThatWay()
     assertEqual(libraryMediaQuery(invalid, false, {}).query, {}, "no sort")
 end sub
 
+sub testAReloadLoadsRowsUpToTheTileItKeepsInFocus()
+    assertEqual(libraryMediaQuery("newest", false, {}, 399).max, 400, "the first pages reach it")
+    assertEqual(libraryMediaQuery("newest", false, {}, 650).max, 651, "past them, rows to it")
+    assertEqual(libraryMediaQuery("title", true, {}, 650).max, 0, "a reversed list loads whole")
+    assertEqual(libraryMediaQuery("added", false, { favorites: true }, 650).max, 0, "as Favorites does")
+end sub
+
 sub testEveryVideoIsSomeChannelsSoTheChannelsCountThemAll()
     assertEqual(libraryVideoCount([{ videoCount: 3 }, { videoCount: 0 }, { videoCount: 9 }]), 12)
     assertEqual(libraryVideoCount([]), 0)

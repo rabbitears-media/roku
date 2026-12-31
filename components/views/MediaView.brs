@@ -20,7 +20,6 @@ sub init()
     m.channels = []
     m.grid = invalid
     m.shape = ""
-    m.keep = invalid
     m.shared = false
     m.sorts = { albums: "added", songs: "title", videos: "newest", channels: "title" }
     m.reversed = {}
@@ -86,19 +85,19 @@ sub onOwed(owed as object)
             m.channels = []
             m.genres = []
         end if
-        if m.grid <> invalid then m.keep = m.grid.itemFocused
-        load()
+        reload()
     else if owed.watch = true or (owed.stateVersion = true and (not m.music or m.on.DoesExist("favorites")))
-        if owed.watch = true and m.grid <> invalid then m.keep = m.grid.itemFocused
-        load()
+        reload()
     end if
 end sub
 
-' A load serves the list as a read for the watch changes before it.
-sub load()
+' A load serves the list as a read for the watch changes before it. keep is
+' the tile a reload keeps in focus, invalid for a fresh load.
+sub load(keep = invalid as dynamic)
     watchedNow()
     batchStop()
-    args = { kind: m.top.params.kind, chip: m.view, sort: m.sorts[m.view], reversed: barReversed(), profileId: m.global.profileId, genres: m.genres.Count() = 0, channels: m.channels.Count() = 0, on: m.on }
+    m.keep = keep
+    args = { kind: m.top.params.kind, chip: m.view, sort: m.sorts[m.view], reversed: barReversed(), profileId: m.global.profileId, genres: m.genres.Count() = 0, channels: m.channels.Count() = 0, on: m.on, keep: keep }
     if m.pick <> invalid then args.filterId = m.pick.id
     netDraw("media", args, "onMedia")
 end sub
@@ -194,7 +193,6 @@ sub fill(rest as dynamic)
     addTiles(root, m.items)
     m.grid.content = root
     if m.keep <> invalid and m.keep > 0 and m.keep < m.items.Count() then m.grid.jumpToItem = m.keep
-    m.keep = invalid
     m.empty.text = uiPick(m.items.Count() = 0, libraryEmptyText(m.top.params.kind, m.view, barOn()), "")
     countNote()
 end sub
@@ -330,8 +328,13 @@ sub onWatch(event as object)
 end sub
 
 sub onWatchRead()
-    if m.grid <> invalid then m.keep = m.grid.itemFocused
-    load()
+    reload()
+end sub
+
+sub reload()
+    keep = invalid
+    if m.grid <> invalid then keep = m.grid.itemFocused
+    load(keep)
 end sub
 
 sub onUncovered()
