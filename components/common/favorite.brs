@@ -23,17 +23,11 @@ end sub
 
 ' Once the server has it, the button turns where it stands, and the views
 ' that read the profile's state, a Favorites filter among them, read it
-' again. A failure leaves it as it was.
+' again. A failure leaves it as it was; a page a failed reload replaced has
+' no button to turn.
 sub onFavorited(event as object)
     if not event.getData().ok then return
     m.favorite = not m.favorite
-    old = m.controls.favorite
-    parent = old.getParent()
-    if parent <> invalid
-        b = favoriteControl(parent, old.small)
-        b.translation = old.translation
-        parent.removeChild(old)
-        if m.current = "favorite" and m.top.isInFocusChain() then uiFocus("favorite")
-    end if
+    if m.controls.favorite <> invalid then favoriteRefresh()
     netWrote(event)
 end sub

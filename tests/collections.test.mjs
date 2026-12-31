@@ -102,6 +102,58 @@ end function
   }
 });
 
+test("a star answer turns the Favorite button where it stands, keeping the node and its focus", () => {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  // The button is a Group with the Button's fields; uiButton stands in for
+  // the node a rebuild would put in its place.
+  writeFileSync(
+    join(root, "build/tests/starred-stub.brs"),
+    `function uiButton(parent as object, id as string, text as string, kind as string, x as integer, y as integer, small as boolean, icon as string) as object
+    b = parent.CreateChild("Group")
+    b.addFields({ text: text, kind: kind, icon: icon, small: small })
+    return b
+end function
+
+sub netWrote(event as object)
+    m.wrote = m.wrote + 1
+end sub
+
+function answerOk() as object
+    return { ok: true }
+end function
+
+function answerFailed() as object
+    return { ok: false }
+end function
+
+function starredGone() as object
+    m.favorite = false
+    m.wrote = 0
+    m.controls = {}
+    onFavorited({ getData: answerOk })
+    return { favorite: m.favorite, wrote: m.wrote }
+end function
+
+function starred(ok as boolean) as object
+    m.favorite = false
+    m.wrote = 0
+    parent = CreateObject("roSGNode", "Group")
+    m.controls = {}
+    b = uiButton(parent, "favorite", "", "s", 0, 0, true, "lucide-star.png")
+    b.addFields({ original: true })
+    m.controls.favorite = b
+    if ok then onFavorited({ getData: answerOk }) else onFavorited({ getData: answerFailed })
+    kept = parent.getChildCount() = 1 and parent.getChild(0).hasField("original") and m.controls.favorite.hasField("original")
+    return { favorite: m.favorite, kind: b.kind, icon: b.icon, kept: kept, wrote: m.wrote }
+end function
+`,
+  );
+  const v = brsValues({ ok: "starred(true)", failed: "starred(false)", gone: "starredGone()" }, ["components/common/favorite.brs", "build/tests/starred-stub.brs"]);
+  assert.deepEqual(v.ok, { favorite: true, kind: "p", icon: "lucide-star-filled.png", kept: true, wrote: 1 });
+  assert.deepEqual(v.failed, { favorite: false, kind: "s", icon: "lucide-star.png", kept: true, wrote: 0 });
+  assert.deepEqual(v.gone, { favorite: true, wrote: 1 }, "no button, as on a page a failed reload replaced");
+});
+
 test("a reload of a playlist or collection turns the watched button to the step it read", () => {
   mkdirSync(join(root, "build/tests"), { recursive: true });
   writeFileSync(
