@@ -38,7 +38,7 @@ end sub
 function ready() as object
     out = []
     for each p in m.global.me.profiles
-        if not p.pending and p.revokedAt = invalid then out.Push(p)
+        if profilePickable(p) then out.Push(p)
     end for
     return out
 end function

@@ -10,7 +10,7 @@ function rememberLaunch(settings as object, me as object) as object
     if not settings.remember then return { go: "who" }
     p = invalid
     for each candidate in me.profiles
-        if candidate.id = me.activeProfileId and not candidate.pending and candidate.revokedAt = invalid then p = candidate
+        if candidate.id = me.activeProfileId and profilePickable(candidate) then p = candidate
     end for
     if p = invalid then return { go: "who" }
     locked = me.locked = true

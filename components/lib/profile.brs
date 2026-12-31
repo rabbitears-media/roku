@@ -142,6 +142,11 @@ function profileColorSwatch(hex as dynamic) as string
     return discs[0]
 end function
 
+' Whether Who's watching offers p: a profile neither invited nor revoked.
+function profilePickable(p as object) as boolean
+    return not p.pending and p.revokedAt = invalid
+end function
+
 ' Preferences' Household page as read-only OptionMenu rows: Me.household's
 ' name over "Adults", each adult with an invited one marked, then over
 ' "Kids" each kid; profiles is Me.profiles, owner first, and a revoked
