@@ -283,7 +283,8 @@ sub onItemMenuOrder(event as object)
     if not r.ok then return
     songs = playOrderFrom(r.data, invalid).playables
     if songs.Count() = 0 then return
-    m.global.music.command = { op: "play", songs: songs, index: 0, from: m.menuFrom, shuffle: false, playlistId: m.menuPlaylistId, more: invalid }
+    w = musicWindow(songs, 0, playOrderMore(m.global.profileId, m.menuPlaylistId, r.data, songs))
+    m.global.music.command = { op: "play", songs: w.songs, index: 0, from: m.menuFrom, shuffle: false, playlistId: m.menuPlaylistId, more: w.more }
 end sub
 
 ' What a title's For marks: itself for a movie or show, the show it belongs

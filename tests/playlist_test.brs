@@ -81,6 +81,20 @@ sub testPlayOrderOfSongsIsTheirSongObjects()
     assertEqual(r.playables[1].title, "Reckoner")
 end sub
 
+sub testAMusicPlaylistsQueueIsPagedFromItsPlayOrder()
+    rows = [
+        { entryId: 5, itemId: 11, kind: "song", song: { id: 11 } }
+        { entryId: 6, itemId: 12, kind: "song", song: { id: 12 } }
+        { entryId: 7, itemId: 13, kind: "song", song: { id: 13 } }
+    ]
+    songs = playOrderFrom(rows, invalid).playables
+    expected = { op: "listPlaylistPlayOrder", params: { profileId: "p1", playlistId: "pl1" }, query: {}, offset: 3, total: 3 }
+    assertEqual(playOrderMore("p1", "pl1", rows, songs), expected, "after the rows loaded")
+    rows[1].song = invalid
+    songs = playOrderFrom(rows, invalid).playables
+    assertEqual(playOrderMore("p1", "pl1", rows, songs), invalid, "a row left out would put the rows and the queue out of step")
+end sub
+
 sub testCollectionCaptionCountsMovies()
     assertEqual(collectionCaption({ movieCount: 3 }), "3 movies")
     assertEqual(collectionCaption({ movieCount: 1 }), "1 movie")

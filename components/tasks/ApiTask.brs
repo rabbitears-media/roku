@@ -60,13 +60,7 @@ function answer(r as object) as object
     else if r.load = "checked"
         result = loadChecked(a)
     else if r.load = "list"
-        offset = 0
-        if a.offset <> invalid then offset = a.offset
-        result = sendAll(a.op, a.params, a.query, 2000, offset)
-        result.rest = apiNextBatch(a.op, a.params, a.query, result.nextOffset)
-        ' The profile's states cover every later batch too.
-        if a.statesFor <> invalid and result.ok then result.states = decorStates(a.statesFor)
-        if a.progressFor <> invalid and result.ok then result.progress = decorProgress(a.progressFor)
+        result = loadList(a)
     else if r.load = "decor"
         result = loadDecor(a)
     else if r.load = "rest"
@@ -532,6 +526,20 @@ function loadUpdate(a as object) as object
     return r
 end function
 
+' A batch of a listing from a.offset, with the load for the next. A play
+' order's rows come as the playables they stand for.
+function loadList(a as object) as object
+    offset = 0
+    if a.offset <> invalid then offset = a.offset
+    result = sendAll(a.op, a.params, a.query, 2000, offset)
+    result.rest = apiNextBatch(a.op, a.params, a.query, result.nextOffset)
+    if a.op = "listPlaylistPlayOrder" and result.ok then result.data = playOrderFrom(result.data, invalid).playables
+    ' The profile's states cover every later batch too.
+    if a.statesFor <> invalid and result.ok then result.states = decorStates(a.statesFor)
+    if a.progressFor <> invalid and result.ok then result.progress = decorProgress(a.progressFor)
+    return result
+end function
+
 function loadMarkAll(a as object) as object
     ' One request, so the server publishes one event and nothing is half marked.
     r = send("putWatchStates", { profileId: a.profileId }, {}, { itemIds: a.itemIds, watched: a.watched })
@@ -596,7 +604,9 @@ end function
 ' filters in a.on and a.filterId, the Genre menu's genres for Music, and
 ' every channel for YouTube's Channel menu and captions. total is the
 ' rows that match, when known, and all, while a filter is on, those that
-' match none.
+' match none. list, for a Songs list that pages, is the load of its rows
+' whether or not any remain; invalid for one loaded whole by Favorites or
+' reversal.
 ' shortcut: Favorites loads every page and keeps the profile's favorites,
 ' as no list takes a favorite parameter; slow on a very large library,
 ' until the API filters on favorites.
@@ -609,6 +619,7 @@ function loadMedia(a as object) as object
     reversed = listing.reversed
     max = listing.max
     rest = invalid
+    list = invalid
     if a.kind = enumLibraries().music
         if a.filterId <> invalid then q.AddReplace("genreId", a.filterId)
         ops = { albums: "listMusicAlbums", artists: "listMusicArtists", songs: "listMusicSongs" }
@@ -619,9 +630,10 @@ function loadMedia(a as object) as object
         else
             r = sendAll(ops[a.chip], {}, q, max)
             rest = apiNextBatch(ops[a.chip], {}, q, r.nextOffset)
+            if a.chip = "songs" and not reversed and not on.DoesExist("favorites") then list = { op: ops.songs, params: {}, query: q }
         end if
         if not r.ok then return r
-        data = { items: r.data, rest: rest, genres: [], channels: [], total: r.total, all: r.total }
+        data = { items: r.data, rest: rest, list: list, genres: [], channels: [], total: r.total, all: r.total }
         if a.genres = true then data.genres = genresOf(r.data)
         if a.filterId <> invalid
             whole = send(ops[a.chip], {}, { limit: 1 })

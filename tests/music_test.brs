@@ -149,6 +149,23 @@ sub testAQueueFromAPagedListTakesTheSongsUpToTheOnePlayedAndSomeAfter()
     assertEqual([songIds(w.songs), w.index, w.more], [[1, 2], 1, invalid], "a list that cannot page goes whole")
 end sub
 
+' A list whose every row is queued, or whose rows are all before the end of the
+' window, has none left to page in.
+sub testAWindowThatReachesTheListsLastRowPagesNothingMore()
+    songs = []
+    for i = 0 to 299
+        songs.Push({ id: i })
+    end for
+    whole = { op: "listMusicSongs", params: {}, query: {}, offset: 300, total: 300 }
+    w = musicWindow(songs, 250, whole)
+    assertEqual([w.songs.Count(), w.index, w.more], [300, 250, invalid], "the window takes the last row")
+    w = musicWindow(songs, 50, whole)
+    assertEqual([w.songs.Count(), w.more.offset], [250, 250], "rows past the window remain")
+    unknown = { op: "listMusicSongs", params: {}, query: {}, offset: 300 }
+    w = musicWindow(songs, 250, unknown)
+    assertEqual(w.more.offset, 300, "a list of unknown size is asked once more")
+end sub
+
 sub testAGrownQueueKeepsItsOrderWithoutShuffle()
     q = [{ id: 1 }, { id: 2 }]
     musicGrow(q, q, false, [{ id: 3 }, { id: 4 }], takeFirst)

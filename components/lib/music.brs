@@ -168,25 +168,6 @@ sub musicGrow(queue as object, ordered as object, shuffle as boolean, batch as o
     queue.Append(batch)
 end sub
 
-' What a queue starting at songs[index] takes from songs, as { songs, index,
-' more }: with more, the "list" load's args for the rows after songs, every
-' song before it, for Previous and Repeat all, and up to 200 from it, more
-' then naming the rows after those, as the command copies every song it
-' carries; without, all of them.
-function musicWindow(songs as object, index as integer, more as dynamic) as object
-    if more = invalid then return { songs: songs, index: index, more: invalid }
-    last = index + 200
-    if last > songs.Count() then last = songs.Count()
-    part = []
-    for i = 0 to last - 1
-        part.Push(songs[i])
-    end for
-    after = {}
-    after.Append(more)
-    after.offset = more.offset - songs.Count() + last
-    return { songs: part, index: index, more: after }
-end function
-
 ' Numbers each song joining the queue from next on, as its entry, so the
 ' same song queued twice is two entries; the number after the last.
 function musicNumber(songs as object, first as integer) as integer

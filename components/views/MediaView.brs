@@ -7,6 +7,7 @@ sub init()
     m.rings = {}
     m.layout = []
     m.items = []
+    m.list = invalid
     m.total = invalid
     m.all = invalid
     m.note = ""
@@ -114,6 +115,7 @@ sub onMedia(event as object)
     if r.data.genres.Count() > 0 then m.genres = r.data.genres
     if r.data.channels.Count() > 0 then m.channels = r.data.channels
     m.items = r.data.items
+    m.list = r.data.list
     m.total = r.data.total
     m.all = r.data.all
     if m.view = "videos" then m.all = libraryVideoCount(m.channels)
@@ -262,7 +264,12 @@ sub playFrom(i as integer)
     songs = []
     songs.Append(m.items)
     more = invalid
-    if batchMore() then more = m.batch.rest
+    if m.list <> invalid
+        more = {}
+        more.Append(m.list)
+        more.offset = m.items.Count()
+        more.total = m.total
+    end if
     playSongs(songs, i, "Songs", false, invalid, more)
 end sub
 

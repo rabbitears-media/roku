@@ -67,3 +67,91 @@ test("a queue started from a list carries the part musicWindow takes", () => {
   const play = body(read("../components/common/music.brs"), "playSongs");
   assert.match(play, /w = musicWindow\(songs, index, more\)\s+m\.global\.music\.command = \{ op: "play", songs: w\.songs, index: w\.index, .*more: w\.more \}/);
 });
+
+// Cutting the queue to a window needs the args of the rows after it, whether
+// or not any remain to load.
+test("a Songs listing answers its args for the queue, except where it loads whole or reversed", () => {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  writeFileSync(
+    join(root, "build/tests/media-list-stub.brs"),
+    `function songsList(chip as string, reversed as boolean, on as object) as dynamic
+    r = loadMedia({ kind: "music", chip: chip, sort: "title", reversed: reversed, profileId: "p1", genres: false, channels: false, on: on, filterId: "g1" })
+    return r.data.list
+end function
+
+function sendAll(op as string, params as object, query as object, max = 0 as integer, offset = 0 as dynamic) as object
+    return { ok: true, data: [{ id: "s1" }, { id: "s2" }], nextOffset: invalid, total: 2 }
+end function
+
+function send(op as string, params = {} as object, query = {} as object, body = invalid as dynamic) as object
+    return { ok: true, data: { total: 2 } }
+end function
+`,
+  );
+  // brs cannot parse work's try, which only the task thread runs.
+  writeFileSync(join(root, "build/tests/media-list-task.brs"), read("../components/tasks/ApiTask.brs").replace(/^sub work\(\)[\s\S]*?^end sub$/m, ""));
+  const v = brsValues(
+    {
+      whole: 'songsList("songs", false, {})',
+      reversed: 'songsList("songs", true, {})',
+      favorites: 'songsList("songs", false, { favorites: true })',
+      albums: 'songsList("albums", false, {})',
+    },
+    ["build/tests/media-list-task.brs", "build/tests/media-list-stub.brs"],
+  );
+  assert.deepEqual(v.whole, { op: "listMusicSongs", params: {}, query: { sort: "title", genreId: "g1" } }, "a whole list too, with its sort and genre");
+  assert.equal(v.reversed, null, "a reversed list loads whole and cannot page");
+  assert.equal(v.favorites, null, "so does Favorites");
+  assert.equal(v.albums, null);
+});
+
+test("a list load of a play order answers the playables its rows stand for", () => {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  writeFileSync(
+    join(root, "build/tests/order-list-stub.brs"),
+    `function orderList() as object
+    r = loadList({ op: "listPlaylistPlayOrder", params: {}, query: {}, offset: 2 })
+    return { ids: [r.data[0].id, r.data[1].id], rest: r.rest }
+end function
+
+function sendAll(op as string, params as object, query as object, max = 0 as integer, offset = 0 as dynamic) as object
+    return { ok: true, data: [{ kind: "song", entryId: "e1", song: { id: "s1" } }, { kind: "song", entryId: "e2", song: { id: "s2" } }], nextOffset: 4, total: 9 }
+end function
+`,
+  );
+  writeFileSync(join(root, "build/tests/order-list-task.brs"), read("../components/tasks/ApiTask.brs").replace(/^sub work\(\)[\s\S]*?^end sub$/m, ""));
+  const v = brsValues({ r: "orderList()" }, ["build/tests/order-list-task.brs", "build/tests/order-list-stub.brs"]);
+  assert.deepEqual(v.r.ids, ["s1", "s2"]);
+  assert.deepEqual(v.r.rest, { op: "listPlaylistPlayOrder", params: {}, query: {}, offset: 4 }, "the next batch of rows");
+});
+
+test("Play in the Songs list pages the queue from the rows loaded", () => {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  writeFileSync(
+    join(root, "build/tests/media-play-stub.brs"),
+    `function played(list as dynamic) as object
+    m.items = [{ id: "s1" }, { id: "s2" }, { id: "s3" }]
+    m.total = 5
+    m.list = list
+    playFrom(1)
+    return m.played
+end function
+
+sub playSongs(songs as object, index as integer, from as string, shuffle = false as boolean, playlistId = invalid as dynamic, more = invalid as dynamic)
+    m.played = { count: songs.Count(), index: index, more: more }
+end sub
+`,
+  );
+  const args = '{ op: "listMusicSongs", params: {}, query: { sort: "title" } }';
+  const v = brsValues({ listed: `played(${args})`, none: "played(invalid)" }, ["components/common/ui.brs", "components/views/MediaView.brs", "build/tests/media-play-stub.brs"]);
+  assert.deepEqual(v.listed, { count: 3, index: 1, more: { op: "listMusicSongs", params: {}, query: { sort: "title" }, offset: 3, total: 5 } });
+  assert.equal(v.none.more, null, "a list that cannot page goes whole");
+  assert.match(body(read("../components/views/MediaView.brs"), "onMedia"), /m\.list = r\.data\.list/);
+});
+
+test("a music playlist plays from a queue the player pages", () => {
+  const order = body(read("../components/views/PlaylistView.brs"), "onOrder");
+  assert.match(order, /playSongs\(order\.playables, at, list\.name, m\.shuffle, list\.id, playOrderMore\(m\.global\.profileId, list\.id, r\.data, order\.playables\)\)/);
+  const menu = body(read("../components/common/menu.brs"), "onItemMenuOrder");
+  assert.match(menu, /w = musicWindow\(songs, 0, playOrderMore\(m\.global\.profileId, m\.menuPlaylistId, r\.data, songs\)\)\s+m\.global\.music\.command = \{ op: "play", songs: w\.songs, index: 0, .*more: w\.more \}/);
+});

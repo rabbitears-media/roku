@@ -98,6 +98,35 @@ function playOrderFrom(rows as object, entryId as dynamic) as object
     return { playables: playables, index: index }
 end function
 
+' What a queue starting at songs[index] takes from songs, as { songs, index,
+' more }: with paged, the "list" load's args for the rows after songs, every
+' song before it, for Previous and Repeat all, and up to 200 from it, more
+' then naming the rows after those, as the command copies every song it
+' carries; without, all of them. paged.total, when known, is how many rows
+' the list holds; more is invalid once the window reaches them.
+function musicWindow(songs as object, index as integer, paged as dynamic) as object
+    if paged = invalid then return { songs: songs, index: index, more: invalid }
+    last = index + 200
+    if last > songs.Count() then last = songs.Count()
+    part = []
+    for i = 0 to last - 1
+        part.Push(songs[i])
+    end for
+    after = {}
+    after.Append(paged)
+    after.offset = paged.offset - songs.Count() + last
+    if paged.total <> invalid and after.offset >= paged.total then after = invalid
+    return { songs: part, index: index, more: after }
+end function
+
+' The "list" load's args for a music playlist's play order after rows, which
+' are loaded whole and queued as songs, as musicWindow takes them; invalid
+' when a row stood for no song, which would put rows and queue out of step.
+function playOrderMore(profileId as dynamic, playlistId as dynamic, rows as object, songs as object) as dynamic
+    if songs.Count() <> rows.Count() then return invalid
+    return { op: "listPlaylistPlayOrder", params: { profileId: profileId, playlistId: playlistId }, query: {}, offset: rows.Count(), total: rows.Count() }
+end function
+
 ' What adding a playlist to another adds: a music playlist's songs, else
 ' the items of its play order, rows.
 function playlistAddIds(entries as object, rows as object, music as boolean) as object

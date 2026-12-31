@@ -210,7 +210,7 @@ sub onOrder(event as object)
     if m.music
         at = order.index
         if m.shuffle then at = Rnd(count) - 1
-        playSongs(order.playables, at, list.name, m.shuffle, list.id)
+        playSongs(order.playables, at, list.name, m.shuffle, list.id, playOrderMore(m.global.profileId, list.id, r.data, order.playables))
         return
     end if
     ' A shuffle keeps no place: it sends no index.
