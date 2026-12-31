@@ -685,7 +685,9 @@ sub root(name as string, params as object)
     m.offers = []
     m.held = invalid
     if name = "SignInView"
-        ' A session's cursor means nothing to the next sign-in.
+        ' A session's poll and cursor mean nothing to the next sign-in.
+        m.liveTimer.control = "stop"
+        netDrop("onEvents")
         m.live = { cursor: "", waitMs: 1000 }
         discover()
     end if
