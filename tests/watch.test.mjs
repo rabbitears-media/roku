@@ -248,6 +248,11 @@ test("a write of this device's is told once, at once, and its echo is dropped", 
   const tell = scene.match(/^sub tell\([\s\S]*?^end sub$/m)[0];
   assert.ok(tell.indexOf("liveUnechoed(") >= 0 && tell.indexOf("liveUnechoed(") < tell.indexOf("m.global.live = "), "echoes are dropped before anything hears the batch");
   assert.match(scene, /m\.global\.observeFieldScoped\("wrote", "onWrote"\)/);
+  // A write the queue only kept (202) is told again by the server's event
+  // once sent, so Home and show progress read what the server derived.
+  assert.match(read("components/common/net.brs").match(/^sub netWrote\([\s\S]*?^end sub$/m)[0], /status: r\.status/);
+  assert.match(scene.match(/^sub onWrote\([\s\S]*?^end sub$/m)[0], /if w\.status <> 202\n\s+for each id in wrote\.ids\n\s+m\.wrote\[id\] = now/, "a queued write's echo is told");
+  assert.match(read("components/tasks/ApiTask.brs").match(/^function loadMarkAll\([\s\S]*?^end function$/m)[0], /return send\("putWatchStates"/, "Mark all answers as the queue kept it");
   const flush = read("components/tasks/QueueTask.brs").match(/^sub flush\(\)[\s\S]*?^end sub$/m)[0];
   assert.match(flush, /if rejected then m\.global\.stateVersion = /, "only a refused write has the views read again");
   assert.doesNotMatch(flush, /if removed\n[^\n]*stateVersion/);

@@ -149,8 +149,8 @@ sub flush()
         if out.stop <> enumQueueStops().done and out.stop <> enumQueueStops().single then exit while
     end while
     ' Reads now ask the server, as the overlay no longer stands in; the
-    ' views already show what it took, so only one it refused has them
-    ' read again.
+    ' views already show what it took, and hear what the server derived
+    ' from it as its event, so only one it refused has them read again.
     if removed then m.global.cacheExpired = CreateObject("roDateTime").AsSeconds()
     if rejected then m.global.stateVersion = m.global.stateVersion + 1
 end sub

@@ -34,7 +34,8 @@ sub init()
     m.global.addField("live", "assocarray", true)
     ' watch holds { ids } of the titles, playlists and collections whose
     ' watch state moved, for the views that show them. A view sets wrote to
-    ' { request, data } of a write of its own the server took, as netWrote.
+    ' { request, data, status } of a write of its own the server took, or
+    ' the queue kept (202), as netWrote.
     m.global.addField("watch", "assocarray", true)
     m.global.addField("wrote", "assocarray", true)
     m.global.observeFieldScoped("wrote", "onWrote")
@@ -355,9 +356,10 @@ sub tell(events as object)
 end sub
 
 ' A write of this device's reaches the views that show what it moved at
-' once, and its echo from the server is dropped; one that moves no watch
-' state nor a playlist, as a star or an audience, has every view that
-' shows the profile's state read again.
+' once, and its echo from the server is dropped; the echo of one the queue
+' only kept is told, as it has the views read what the server derived from
+' it once sent. One that moves no watch state nor a playlist, as a star or
+' an audience, has every view that shows the profile's state read again.
 sub onWrote(event as object)
     w = event.getData()
     wrote = liveWrote(w.request, w.data)
@@ -365,9 +367,11 @@ sub onWrote(event as object)
     for each id in m.wrote.Keys()
         if now - m.wrote[id] > limitSeconds("echo") then m.wrote.Delete(id)
     end for
-    for each id in wrote.ids
-        m.wrote[id] = now
-    end for
+    if w.status <> 202
+        for each id in wrote.ids
+            m.wrote[id] = now
+        end for
+    end if
     if wrote.kind = "watch"
         m.global.watch = { ids: wrote.ids }
     else if wrote.kind = "playlist"

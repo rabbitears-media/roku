@@ -542,9 +542,7 @@ end function
 
 function loadMarkAll(a as object) as object
     ' One request, so the server publishes one event and nothing is half marked.
-    r = send("putWatchStates", { profileId: a.profileId }, {}, { itemIds: a.itemIds, watched: a.watched })
-    if not r.ok then return r
-    return done({})
+    return send("putWatchStates", { profileId: a.profileId }, {}, { itemIds: a.itemIds, watched: a.watched })
 end function
 
 ' Fetches the stream's BIF to tmp: and cuts every frame to its

@@ -57,12 +57,12 @@ sub netDropAll()
     end for
 end sub
 
-' Hands the scene a write of this view's the server took, from its
-' handler's event: the views showing what it moved read again at once,
-' and the server's echo of it is not told again.
+' Hands the scene a write of this view's the server took or the queue
+' kept, from its handler's event: the views showing what it moved read
+' again at once, and the server's echo of one it took is not told again.
 sub netWrote(event as object)
     r = event.getData()
-    if r.ok then m.global.wrote = { request: event.getRoSGNode().request, data: r.data }
+    if r.ok then m.global.wrote = { request: event.getRoSGNode().request, data: r.data, status: r.status }
 end sub
 
 ' The handler no longer receives the response of a call in flight, a read
