@@ -7,12 +7,12 @@
 
 ' One ApiTask run's context. dir: the folder answers are kept in. slot: a
 ' function naming the active profile and server, or "" for none (as while
-' locked), when nothing is kept or answered. fetch: a function asking the
-' server for { method, path } and answering { code, text, type,
-' retryAfter }. expired: the second at or before which a kept answer is
-' asked for first.
+' locked), when nothing is kept or answered; at is its answer, asked only
+' once a read may be kept. fetch: a function asking the server for
+' { method, path } and answering { code, text, type, retryAfter }.
+' expired: the second at or before which a kept answer is asked for first.
 function cacheContext(dir as string, slot as function, fetch as function, expired as integer) as object
-    return { dir: dir, slot: slot, at: slot(), fetch: fetch, expired: expired, behind: [], files: invalid }
+    return { dir: dir, slot: slot, at: invalid, fetch: fetch, expired: expired, behind: [], files: invalid }
 end function
 
 ' Reads never kept: what something waits on to change or what changes with
@@ -39,7 +39,12 @@ end function
 ' one when the server is down.
 function cacheGet(ctx as object, op as string, req as object) as object
     fetch = ctx.fetch
-    if ctx.at = "" or cacheAsked().DoesExist(LCase(op)) then return fetch(req)
+    if cacheAsked().DoesExist(LCase(op)) then return fetch(req)
+    if ctx.at = invalid
+        slot = ctx.slot
+        ctx.at = slot()
+    end if
+    if ctx.at = "" then return fetch(req)
     key = ctx.at + req.path
     kept = cacheRead(ctx, key)
     if kept <> invalid and kept.at > ctx.expired

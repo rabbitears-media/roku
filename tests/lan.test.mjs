@@ -46,6 +46,17 @@ test("every reply is judged by the server's Health before the request answers, a
   assert.match(body(scene, "onFound"), /m\.global\.rediscovered = \{ gen: [^}]*, at: CreateObject\("roDateTime"\)\.AsSeconds\(\) \}/);
 });
 
+// Each read of a global from a task waits on the render thread; a port does not.
+test("who is active is read again only once the run's port hears it change, and let go as the run ends", () => {
+  const transport = read("../components/tasks/transport.brs");
+  const slot = body(transport, "cacheSlot");
+  const watched = slot.indexOf("m.global.observeFieldScoped(field, m.slotPort)");
+  assert.ok(watched > 0 && watched < slot.indexOf("m.global.locked"), "watched before it is read");
+  assert.match(slot, /m\.slotPort\.PeekMessage\(\) <> invalid/);
+  assert.match(body(read("../components/tasks/ApiTask.brs"), "work"), /end try\s+cacheSlotEnd\(\)/);
+  assert.ok(body(transport, "cacheSlotEnd").includes("m.global.unobserveFieldScoped(field)"));
+});
+
 // A task's transfers are reused, as each new one may cost a TLS handshake.
 test("a transfer is reused only as set up for the token and mode in use, and never after a cancel", () => {
   const transport = read("../components/tasks/transport.brs");

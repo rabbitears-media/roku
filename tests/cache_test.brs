@@ -11,6 +11,7 @@ function cacheFixture() as object
     g.asked = []
     g.routes = {}
     g.onAsk = invalid
+    g.slotsAsked = 0
     cacheServes("/api/v2/items", cacheMovies(20))
     return cacheFresh()
 end function
@@ -27,7 +28,9 @@ function cacheFresh(expired = 0 as integer) as object
 end function
 
 function cacheFakeSlot() as string
-    return GetGlobalAA().slot
+    g = GetGlobalAA()
+    g.slotsAsked = g.slotsAsked + 1
+    return g.slot
 end function
 
 function cacheFakeFetch(req as object) as object
@@ -149,6 +152,16 @@ sub testOnceTheServerAnswersDownNoOtherKeptAnswerIsAskedBehind()
     ctx = cacheFresh()
     cacheGet(ctx, "listShowProgress", progress)
     assertTrue(cacheRefresh(ctx), "the next read asks behind it")
+end sub
+
+' Asking who is active waits on the render thread.
+sub testOnlyAReadThatMayBeKeptAsksWhoIsActive()
+    ctx = cacheFixture()
+    cacheServes("/api/v2/me", "{}")
+    cacheGet(ctx, "getMe", { method: "GET", path: "/api/v2/me" })
+    assertEqual(GetGlobalAA().slotsAsked, 0, "nothing kept is read")
+    cacheList(ctx)
+    assertEqual(GetGlobalAA().slotsAsked, 2, "once to read and once as it is kept")
 end sub
 
 sub testAnErrorFromTheServerDropsTheKeptAnswerAndSignals()

@@ -70,14 +70,36 @@ function taskGlobals() as object
 end function
 
 ' The profile and server reads are kept under, "" while none is active.
-' Asked again before each answer is kept, so its profile is read live.
+' Asked again before each answer is kept, so its profile is read live:
+' read again only once the run's port has heard locked, token or
+' profileId change.
 function cacheSlot() as string
-    if m.global.locked or m.global.token = "" then return ""
-    profileId = m.global.profileId
-    if profileId = "" then return ""
+    if m.slotPort = invalid
+        m.slotPort = CreateObject("roMessagePort")
+        for each field in ["locked", "token", "profileId"]
+            m.global.observeFieldScoped(field, m.slotPort)
+        end for
+        m.slotProfile = invalid
+    end if
+    if m.slotProfile = invalid or m.slotPort.PeekMessage() <> invalid
+        while m.slotPort.GetMessage() <> invalid
+        end while
+        m.slotProfile = ""
+        if not m.global.locked and m.global.token <> "" then m.slotProfile = m.global.profileId
+    end if
+    if m.slotProfile = "" then return ""
     g = taskGlobals()
-    return profileId + " " + trustIdentity(g.server, g.serverId)
+    return m.slotProfile + " " + trustIdentity(g.server, g.serverId)
 end function
+
+' Lets go of what cacheSlot watched, as the run ends.
+sub cacheSlotEnd()
+    if m.slotPort = invalid then return
+    for each field in ["locked", "token", "profileId"]
+        m.global.unobserveFieldScoped(field)
+    end for
+    m.slotPort = invalid
+end sub
 
 ' The transfer to path, one a task run's requests share, set up once for
 ' the server's mode with the client's headers and the token, as each new

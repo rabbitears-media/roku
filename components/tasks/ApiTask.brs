@@ -16,6 +16,7 @@ sub work()
         reportError(e.message, reportTrace(e))
         if m.top.response = invalid or m.top.response.Count() = 0 then m.top.response = apiUnreadable(200)
     end try
+    cacheSlotEnd()
 end sub
 
 ' Hands the scene an error to report, with the load or operation asked as
