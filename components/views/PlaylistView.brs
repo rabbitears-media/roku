@@ -29,9 +29,15 @@ function close() as dynamic
 end function
 
 sub load()
+    loadAt(invalid)
+end sub
+
+' keep is the entry a reload keeps in focus, whose entries load with the
+' first batch; invalid for a fresh load.
+sub loadAt(keep as dynamic)
     list = m.top.params.list
     m.music = list.kind = enumLibraries().music
-    netDraw("container", { kind: enumKinds().playlist, id: list.id, profileId: m.global.profileId, music: m.music, entries: true }, "onContainer")
+    netDraw("container", { kind: enumKinds().playlist, id: list.id, profileId: m.global.profileId, music: m.music, entries: true, keep: keep }, "onContainer")
 end sub
 
 ' The place, its star, the states and the entries. A reload updates the
@@ -50,14 +56,11 @@ sub onContainer(event as object)
     m.favorite = r.data.favorite
     m.states = r.data.states
     m.holder = r.data.holder
-    kept = invalid
-    if drawn then kept = playlistReloaded(m.entries, r.data.entries)
-    if kept <> invalid then m.entries = kept else m.entries = r.data.entries
+    m.entries = r.data.entries
     if not drawn or (m.list <> invalid) <> (m.entries.Count() > 0)
         draw(r.data.rest)
     else if m.list <> invalid
-        ' The batches loaded past the first go on from where they were.
-        if kept = invalid then batchStart(m.list, r.data.rest)
+        batchStart(m.list, r.data.rest)
         refresh()
     end if
 end sub
@@ -336,7 +339,9 @@ sub onWatch(event as object)
 end sub
 
 sub onWatchRead()
-    load()
+    keep = invalid
+    if m.list <> invalid then keep = m.list.itemFocused
+    loadAt(keep)
 end sub
 
 sub onUncovered()

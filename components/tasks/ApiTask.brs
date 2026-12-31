@@ -740,8 +740,8 @@ end function
 ' invalid for none, its star, the profile's watch states, none for a music
 ' playlist, whose rows show none, and holder, the playlist or collection as
 ' it stands now for its watch step, invalid for a music playlist or when it
-' fails. With a.entries, a playlist's entries too, the first batch, and
-' rest, the batch after it.
+' fails. With a.entries, a playlist's entries too, the first batch, or more
+' to reach entry a.keep, and rest, the batch after it.
 function loadContainer(a as object) as object
     rows = { ok: true, data: [] }
     progress = invalid
@@ -765,7 +765,7 @@ function loadContainer(a as object) as object
     if holder.ok then d.holder = holder.data
     if a.entries = true
         params = { profileId: a.profileId, playlistId: a.id }
-        entries = sendAll("listPlaylistEntries", params, {}, 2000)
+        entries = sendAll("listPlaylistEntries", params, {}, playlistEntriesMax(a.keep))
         if not entries.ok then return entries
         d.entries = entries.data
         d.rest = apiNextBatch("listPlaylistEntries", params, {}, entries.nextOffset)

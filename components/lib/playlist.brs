@@ -78,21 +78,12 @@ function playlistEntryRoute(e as object) as dynamic
     return invalid
 end function
 
-' The entries of a playlist read again, head, its first batch as read now,
-' when drawn, those held, hold more of the playlist than head and begin with
-' the same entries: head, then the later batches already loaded, as the
-' same continuation pages on; invalid when there are none to keep.
-function playlistReloaded(drawn as object, head as object) as dynamic
-    if head.Count() = 0 or drawn.Count() <= head.Count() then return invalid
-    for i = 0 to head.Count() - 1
-        if drawn[i].id <> head[i].id then return invalid
-    end for
-    entries = []
-    entries.Append(head)
-    for i = head.Count() to drawn.Count() - 1
-        entries.Push(drawn[i])
-    end for
-    return entries
+' How many entries a read loads before the rest page in: the first batch of
+' 2000, or more when a reload keeps focus on a later entry, keep, to reach it.
+function playlistEntriesMax(keep as dynamic) as integer
+    max = 2000
+    if keep <> invalid and keep >= max then max = keep + 1
+    return max
 end function
 
 ' What the play order plays, an item or a song per row carrying the row's

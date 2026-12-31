@@ -33,8 +33,9 @@ test("a failed reload of a drawn playlist or collection leaves the page as it is
 test("a playlist builds its rows once per draw, and reads its entries on every load", () => {
   const view = readRoot("components/views/PlaylistView.brs");
   assert.doesNotMatch(handler(view, "draw"), /\.content = /, "refresh builds them");
-  assert.match(handler(view, "load"), /netDraw\("container", \{[^\n]*entries: true \}, "onContainer"\)/);
-  assert.match(handler(view, "onWatchRead"), /^\s+load\(\)$/m);
+  assert.match(handler(view, "loadAt"), /netDraw\("container", \{[^\n]*entries: true, keep: keep \}, "onContainer"\)/);
+  assert.match(handler(view, "load"), /^\s+loadAt\(invalid\)$/m);
+  assert.match(handler(view, "onWatchRead"), /^\s+loadAt\(keep\)$/m);
 });
 
 test("a container load reads a playlist's entries when asked, and no watch states for music", () => {
@@ -191,10 +192,31 @@ test("a playlist page drawn empty names no control to focus", () => {
   assert.match(draw, /Nothing in this playlist yet\."[^\n]*\n\s+m\.current = invalid\n/);
 });
 
-test("a playlist's reload keeps the batches loaded past its first and pages on from them", () => {
-  const reload = handler(readRoot("components/views/PlaylistView.brs"), "onContainer");
-  assert.match(reload, /if drawn then kept = playlistReloaded\(m\.entries, r\.data\.entries\)\n\s+if kept <> invalid then m\.entries = kept else m\.entries = r\.data\.entries/);
-  assert.match(reload, /if kept = invalid then batchStart\(m\.list, r\.data\.rest\)\n\s+refresh\(\)/, "the continuation restarts only when no batches were kept");
+test("a playlist's reload reads the entries that reach the one in focus and pages on from there", () => {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  writeFileSync(
+    join(root, "build/tests/playlist-keep-stub.brs"),
+    `function reloadAsk(focused as dynamic) as object
+    m.global = { profileId: "p1" }
+    m.top = { params: { list: { id: "pl1", kind: "movies" } } }
+    m.list = invalid
+    if focused <> invalid then m.list = { itemFocused: focused }
+    m.asked = invalid
+    onWatchRead()
+    return m.asked
+end function
+
+sub netDraw(name as string, args as object, handler as string)
+    m.asked = args
+end sub
+`,
+  );
+  const v = brsValues({ focused: "reloadAsk(2500)", none: "reloadAsk(invalid)" }, ["components/common/ui.brs", "components/views/PlaylistView.brs", "build/tests/playlist-keep-stub.brs"]);
+  assert.equal(v.focused.keep, 2500, "the entry in focus is read to");
+  assert.equal(v.none.keep, null, "a page not drawn keeps none");
+  assert.match(readRoot("components/tasks/ApiTask.brs"), /sendAll\("listPlaylistEntries", params, \{\}, playlistEntriesMax\(a\.keep\)\)/);
+  const view = readRoot("components/views/PlaylistView.brs");
+  assert.match(handler(view, "onContainer"), /batchStart\(m\.list, r\.data\.rest\)\n\s+refresh\(\)/, "the continuation is the fresh one");
 });
 
 test("a reload of a playlist's rows makes again only those whose mark, bar or place moved", () => {

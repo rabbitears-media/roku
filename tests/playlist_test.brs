@@ -242,35 +242,10 @@ sub testAPlaylistAddsItsSongsOrItsPlayOrder()
     assertEqual(playlistAddIds([{ item: { id: uid(9) } }], rows, false), [uid(4), uid(5)], "another's play order")
 end sub
 
-function entryIds(ids as object) as object
-    out = []
-    for each id in ids
-        out.Push({ id: id })
-    end for
-    return out
-end function
-
-sub testAReloadKeepsTheBatchesLoadedPastItsHead()
-    got = playlistReloaded(entryIds([1, 2, 3, 4, 5]), entryIds([1, 2, 3]))
-    assertEqual(got.Count(), 5, "the later batches stay")
-    assertEqual([got[0].id, got[2].id, got[3].id, got[4].id], [1, 3, 4, 5])
-end sub
-
-sub testAReloadTakesTheHeadAsItIsNow()
-    head = entryIds([1, 2, 3])
-    head[1].title = "new"
-    got = playlistReloaded(entryIds([1, 2, 3, 4]), head)
-    assertEqual(got[1].title, "new", "the head is the new read's")
-    assertEqual(got.Count(), 4)
-end sub
-
-sub testAReloadWithNothingLoadedPastItsHeadHasNothingToKeep()
-    assertEqual(playlistReloaded(entryIds([1, 2, 3]), entryIds([1, 2, 3])), invalid, "one batch: start paging afresh")
-    assertEqual(playlistReloaded(entryIds([1, 2]), entryIds([1, 2, 3])), invalid, "an entry added")
-end sub
-
-sub testAReloadWhoseHeadMovedKeepsNothing()
-    assertEqual(playlistReloaded(entryIds([1, 2, 3, 4]), entryIds([1, 3, 2])), invalid, "another order")
-    assertEqual(playlistReloaded(entryIds([1, 2, 3, 4]), entryIds([1, 2, 9])), invalid, "another entry")
-    assertEqual(playlistReloaded(entryIds([1, 2, 3, 4]), []), invalid, "emptied")
+sub testAReloadReadsEntriesUpToTheOneItKeepsInFocus()
+    assertEqual(playlistEntriesMax(invalid), 2000, "a fresh open reads the first batch")
+    assertEqual(playlistEntriesMax(0), 2000)
+    assertEqual(playlistEntriesMax(1999), 2000, "the first batch reaches it")
+    assertEqual(playlistEntriesMax(2000), 2001, "past it, entries to it")
+    assertEqual(playlistEntriesMax(4350), 4351)
 end sub
