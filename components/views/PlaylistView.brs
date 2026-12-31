@@ -50,11 +50,14 @@ sub onContainer(event as object)
     m.favorite = r.data.favorite
     m.states = r.data.states
     m.holder = r.data.holder
-    m.entries = r.data.entries
+    kept = invalid
+    if drawn then kept = playlistReloaded(m.entries, r.data.entries)
+    if kept <> invalid then m.entries = kept else m.entries = r.data.entries
     if not drawn or (m.list <> invalid) <> (m.entries.Count() > 0)
         draw(r.data.rest)
     else if m.list <> invalid
-        batchStart(m.list, r.data.rest)
+        ' The batches loaded past the first go on from where they were.
+        if kept = invalid then batchStart(m.list, r.data.rest)
         refresh()
     end if
 end sub

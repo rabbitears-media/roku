@@ -191,6 +191,12 @@ test("a playlist page drawn empty names no control to focus", () => {
   assert.match(draw, /Nothing in this playlist yet\."[^\n]*\n\s+m\.current = invalid\n/);
 });
 
+test("a playlist's reload keeps the batches loaded past its first and pages on from them", () => {
+  const reload = handler(readRoot("components/views/PlaylistView.brs"), "onContainer");
+  assert.match(reload, /if drawn then kept = playlistReloaded\(m\.entries, r\.data\.entries\)\n\s+if kept <> invalid then m\.entries = kept else m\.entries = r\.data\.entries/);
+  assert.match(reload, /if kept = invalid then batchStart\(m\.list, r\.data\.rest\)\n\s+refresh\(\)/, "the continuation restarts only when no batches were kept");
+});
+
 test("a reload of a playlist's rows makes again only those whose mark, bar or place moved", () => {
   mkdirSync(join(root, "build/tests"), { recursive: true });
   // PlaylistView's state with two movies drawn as rows, then read again.
