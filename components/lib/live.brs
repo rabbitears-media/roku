@@ -107,7 +107,7 @@ function liveWrote(request as object, data as dynamic) as object
         id = p.playlistId
     else if op = "putCollectionProgress" or op = "deleteCollectionProgress"
         id = p.collectionId
-    else if op = "addPlaylistEntry"
+    else if op = "addPlaylistEntry" or op = "addPlaylistEntries"
         kind = "playlist"
         id = p.playlistId
     else if op = "createPlaylist"
