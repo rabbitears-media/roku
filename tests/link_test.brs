@@ -38,3 +38,11 @@ sub testALinkHostDropsOnlyItsSchemesDefaultPort()
     assertEqual(linkHost("http://nas.local:443", ""), "nas.local:443", "443 is not the http default")
     assertEqual(linkHost("http://192.168.1.31:8477", "https://media.example.com:8443"), "media.example.com:8443")
 end sub
+
+sub testAPollWaitsFiveSecondsAndLongerForEachFailureInARow()
+    waits = []
+    for failures = 0 to 7
+        waits.Push(linkPollSeconds(failures))
+    end for
+    assertEqual(waits, [5, 5, 10, 20, 40, 80, 150, 150], "as Apple's backoff stretches its interval")
+end sub

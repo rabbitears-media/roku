@@ -1,7 +1,7 @@
 sub init()
     m.top.observeField("focusedChild", "uiRestore")
     m.global.observeFieldScoped("serverName", "brandUpdate")
-    m.poll = uiTimer(5, true, "onPoll")
+    m.poll = uiTimer(linkPollSeconds(0), true, "onPoll")
     m.pollingId = invalid
     m.tick = uiTimer(1, true, "onTick")
     m.top.observeField("visible", "onVisible")
@@ -37,6 +37,8 @@ sub onCreated(event as object)
     m.expires = CreateObject("roDateTime")
     m.expires.FromISO8601String(r.data.expiresAt)
     draw("")
+    m.failures = 0
+    m.poll.duration = linkPollSeconds(0)
     m.poll.control = "start"
     m.tick.control = "start"
 end sub
@@ -126,7 +128,16 @@ sub onPolled(event as object)
     if m.link <> invalid then shown = m.link.id
     outcome = linkOutcome(shown, m.pollingId, r)
     m.pollingId = invalid
-    if outcome = enumLinkOutcomes().wait or outcome = enumLinkOutcomes().stale then return
+    if outcome = enumLinkOutcomes().stale then return
+    if outcome = enumLinkOutcomes().wait
+        if r.ok then m.failures = 0 else m.failures = m.failures + 1
+        wait = linkPollSeconds(m.failures)
+        if m.poll.duration <> wait and m.top.visible
+            m.poll.duration = wait
+            m.poll.control = "start"
+        end if
+        return
+    end if
     stopTimers()
     if outcome = enumLinkOutcomes().signIn
         m.signIn = r.data.signIn

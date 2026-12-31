@@ -15,6 +15,18 @@ function linkOutcome(shownId as dynamic, polledId as dynamic, r as object) as st
     return enumLinkOutcomes().expired
 end function
 
+'' The seconds a poll waits after failures, the failed polls in a row: 5, as
+' after an answer, then doubled for each failure past the first up to 150,
+' as Apple's backoff stretches its interval.
+function linkPollSeconds(failures as integer) as integer
+    factor = 1
+    for i = 2 to failures
+        factor = factor * 2
+        if factor > 30 then factor = 30
+    end for
+    return 5 * factor
+end function
+
 ' The address a phone opens to link, as on screen: the server's https
 ' publicUrl, public, when it has one, since the server's QR names it too;
 ' else base. Its scheme's default port is dropped, and any other kept.

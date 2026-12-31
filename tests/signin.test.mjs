@@ -88,3 +88,11 @@ test("the password is sent as typed; only the server and email are trimmed", () 
   const keyboard = body(view, "onKeyboard");
   assert.match(keyboard, /if m\.editing = "password" then m\.values\.password = d\.text else m\.values\[m\.editing\] = d\.text\.Trim\(\)/);
 });
+
+test("the code's polls wait longer through failures in a row, as linkPollSeconds says", () => {
+  const link = read("../components/views/LinkView.brs");
+  const polled = body(link, "onPolled");
+  assert.match(polled, /if r\.ok then m\.failures = 0 else m\.failures = m\.failures \+ 1\n\s+wait = linkPollSeconds\(m\.failures\)/);
+  assert.match(polled, /m\.poll\.duration = wait\n\s+m\.poll\.control = "start"/);
+  assert.match(body(link, "onCreated"), /m\.failures = 0\n\s+m\.poll\.duration = linkPollSeconds\(0\)\n\s+m\.poll\.control = "start"/);
+});
