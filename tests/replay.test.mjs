@@ -6,9 +6,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { brsValues } from "./brs-eval.mjs";
 import { replayFingerprint } from "./replay-fingerprint.mjs";
+import { specInfoVersion } from "./helpers.mjs";
 
 const yaml = readFileSync(new URL("../openapi.yaml", import.meta.url), "utf8");
-const specVersion = /^info:[\s\S]*?^  version:\s*"?([^"\s]+)"?\s*$/m.exec(yaml)[1];
+const specVersion = specInfoVersion(yaml)[1];
 const app = brsValues({
   operations: "apiOperations()",
   queued: "queueOps()",

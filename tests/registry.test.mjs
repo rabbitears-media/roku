@@ -2,15 +2,12 @@
 // channel's sign-in, which a sideloaded build shares, is never touched.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { brsFiles } from "./helpers.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
-const sources = ["source", "components"].flatMap((d) =>
-  readdirSync(join(root, d), { recursive: true })
-    .filter((f) => f.endsWith(".brs"))
-    .map((f) => join(d, f)),
-);
+const sources = brsFiles("source", "components");
 
 test("only registryOpen opens the section, and only through registrySection", () => {
   for (const file of sources.filter((f) => f !== "source/registry.brs")) {

@@ -3,18 +3,11 @@
 // any of them an address that did not pass apiJoin or apiOnServer.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
+import { files } from "./helpers.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
-
-function files(dir, ext) {
-  return readdirSync(dir).flatMap((f) => {
-    const p = join(dir, f);
-    if (statSync(p).isDirectory()) return files(p, ext);
-    return f.endsWith(ext) ? [p] : [];
-  });
-}
 
 // Source lines without comments, as [file, line].
 function lines(ext) {

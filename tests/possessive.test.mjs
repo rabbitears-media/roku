@@ -3,17 +3,14 @@
 // cases.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { brsFiles } from "./helpers.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
 
 test("no source appends 's to a value itself", () => {
-  const sources = ["components", "source"].flatMap((dir) =>
-    readdirSync(join(root, dir), { recursive: true })
-      .filter((f) => f.endsWith(".brs"))
-      .map((f) => join(dir, f)),
-  );
+  const sources = brsFiles("components", "source");
   assert.ok(sources.includes("components/lib/possessive.brs"), "the scan found no sources");
   const naive = sources
     .filter((f) => f !== "components/lib/possessive.brs")

@@ -3,21 +3,14 @@
 // names given as strings.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join, dirname, relative } from "node:path";
+import { files } from "./helpers.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
 
-function xmls(dir) {
-  return readdirSync(dir).flatMap((f) => {
-    const p = join(dir, f);
-    if (statSync(p).isDirectory()) return xmls(p);
-    return f.endsWith(".xml") ? [p] : [];
-  });
-}
-
 test("every observer a component's scripts name is a function in its scope", () => {
-  for (const xml of xmls(join(root, "components"))) {
+  for (const xml of files(join(root, "components"), ".xml")) {
     const scripts = [...readFileSync(xml, "utf8").matchAll(/<script[^>]*uri="([^"]+)"/g)].map((m) =>
       m[1].startsWith("pkg:/") ? join(root, m[1].slice(5)) : join(dirname(xml), m[1]),
     );
@@ -34,7 +27,7 @@ test("every observer a component's scripts name is a function in its scope", () 
 // An observer left on m.global keeps a view alive after the router drops it,
 // until that field next changes; the router calls a view's close as it drops it.
 test("a view that observes m.global unobserves each field in its close", () => {
-  for (const xml of xmls(join(root, "components/views"))) {
+  for (const xml of files(join(root, "components/views"), ".xml")) {
     const text = readFileSync(xml, "utf8");
     const source = [...text.matchAll(/<script[^>]*uri="([^"]+)"/g)]
       .map((m) => readFileSync(m[1].startsWith("pkg:/") ? join(root, m[1].slice(5)) : join(dirname(xml), m[1]), "utf8"))

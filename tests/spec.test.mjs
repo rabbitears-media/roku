@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { brsValues } from "./brs-eval.mjs";
-import { read } from "./helpers.mjs";
+import { read, specInfoVersion } from "./helpers.mjs";
 
 const app = brsValues({ operations: "apiOperations()", names: "apiNames()", queued: "queueApiVersion()" });
 
@@ -46,7 +46,7 @@ test("apiNames() holds every camelCase name in the spec", () => {
 
 // replaySyncActions names the spec a queued batch was built from.
 test("queueApiVersion() is the spec's info.version", () => {
-  const version = /^info:[\s\S]*?^  version:\s*"?([^"\s]+)"?\s*$/m.exec(read("../openapi.yaml"));
+  const version = specInfoVersion(read("../openapi.yaml"));
   assert.ok(version, "found no info.version");
   assert.equal(app.queued, version[1]);
 });

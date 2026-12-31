@@ -1,15 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readdirSync } from "node:fs";
-import { join } from "node:path";
-import { body, readRoot } from "./helpers.mjs";
-
-const root = new URL("..", import.meta.url).pathname;
-const brs = (dir) =>
-  readdirSync(join(root, dir), { recursive: true })
-    .filter((f) => f.endsWith(".brs"))
-    .map((f) => join(dir, f));
-
+import { body, readRoot, brsFiles } from "./helpers.mjs";
 
 // format_test.brs checks what formatAvatar gives: the color, initial and Gravatar.
 test("uiAvatar draws a profile's picture whole: its color, its initial and its Gravatar", () => {
@@ -21,7 +12,7 @@ test("uiAvatar draws a profile's picture whole: its color, its initial and its G
 // drawing its own copy of the picture.
 test("no view draws a profile's picture but through uiAvatar", () => {
   const own = new Set(["components/common/ui.brs", "components/lib/format.brs", "components/lib/api.brs"]);
-  for (const f of [...brs("components"), ...brs("source")].filter((f) => !own.has(f))) {
+  for (const f of brsFiles("components", "source").filter((f) => !own.has(f))) {
     const text = readRoot(f);
     assert.doesNotMatch(text, /formatProfileColor\(|avatarUrl|formatAvatar\(/, f);
     assert.doesNotMatch(text, /Left\([\w.]*name, 1\)/i, f);
