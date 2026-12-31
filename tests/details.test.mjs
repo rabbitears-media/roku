@@ -35,6 +35,10 @@ test("an icon-only button draws: Button's text notifies on every set", () => {
   assert.match(field, /alwaysNotify="true"/);
 });
 
+test("a movie's Add to playlist takes the edition chosen on its page", () => {
+  assert.match(pages.movie, /if m\.edition <> invalid then more\.editionId = m\.edition\.id/);
+});
+
 test("every detail page has Play, Watched and Favorite", () => {
   for (const [page, source] of Object.entries(pages)) {
     assert.match(source, /uiButton\([^,]+, "play"/, page);

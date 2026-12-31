@@ -287,6 +287,8 @@ sub testAnEntryNamesItsItemOrCollectionAndEditionWhenThereAreSeveral()
     two = [{ id: uid(7), isDefault: false }, { id: uid(8), isDefault: true }]
     assertEqual(controlsEntryBody({ kind: "movie", item: { id: uid(4), editions: two } }), { itemId: uid(4), editionId: uid(8) })
     assertEqual(controlsEntryBody({ kind: "movie", item: { id: uid(4), editions: [two[0]] } }), { itemId: uid(4) }, "one edition is the server's own")
+    assertEqual(controlsEntryBody({ kind: "movie", item: { id: uid(4), editions: two }, editionId: uid(7) }), { itemId: uid(4), editionId: uid(7) }, "the edition chosen on the page")
+    assertEqual(controlsEntryBody({ kind: "movie", item: { id: uid(4), editions: [two[0]] }, editionId: uid(7) }), { itemId: uid(4) }, "one edition is the server's own, chosen or not")
 end sub
 
 sub testAPlaylistAddsToListsOfItsOwnKindAnItemOfItsLibrarys()

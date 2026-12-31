@@ -322,7 +322,7 @@ function controlsAddChoices(what as string, kind as dynamic, lists as object) as
 end function
 
 ' The body that adds target t, an item or a container, to a playlist; a title
-' of several editions goes in as its default.
+' of several editions goes in as t.editionId, the one chosen, else its default.
 function controlsEntryBody(t as object) as object
     body = {}
     if t.kind = enumKinds().collection
@@ -331,7 +331,7 @@ function controlsEntryBody(t as object) as object
     end if
     body.AddReplace("itemId", t.item.id)
     if t.item.editions <> invalid and t.item.editions.Count() > 1
-        body.AddReplace("editionId", libraryEdition(t.item.editions, invalid).id)
+        body.AddReplace("editionId", libraryEdition(t.item.editions, t.editionId).id)
     end if
     return body
 end function

@@ -175,6 +175,7 @@ sub drawMovie(item as object)
     more = itemMenuPage(item, enumKinds().movie, resumes and not togetherMine(), item)
     more.dismiss = libraryInProgress(m.d.state)
     more.play = { to: "player", item: item }
+    if m.edition <> invalid then more.editionId = m.edition.id
     extra = togetherRow(row, x, top + 64, 1100, after, more)
     y = overview(item, x, top + 180 + extra, 1100)
     rows = []
