@@ -1,7 +1,8 @@
 ' Lists whose order, membership or counts follow watch state across many
 ' titles, so a change names none they show. A view that includes this
 ' defines onWatchRead, which reads the list again, and calls watchedList on
-' a watch change and watchedShown when it is shown again.
+' a watch change, watchedShown when it is shown again, and watchedRedrawn
+' after a redraw that clears its children.
 
 ' A watch change arrived; depends is whether this list's sort, filter or
 ' counts follow watch state as it now stands.
@@ -38,4 +39,9 @@ end sub
 
 sub onWatchTimer()
     if not uiDetached() then watchedStep(false)
+end sub
+
+' A redraw that cleared the view's children took the timer with it.
+sub watchedRedrawn()
+    if m.reads <> invalid then watchedStep(false)
 end sub

@@ -103,6 +103,11 @@ test("a list's wait for its next read survives a redraw that clears the view", (
     watchedList(true)
     if redraw = "before" then m.readTimer.parent = invalid
     watchedList(true)
+    if redraw = "after"
+        m.readTimer.parent = invalid
+        m.readTimer.control = "stop"
+        watchedRedrawn()
+    end if
     return { read: m.read, attached: m.readTimer.parent <> invalid, control: m.readTimer.control }
 end function
 
@@ -132,8 +137,10 @@ sub onWatchRead()
 end sub
 `,
   );
-  const v = brsValues({ before: 'waited("before")' }, ["components/common/watching.brs", "build/tests/watching-stub.brs"]);
+  const v = brsValues({ before: 'waited("before")', after: 'waited("after")' }, ["components/common/watching.brs", "build/tests/watching-stub.brs"]);
   assert.deepEqual(v.before, { read: 1, attached: true, control: "start" }, "a timer a redraw took is put back before it starts");
+  assert.deepEqual(v.after, { read: 1, attached: true, control: "start" }, "one running when a redraw took it starts again");
+  assert.match(readFileSync(join(root, "components/views/PlaylistView.brs"), "utf8"), /uiClear\(m\.top\)\n(?:.*\n)*?\s+watchedRedrawn\(\)/, "the playlist's redraw puts back the wait it cleared");
   const home = readFileSync(join(root, "components/views/HomeView.brs"), "utf8");
   assert.doesNotMatch(home, /uiClear\(m\.top\)/, "Home's redraw clears its page, never the timers beside it");
   assert.match(home, /uiClear\(m\.page\)/);
