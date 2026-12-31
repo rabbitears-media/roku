@@ -217,13 +217,17 @@ end function
 
 ' Where Play goes for a playlist of movies or tv whose play order is rows,
 ' from the row at index: the player plays that row inside the playlist, with
-' the rows after it as its queue, and names the playlist for its Up next card.
+' up to 200 rows after it as its queue, as navigate copies it, and names the
+' playlist for its Up next card. Past the queue, getUpNext goes on in the
+' playlist.
 function controlsPlaylistRoute(playlist as object, rows as object, index as integer) as dynamic
     order = playOrderFrom(rows, invalid)
     if index >= order.playables.Count() then return invalid
     first = order.playables[index]
     queue = []
-    for i = index + 1 to order.playables.Count() - 1
+    last = order.playables.Count() - 1
+    if last > index + 200 then last = index + 200
+    for i = index + 1 to last
         queue.Push(order.playables[i])
     end for
     return { to: "player", item: first, editionId: first.editionId, queue: queue, playlistId: playlist.id, index: index, containerName: playlist.name, containerCount: order.playables.Count() }

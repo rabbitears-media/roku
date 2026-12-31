@@ -214,6 +214,17 @@ sub testAPlaylistPlaysFromItsProgressRowWithTheRestQueued()
     assertEqual(controlsPlaylistRoute(list, movieRows(), 3), invalid, "a row past the end")
 end sub
 
+' The route is copied whole at each navigate; Up next goes on past the queue.
+sub testAPlaylistQueuesAtMost200RowsAfterTheOnePlayed()
+    rows = []
+    for i = 0 to 299
+        rows.Push({ entryId: i, kind: "movie", item: { id: i } })
+    end for
+    r = controlsPlaylistRoute({ id: uid(1), name: "All" }, rows, 50)
+    assertEqual([r.item.id, r.queue.Count(), r.queue[0].id, r.queue[199].id, r.containerCount], [50, 200, 51, 250, 300])
+    assertEqual(controlsPlaylistRoute({ id: uid(1), name: "All" }, rows, 250).queue.Count(), 49, "fewer left")
+end sub
+
 sub testACollectionPlaysByItsIdAndTheServerSaysWhatFollows()
     movies = [{ id: 11, parsedTitle: "A" }, { id: 12, parsedTitle: "B" }]
     r = controlsCollectionRoute({ id: uid(2), name: "Saga" }, movies, 1, {})
