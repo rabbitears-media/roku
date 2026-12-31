@@ -100,6 +100,7 @@ sub draw(rest as dynamic)
     m.notice = uiLabel(m.top, "", 26, false, "dim", uiMargin(), y + 70, 560)
     if m.entries.Count() = 0
         uiLabel(m.top, "Nothing in this playlist yet.", 28, false, "dim", 704, 196)
+        m.current = invalid
         ' The focused control is gone; the view keeps focus so Back still works.
         if focused then m.top.setFocus(true)
         watchedRedrawn()

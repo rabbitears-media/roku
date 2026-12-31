@@ -133,3 +133,8 @@ test("a collection page draws again when its movies come or go, and reads for ch
   assert.match(handler(source, "onOwed"), /m\.movies <> invalid/);
   assert.match(handler(source, "onWatch"), /m\.movies <> invalid and liveTouches/);
 });
+
+test("a playlist page drawn empty names no control to focus", () => {
+  const draw = handler(read("components/views/PlaylistView.brs"), "draw");
+  assert.match(draw, /Nothing in this playlist yet\."[^\n]*\n\s+m\.current = invalid\n/);
+});
