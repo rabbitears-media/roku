@@ -19,6 +19,7 @@ const views = readdirSync(join(root, "components/views"))
       .join("\n");
     return { name: f, uris, source };
   });
+const liveFunctions = [...readRoot("components/lib/live.brs").matchAll(/^(?:function|sub) (\w+)/gm)].map((m) => m[1]);
 const watching = views.filter((v) => /observeFieldScoped\("watch", "onWatch"\)/.test(v.source));
 
 test("the views that follow watch changes are the ones the design names", () => {
@@ -30,7 +31,10 @@ test("the views that follow watch changes are the ones the design names", () => 
 
 test("a view that follows watch changes includes what its handler calls", () => {
   for (const v of watching) {
-    assert.ok(v.uris.includes("pkg:/components/lib/live.brs"), v.name);
+    // A view includes live.brs only when something it includes calls it.
+    const others = v.uris.filter((u) => u !== "pkg:/components/lib/live.brs").map((u) => readFileSync(join(root, u.startsWith("pkg:/") ? u.slice(5) : `components/views/${u}`), "utf8")).join("\n");
+    const calls = liveFunctions.some((f) => new RegExp(`\\b${f}\\b`).test(others));
+    assert.equal(v.uris.includes("pkg:/components/lib/live.brs"), calls, v.name);
     assert.match(v.source, /^sub onWatch\(/m, v.name);
     if (/\bwatchedList\(/.test(v.source)) {
       assert.ok(v.uris.includes("pkg:/components/common/watching.brs"), v.name);
