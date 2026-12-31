@@ -73,3 +73,13 @@ test("Search again runs one search at a time and redraws through onServers alone
   assert.doesNotMatch(body(view, "onSearch"), /chooser\(/);
   assert.match(body(view, "onServers"), /chooser\(true\)/);
 });
+
+test("Sign in sends one request at a time and says so until it is answered", () => {
+  const sub = body(view, "signIn");
+  assert.match(sub, /^sub signIn\(\)\n\s+if m\.signingIn then return\n/);
+  before(sub, /m\.signingIn = true\n\s+form\(\)/, /netLoad\("checked", \{ op: "signIn"/);
+  assert.match(body(view, "form"), /else if m\.signingIn\n\s+uiLabel\(m\.top, "Signing in…", 26, false, "dim", 192, 790, 820\)/);
+  assert.match(body(view, "onSignedIn"), /^sub onSignedIn\(event as object\)\n\s+m\.signingIn = false\n/);
+  assert.match(body(view, "onSignedIn"), /kept = sessionSignedIn\([^\n]*\n\s+' [^\n]*\n\s+m\.signingIn = kept = "checking"\n/);
+  assert.match(body(view, "onTrusted"), /^sub onTrusted\(event as object\)\n\s+m\.signingIn = false\n/);
+});

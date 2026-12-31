@@ -7,6 +7,7 @@ sub init()
     m.found = invalid
     m.chooser = false
     m.checking = false
+    m.signingIn = false
     m.failed = ""
     m.offer = invalid
     m.askedEmail = false
@@ -142,6 +143,8 @@ sub form()
     uiRow([m.controls.signin, m.controls.code], 192, 690, 24)
     if m.checking
         uiLabel(m.top, "Checking " + m.address.host + "…", 26, false, "dim", 192, 790, 820)
+    else if m.signingIn
+        uiLabel(m.top, "Signing in…", 26, false, "dim", 192, 790, 820)
     else if m.message <> ""
         uiLabel(m.top, m.message, 26, false, "bad", 192, 790, 820)
     else if serverPlain(shown)
@@ -414,7 +417,6 @@ sub choose(base as string, trust as string)
         link()
         return
     end if
-    form()
     signIn()
 end sub
 
@@ -464,6 +466,7 @@ sub onKeyboard(event as object)
 end sub
 
 sub signIn()
+    if m.signingIn then return
     if m.values.server = "" or m.values.email = "" or m.values.password = ""
         m.message = "Fill in all three fields."
         form()
@@ -473,16 +476,21 @@ sub signIn()
         check("signin")
         return
     end if
+    m.signingIn = true
+    form()
     netLoad("checked", { op: "signIn", params: {}, query: {}, body: { email: m.values.email, password: m.values.password, deviceName: deviceName(), platform: "roku" }, reads: "signIn" }, "onSignedIn")
 end sub
 
 sub onSignedIn(event as object)
+    m.signingIn = false
     r = event.getData()
     if r.ok
         m.values.password = ""
         m.signIn = r.data
         markDiscovered()
         kept = sessionSignedIn(m.base, r.data, "onTrusted")
+        ' Still signing in until the trust check answers.
+        m.signingIn = kept = "checking"
         if kept = "saved" then signedIn()
         if kept = "refused"
             m.message = trustRefusedNotice()
@@ -501,6 +509,7 @@ sub onSignedIn(event as object)
 end sub
 
 sub onTrusted(event as object)
+    m.signingIn = false
     r = event.getData()
     if sessionTrusted(r)
         signedIn()
