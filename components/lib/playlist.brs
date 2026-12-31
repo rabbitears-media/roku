@@ -119,6 +119,22 @@ function musicWindow(songs as object, index as integer, paged as dynamic) as obj
     return { songs: part, index: index, more: after }
 end function
 
+' The "list" load of the first 400 of an artist's songs, in the order its
+' page's Play plays them.
+function musicArtistLoad(artistId as string) as object
+    return { op: "listMusicSongs", params: {}, query: { artistId: artistId, sort: "released" }, offset: 0, max: 400 }
+end function
+
+' The args musicWindow pages the rest of an artist's songs by, from r, the
+' answer to musicArtistLoad's load; invalid when it loaded them all.
+function musicArtistMore(r as object) as dynamic
+    if r.rest = invalid then return invalid
+    paged = {}
+    paged.Append(r.rest)
+    paged.total = r.total
+    return paged
+end function
+
 ' The "list" load's args for a music playlist's play order after rows, which
 ' are loaded whole and queued as songs, as musicWindow takes them; invalid
 ' when a row stood for no song, which would put rows and queue out of step.

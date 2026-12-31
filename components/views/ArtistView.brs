@@ -1,5 +1,6 @@
 ' params.artist is the MusicArtist; Popular and the albums are loaded.
-' Play and Shuffle take every song of the artist, album by album.
+' Play and Shuffle take the artist's songs, album by album: the first 400
+' at once, the rest as the queue plays.
 sub init()
     m.top.observeField("focusedChild", "uiRestore")
     m.global.music.observeFieldScoped("now", "onNow")
@@ -138,7 +139,7 @@ sub onAllSongs(event as object)
     songs = r.data
     start = 0
     if m.shuffle then start = Rnd(songs.Count()) - 1
-    playSongs(songs, start, m.artist.name, m.shuffle)
+    playSongs(songs, start, m.artist.name, m.shuffle, invalid, musicArtistMore(r))
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
@@ -146,7 +147,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     key = uiPlayKey(key)
     if key = "OK" and (m.current = "play" or m.current = "shuffle")
         m.shuffle = m.current = "shuffle"
-        netLoad("rest", { op: "listMusicSongs", params: {}, query: { artistId: m.artist.id, sort: "released" }, offset: 0 }, "onAllSongs")
+        netLoad("list", musicArtistLoad(m.artist.id), "onAllSongs")
         return true
     end if
     if key = "OK" and m.current = "favorite"

@@ -301,3 +301,13 @@ sub testNowPlayingRedrawsOnlyForWhatItShows()
     end for
     assertEqual(musicNowMoved(was, {}), "all", "nothing playing")
 end sub
+
+' An artist's Play and Shuffle read the first 400 songs, in release order, and
+' the player pages the rest as the queue plays.
+sub testAnArtistsSongsLoadAWindowAndPageTheRest()
+    assertEqual(musicArtistLoad("a1"), { op: "listMusicSongs", params: {}, query: { artistId: "a1", sort: "released" }, offset: 0, max: 400 })
+    rest = { op: "listMusicSongs", params: {}, query: { artistId: "a1", sort: "released" }, offset: 400 }
+    assertEqual(musicArtistMore({ ok: true, data: [], rest: rest, total: 900 }), { op: "listMusicSongs", params: {}, query: { artistId: "a1", sort: "released" }, offset: 400, total: 900 })
+    assertEqual(rest.DoesExist("total"), false, "the load's own args are left as they were")
+    assertEqual(musicArtistMore({ ok: true, data: [], rest: invalid, total: 3 }), invalid, "an artist loaded whole goes whole")
+end sub

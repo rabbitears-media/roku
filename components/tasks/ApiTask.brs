@@ -529,12 +529,14 @@ function loadUpdate(a as object) as object
     return r
 end function
 
-' A batch of a listing from a.offset, with the load for the next. A play
+' A batch of a listing from a.offset, up to a.max rows, with the load for the next. A play
 ' order's rows come as the playables they stand for.
 function loadList(a as object) as object
     offset = 0
     if a.offset <> invalid then offset = a.offset
-    result = sendAll(a.op, a.params, a.query, 2000, offset)
+    max = 2000
+    if a.max <> invalid then max = a.max
+    result = sendAll(a.op, a.params, a.query, max, offset)
     result.rest = apiNextBatch(a.op, a.params, a.query, result.nextOffset)
     if a.op = "listPlaylistPlayOrder" and result.ok then result.data = playOrderFrom(result.data, invalid).playables
     ' The profile's states cover every later batch too.

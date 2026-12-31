@@ -357,3 +357,33 @@ end function
   const v = brsValues({ r: "moved()" }, files);
   assert.deepEqual(v.r, { ended: ["x1"], control: "stop", playing: false, at: 30000 });
 });
+
+test("an artist's Play, Shuffle and menu Play read a window of its songs and queue it as the paged lists do", () => {
+  const artist = read("../components/views/ArtistView.brs");
+  assert.match(artist, /netLoad\("list", musicArtistLoad\(m\.artist\.id\), "onAllSongs"\)/);
+  assert.match(body(artist, "onAllSongs"), /playSongs\(songs, start, m\.artist\.name, m\.shuffle, invalid, musicArtistMore\(r\)\)/);
+  const menu = read("../components/common/menu.brs");
+  assert.match(menu, /netLoad\("list", musicArtistLoad\(itemId\), "onItemMenuSongs"\)/);
+  assert.match(body(menu, "onItemMenuSongs"), /w = musicWindow\(r\.data, 0, musicArtistMore\(r\)\)\s+m\.global\.music\.command = \{ op: "play", songs: w\.songs, index: 0, .*more: w\.more \}/);
+});
+
+test("a list load stops at the max its args name, else at 2000", () => {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  writeFileSync(
+    join(root, "build/tests/list-max-stub.brs"),
+    `function listMax(args as object) as dynamic
+    loadList(args)
+    return GetGlobalAA().asked
+end function
+
+function sendAll(op as string, params as object, query as object, max = 0 as integer, offset = 0 as dynamic) as object
+    GetGlobalAA().asked = max
+    return { ok: true, data: [], nextOffset: invalid, total: 0 }
+end function
+`,
+  );
+  writeFileSync(join(root, "build/tests/list-max-task.brs"), read("../components/tasks/ApiTask.brs").replace(/^sub work\(\)[\s\S]*?^end sub$/m, ""));
+  const v = brsValues({ some: 'listMax({ op: "listMusicSongs", params: {}, query: {}, max: 400 })', every: 'listMax({ op: "listMusicSongs", params: {}, query: {} })' }, ["build/tests/list-max-task.brs", "build/tests/list-max-stub.brs"]);
+  assert.equal(v.some, 400);
+  assert.equal(v.every, 2000);
+});

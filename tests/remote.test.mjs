@@ -286,7 +286,8 @@ end sub
   assert.deepEqual(v.album.args, albumSongs, "its songs alone, in disc then track order, and no favorites");
   assert.deepEqual(v.collection.navigate, { to: "container", id: "c1" });
   assert.equal(v.artist.taken, true, "an artist's menu plays its songs, as Android TV's and tvOS's do");
-  assert.deepEqual(v.artist.args, { op: "listMusicSongs", params: {}, query: { artistId: "a1", sort: "released" }, offset: 0 }, "oldest album first, as the artist's Play plays them");
+  assert.deepEqual(v.artist.args, { op: "listMusicSongs", params: {}, query: { artistId: "a1", sort: "released" }, offset: 0, max: 400 }, "the first 400, oldest album first, as the artist's Play plays them");
+  assert.equal(v.artist.loaded, "list", "the rest pages in as the queue plays");
   assert.equal(v.musicPlaylist.taken, true, "a music playlist's menu plays it from the top");
   assert.deepEqual(v.musicPlaylist.args, { profileId: "p1", playlistId: "p1" });
   assert.deepEqual(v.channel, { taken: true, navigate: null, music: null, loaded: "channelPlay", args: { channelId: "c1" } }, "its page's Play, though its menu has none");
@@ -968,7 +969,7 @@ end function
   const v = brsValues({ page: "artistPlay()" }, ["components/common/ui.brs", "components/common/view.brs", "components/common/menu.brs", "components/common/music.brs", "components/common/songs.brs", "components/views/ArtistView.brs", "build/tests/remote-artist-stub.brs"]);
   assert.deepEqual(v.page.songs.map((s) => s.id), ["s2", "s1"], "in the server's order");
   assert.equal(v.page.index, 0, "from its first");
-  assert.ok(read("components/views/ArtistView.brs").includes('query: { artistId: m.artist.id, sort: "released" }'), "oldest album first");
+  assert.ok(read("components/views/ArtistView.brs").includes("musicArtistLoad(m.artist.id)"), "oldest album first, as musicArtistLoad has it");
 });
 
 test("Play on a playlist or collection reads only its rows, its place and the edition the movie it starts resumes in", () => {
