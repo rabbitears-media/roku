@@ -741,7 +741,7 @@ function loadArtist(a as object) as object
     if not popular.ok then return popular
     albums = sendAll("listMusicAlbums", {}, { artistId: a.artistId, sort: "year" })
     if not albums.ok then return albums
-    return done({ artist: artist.data, popular: popular.data.items, albums: albums.data, favorite: favoriteOf(a.profileId, a.artistId), songFavorites: songFavoriteIds(a.profileId) })
+    return done({ artist: artist.data, popular: popular.data.items, albums: albums.data, favorite: favoriteOf(a.profileId, a.artistId), songFavorites: songFavoriteIds(a.profileId, { artistId: a.artistId }) })
 end function
 
 ' Album details: the album and its songs in disc then track order.
@@ -750,11 +750,25 @@ function loadAlbum(a as object) as object
     if not album.ok then return album
     songs = sendAll("listMusicSongs", {}, { albumId: a.albumId })
     if not songs.ok then return songs
-    return done({ album: album.data, songs: songs.data, favorite: favoriteOf(a.profileId, a.albumId), songFavorites: songFavoriteIds(a.profileId) })
+    return done({ album: album.data, songs: songs.data, favorite: favoriteOf(a.profileId, a.albumId), songFavorites: songFavoriteIds(a.profileId, { albumId: a.albumId }) })
 end function
 
-' The songs the profile starred, keyed by id; none when the list fails.
-function songFavoriteIds(profileId as string) as object
+' The songs the profile starred, keyed by id, among those owner, { albumId }
+' or { artistId }, names; a server without favorites-filter has every
+' starred song paged in. None when the list fails.
+function songFavoriteIds(profileId as string, owner as object) as object
+    if serverHas(m.global.health, "favorites-filter")
+        q = { favorite: true }
+        q.Append(owner)
+        r = sendAll("listMusicSongs", {}, q)
+        out = {}
+        if r.ok
+            for each s in r.data
+                out[s.id.ToStr()] = true
+            end for
+        end if
+        return out
+    end if
     r = sendAll("listFavorites", { profileId: profileId }, { kind: enumKinds().song })
     if r.ok then return libraryFavoriteIds(r.data)
     return {}
