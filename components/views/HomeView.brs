@@ -337,6 +337,7 @@ function entryTarget(e as object, upNext as boolean) as object
     inside = controlsEntryRoute(e, editionId)
     if inside <> invalid then t.play = inside
     if e.show <> invalid and t.show <> invalid then t.show = e.show
+    if e.show <> invalid and t.holderLoad <> invalid then itemMenuFor(t, e.show)
     return t
 end function
 
