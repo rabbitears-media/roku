@@ -1,5 +1,16 @@
 [
   {
+    "date": "2026-12-31",
+    "changes": [
+      "Music and YouTube lists come sorted and filtered by your server.",
+      "An album's starred songs list without paging through every song.",
+      "Details pages keep their place and skip redraws when nothing changed.",
+      "Playlists keep later items and your place when they reload.",
+      "Home and lists redraw only the rows a change touched.",
+      "Channels and songs start playing without waiting on a page load."
+    ]
+  },
+  {
     "date": "2026-12-28",
     "changes": [
       "When this app and your server can't work together, it says which one to update.",
