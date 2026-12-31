@@ -16,8 +16,6 @@ function profileLanguage(code as dynamic) as string
     return code
 end function
 
-' The profile the browse bar and Preferences are for: the active one, else
-' the account standing in for one.
 ' Whether profileId is an adult of profiles, Me.profiles; only an adult
 ' marks an audience.
 function profileIsAdult(profiles as object, profileId as string) as boolean
@@ -35,6 +33,8 @@ function profileHidesKids(profiles as object, profileId as string) as boolean
     return false
 end function
 
+' The profile the browse bar and Preferences are for: the active one, else
+' the account standing in for one.
 function profileActive(who as object, profileId as string) as object
     for each p in who.profiles
         if p.id = profileId then return p

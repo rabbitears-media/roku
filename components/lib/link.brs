@@ -15,7 +15,7 @@ function linkOutcome(shownId as dynamic, polledId as dynamic, r as object) as st
     return enumLinkOutcomes().expired
 end function
 
-'' The seconds a poll waits after failures, the failed polls in a row: 5, as
+' The seconds a poll waits after failures, the failed polls in a row: 5, as
 ' after an answer, then doubled for each failure past the first up to 150,
 ' as Apple's backoff stretches its interval.
 function linkPollSeconds(failures as integer) as integer
