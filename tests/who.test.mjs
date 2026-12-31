@@ -27,3 +27,12 @@ test("a lock heard before the launch's first view leaves Who's watching to the l
   assert.match(body("onRemembered"), /then home\(\)/);
   assert.match(body("home"), /m\.global\.locked = false\n\s+root\("TabsView"/, "the tabs follow and keep as unlocked");
 });
+
+test("no key but Sign in as someone else acts while an unlock is in flight", () => {
+  const view = read("../components/views/WhoView.brs");
+  const sub = (name) => new RegExp(`^sub ${name}\\(.*?^end sub`, "ms").exec(view)[0];
+  assert.match(sub("onSelect"), /^sub onSelect\(id as string\)\n\s+if m\.unlocking and id <> "switch" then return\n/);
+  assert.match(sub("unlock"), /m\.unlocking = true\n[\s\S]*netCall\("unlockProfile"/);
+  assert.match(sub("onUnlocked"), /if r\.ok\n\s+netCall\("getMe"[\s\S]*?end if\n\s+m\.unlocking = false\n/);
+  assert.match(sub("onMe"), /^sub onMe\(event as object\)\n\s+m\.unlocking = false\n/);
+});

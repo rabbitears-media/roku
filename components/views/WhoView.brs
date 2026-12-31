@@ -4,6 +4,7 @@ sub init()
     m.pin = ""
     m.pinFor = invalid
     m.error = invalid
+    m.unlocking = false
     draw()
     ' Until a profile is picked the server answers this device nothing
     ' but the picker's own calls.
@@ -145,7 +146,10 @@ sub markDots()
     end for
 end sub
 
+' Each wrong PIN counts against the profile, so one unlock is in flight at a
+' time, until its answer or the Me after it.
 sub unlock(p as object, pin as string)
+    m.unlocking = true
     m.choosing = p
     m.error = invalid
     body = {}
@@ -159,6 +163,7 @@ sub onUnlocked(event as object)
         netCall("getMe", {}, {}, invalid, "onMe")
         return
     end if
+    m.unlocking = false
     ' The server has the last word: a PIN set since the list loaded asks for it.
     if m.pinFor = invalid and r.code = enumErrors().pinRequired
         ask(m.choosing)
@@ -175,6 +180,7 @@ sub onUnlocked(event as object)
 end sub
 
 sub onMe(event as object)
+    m.unlocking = false
     r = event.getData()
     if not r.ok
         m.pinFor = invalid
@@ -189,6 +195,7 @@ sub onMe(event as object)
 end sub
 
 sub onSelect(id as string)
+    if m.unlocking and id <> "switch" then return
     if id = "switch"
         netCall("signOut", {}, {}, invalid, "onSignedOut")
     else if m.pinFor <> invalid
