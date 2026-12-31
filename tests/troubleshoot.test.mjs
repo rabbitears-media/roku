@@ -3,17 +3,10 @@
 // rows, the report sent, and when Reset tells the server.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { body, read } from "./helpers.mjs";
+import { body, read, before } from "./helpers.mjs";
 
 const view = read("../components/views/TroubleshootingView.brs");
 const session = read("../components/common/session.brs");
-
-// a is in text before the first b.
-function before(text, a, b) {
-  const i = text.search(a);
-  const j = text.search(b);
-  assert.ok(i >= 0 && j >= 0 && i < j, `${a} before ${b}`);
-}
 
 test("the scene keeps each error it reports, and a reset forgets them", () => {
   const scene = read("../components/MainScene.brs");

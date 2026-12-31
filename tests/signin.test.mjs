@@ -3,17 +3,10 @@
 // public addresses are asked; household_test.brs where a row moves the Roku.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { body, read } from "./helpers.mjs";
+import { body, read, before } from "./helpers.mjs";
 
 const task = read("../components/tasks/ApiTask.brs");
 const view = read("../components/views/SignInView.brs");
-
-// a is in text before the first b.
-function before(text, a, b) {
-  const i = text.search(a);
-  const j = text.search(b);
-  assert.ok(i >= 0 && j >= 0 && i < j, `${a} before ${b}`);
-}
 
 test("the address probe asks only for health and carries no token", () => {
   assert.match(body(task, "loadProbe"), /trustHealth\(/);

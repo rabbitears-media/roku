@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { inflateSync } from "node:zlib";
 import { brsValues } from "./brs-eval.mjs";
-import { body } from "./helpers.mjs";
+import { body, before } from "./helpers.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
 const source = readFileSync(join(root, "components/widgets/LaunchSplash.brs"), "utf8");
@@ -63,13 +63,6 @@ test("the splash names only images the build draws", () => {
 });
 
 const scene = readFileSync(join(root, "components/MainScene.brs"), "utf8");
-
-// a is in text before the first b.
-function before(text, a, b) {
-  const i = text.search(a);
-  const j = text.search(b);
-  assert.ok(i >= 0 && j >= 0 && i < j, `${a} before ${b}`);
-}
 
 test("views go under the Join banner, both under the splash", () => {
   const init = body(scene, "init");
