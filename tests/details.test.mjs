@@ -341,3 +341,31 @@ end sub
   assert.equal(v.merged.d.favorite, true);
   assert.equal(v.merged.d.kept, undefined);
 });
+
+test("Cast and Crew list every person in a row that scrolls, each opening their page", async () => {
+  const { mkdirSync, writeFileSync } = await import("node:fs");
+  const { brsValues } = await import("./brs-eval.mjs");
+  const row = body(details, "peopleRow");
+  assert.match(row, /CreateChild\("RowList"\)/);
+  assert.match(row, /\.itemComponentName = "PersonItem"/);
+  assert.match(row, /observeFieldScoped\("rowItemSelected", "onPerson"\)/);
+  assert.match(body(details, "onPerson"), /m\.top\.navigate = \{ to: "details", view: "PersonView", person: \{ id: c\.personId, name: c\.name \} \}/);
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  writeFileSync(
+    join(root, "build/tests/people-stub.brs"),
+    `function people(n as integer) as object
+    m.global = { server: "https://media.example" }
+    list = []
+    for i = 1 to n
+        ' Ids end in hex, as the server's do.
+        list.Push({ personId: "a" + i.ToStr(), name: "Person " + i.ToStr(), character: "Role " + i.ToStr() })
+    end for
+    row = peopleContent(list, "character").getChild(0)
+    last = row.getChild(row.getChildCount() - 1)
+    return { count: row.getChildCount(), title: last.title, field: last.shortDescriptionLine1, id: last.itemId }
+end function
+`,
+  );
+  const v = brsValues({ twelve: "people(12)" }, ["components/common/ui.brs", "components/views/DetailsView.brs", "build/tests/people-stub.brs"]);
+  assert.deepEqual(v.twelve, { count: 12, title: "Person 12", field: "Role 12", id: "a12" });
+});

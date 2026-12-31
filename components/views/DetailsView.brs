@@ -102,42 +102,49 @@ function mediaRows() as object
     return qualityMediaRows(m.file, playing, m.d.playability)
 end function
 
-' A row of people, label over their photos, names and field, which holds
-' the character or the jobs; answers how far down the next row starts, 0
-' when there is no row. below: the page rises to show it, so it may start
-' past the screen. Each person opens their page; a person's control holds
-' their labels, so the page rises far enough to show them.
+' A row of people under label, each a PersonItem showing field, which
+' holds the character or the jobs; answers how far down the next row
+' starts, 0 when there is no row. below: the page rises to show it, so it
+' may start past the screen. The row scrolls through every person, and
+' each opens their page.
 function peopleRow(label as string, people as object, field as string, prefix as string, y as integer, below = false as boolean) as integer
     if people.Count() = 0 or (y > 980 and not below) then return 0
     m.people[prefix] = people
     uiLabel(m.top, label, 30, true, "text", uiMargin(), y)
-    x = uiMargin()
-    ids = []
-    for i = 0 to people.Count() - 1
-        if x > uiScreenWidth() then exit for
-        c = people[i]
-        id = prefix + i.ToStr()
-        g = m.top.CreateChild("Group")
-        g.translation = [x, y + 56]
-        g.focusable = true
-        uiRound(g, c.personId, 25, 0, 140, "person", uiPersonArtUrl(c), formatPersonColor(c.personId))
-        m.rings[id] = uiImage(g, "disc-ring.png", 15, -10, 160, 160, uiColor("accent"))
-        m.rings[id].visible = false
-        n = uiLabel(g, c.name, 24, true, "text", 0, 150)
-        n.width = 190
-        n.horizAlign = "center"
-        if c[field] <> invalid and c[field] <> ""
-            r = uiLabel(g, c[field], 24, false, "dim", 0, 182)
-            r.width = 190
-            r.horizAlign = "center"
-        end if
-        m.controls[id] = g
-        ids.Push(id)
-        x = x + 210
-    end for
-    m.layout.Push(ids)
+    rows = m.top.CreateChild("RowList")
+    rows.id = prefix
+    rows.itemComponentName = "PersonItem"
+    rows.numRows = 1
+    rows.itemSize = [1824, 214]
+    rows.rowItemSize = uiRowSizes([[182, 214]])
+    uiRowsAt(rows, uiMargin(), y + 56)
+    rows.showRowLabel = [false]
+    rows.rowFocusAnimationStyle = "floatingFocus"
+    rows.drawFocusFeedback = false
+    rows.content = peopleContent(people, field)
+    rows.observeFieldScoped("rowItemSelected", "onPerson")
+    m.controls[prefix] = rows
+    m.layout.Push([prefix])
     return 290
 end function
+
+function peopleContent(people as object, field as string) as object
+    content = CreateObject("roSGNode", "ContentNode")
+    row = content.CreateChild("ContentNode")
+    for each c in people
+        p = row.CreateChild("ContentNode")
+        p.title = c.name
+        if c[field] <> invalid then p.shortDescriptionLine1 = c[field]
+        p.hdPosterUrl = uiPersonArtUrl(c)
+        p.addFields({ itemId: c.personId, tint: formatPersonColor(c.personId) })
+    end for
+    return content
+end function
+
+sub onPerson(event as object)
+    c = m.people[event.getRoSGNode().id][event.getData()[1]]
+    m.top.navigate = { to: "details", view: "PersonView", person: { id: c.personId, name: c.name } }
+end sub
 
 function overview(item as object, x as integer, y as integer, w as integer) as integer
     text = overviewOf(item)
@@ -454,9 +461,6 @@ sub onSelect(id as string)
         m.top.navigate = m.neighbors[id]
     else if Left(id, 2) = "eb"
         m.top.navigate = headerTarget(m.eyebrow[id.Mid(2).ToInt()].ref, m.d.show, m.d.season)
-    else if Left(id, 4) = "cast" or Left(id, 4) = "crew"
-        c = m.people[Left(id, 4)][id.Mid(4).ToInt()]
-        m.top.navigate = { to: "details", view: "PersonView", person: { id: c.personId, name: c.name } }
     else if Left(id, 3) = "col"
         m.top.navigate = { to: "details", view: "CollectionView", collection: item.collections[id.Mid(3).ToInt()] }
     else if Left(id, 1) = "s"

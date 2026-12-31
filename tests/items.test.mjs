@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 const body = (source, name) => new RegExp(`^(?:sub|function) ${name}\\(.*?^end (?:sub|function)`, "ms").exec(source)?.[0] ?? "";
-const items = ["TileItem", "EntryItem", "EpisodeItem", "SongItem"];
+const items = ["TileItem", "EntryItem", "EpisodeItem", "SongItem", "PersonItem"];
 const makers = /CreateChild\(|uiClear\(|\bui(Label|Image|Rect|Shape|Ring|Round|Glyph|Progress|WatchMark|ArtPoster|Art)\(/;
 
 test("a list item makes its nodes in init and its bind only sets them", () => {
@@ -26,5 +26,5 @@ test("an item's art gives way to a new poster only for another url or size", () 
   const art = body(read("../components/common/ui.brs"), "uiItemArt");
   assert.match(art, /key = url \+ " " \+ w\.ToStr\(\) \+ "x" \+ h\.ToStr\(\)\s+if key = shown then return key/);
   assert.match(art, /art\.removeChildIndex\(art\.getChildCount\(\) - 1\)\s+uiArtPoster\(art, w, h, url\)/);
-  for (const name of ["TileItem", "EntryItem", "EpisodeItem"]) assert.match(body(read(`../components/widgets/${name}.brs`), "draw"), /uiItemArt\(/, name);
+  for (const name of ["TileItem", "EntryItem", "EpisodeItem", "PersonItem"]) assert.match(body(read(`../components/widgets/${name}.brs`), "draw"), /uiItemArt\(/, name);
 });
