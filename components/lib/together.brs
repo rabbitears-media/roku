@@ -478,7 +478,5 @@ end function
 ' doubled for each failure in a row up to 30 seconds, as live events back off.
 function togetherRetryMs(waitMs as integer, answered as boolean) as integer
     if answered then return 0
-    if waitMs < 1000 then return 1000
-    if waitMs >= 15000 then return 30000
-    return waitMs * 2
+    return limitBackoffMs(waitMs)
 end function

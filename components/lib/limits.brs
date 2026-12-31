@@ -64,3 +64,11 @@ function limitSeconds(name as string) as integer
         echo: 10
     }[name]
 end function
+
+' How long a retry waits after a failure, from the wait before: a second
+' to begin, doubled for each failure in a row, up to 30 seconds.
+function limitBackoffMs(waitMs as integer) as integer
+    if waitMs < 1000 then return 1000
+    if waitMs >= 15000 then return 30000
+    return waitMs * 2
+end function

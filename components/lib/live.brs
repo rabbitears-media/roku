@@ -23,9 +23,7 @@ function liveStep(state as object, r as object) as object
         if r.data.events.Count() > 0 or r.data.resync then events = r.data.events
         return { state: { cursor: r.data.cursor, waitMs: 1000 }, events: events, waitMs: 0, done: false }
     end if
-    longer = state.waitMs * 2
-    if longer > 30000 then longer = 30000
-    return { state: { cursor: state.cursor, waitMs: longer }, events: invalid, waitMs: state.waitMs, done: apiSignedOut(r) or (r.status = 403 and apiLocked(r)) }
+    return { state: { cursor: state.cursor, waitMs: limitBackoffMs(state.waitMs) }, events: invalid, waitMs: state.waitMs, done: apiSignedOut(r) or (r.status = 403 and apiLocked(r)) }
 end function
 
 ' Whether a batch changes what every browsing view shows: only a resync.
