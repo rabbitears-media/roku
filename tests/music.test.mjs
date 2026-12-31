@@ -155,3 +155,134 @@ test("a music playlist plays from a queue the player pages", () => {
   const menu = body(read("../components/common/menu.brs"), "onItemMenuOrder");
   assert.match(menu, /w = musicWindow\(songs, 0, playOrderMore\(m\.global\.profileId, m\.menuPlaylistId, r\.data, songs\)\)\s+m\.global\.music\.command = \{ op: "play", songs: w\.songs, index: 0, .*more: w\.more \}/);
 });
+
+// The MusicPlayer's handlers driven in order under brs, without its init,
+// which makes the Audio node and timers, and its alert, which makes a
+// dialog: m.audio is a plain AA whose state each step sets, and every call
+// and load sent is recorded in m.sent.
+function musicPlayer(name, stub) {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  const player = music.replace(/^sub init\(\)[\s\S]*?^end sub$/m, "").replace(/^sub alert\([\s\S]*?^end sub$/m, "");
+  writeFileSync(join(root, `build/tests/${name}-player.brs`), player);
+  writeFileSync(
+    join(root, `build/tests/${name}-stub.brs`),
+    `sub musicSetUp(repeat as string)
+    m.global = { server: "http://s", home: { url: "", at: 0 }, trust: "stock", profileId: "p1" }
+    m.top = {}
+    m.audio = { state: "none", position: 0, duration: 0, control: "", errorMsg: "bad codec", errorCode: -5 }
+    m.report = {}
+    m.ends = {}
+    m.sent = []
+    m.alerts = []
+    m.queue = [{ id: "s1", entry: 1, title: "One" }, { id: "s2", entry: 2, title: "Two" }]
+    m.ordered = m.queue
+    m.entries = 2
+    m.index = 0
+    m.from = "Album"
+    m.playlistId = invalid
+    m.shuffle = false
+    m.repeat = repeat
+    m.stream = invalid
+    m.failures = 0
+    m.station = invalid
+    m.saved = invalid
+    m.heldMs = invalid
+    m.startMs = 0
+    m.pausedAt = invalid
+    m.resuming = false
+    m.more = invalid
+    m.loadingMore = false
+    m.tuning = false
+    m.retries = 0
+    m.onAir = invalid
+    m.published = invalid
+end sub
+
+function reply(data as object) as object
+    GetGlobalAA().replyData = data
+    return { getData: replyData }
+end function
+
+function replyData() as object
+    return GetGlobalAA().replyData
+end function
+
+' The song's startPlayback answered with session id.
+function started(id as string) as object
+    return reply({ ok: true, data: { sessionId: id, streamUrl: "/stream/" + id, streamKind: "hls", positionMs: 0 } })
+end function
+
+function ended() as object
+    out = []
+    for each s in m.sent
+        if s.op = "endPlayback" then out.Push(s.params.sessionId)
+    end for
+    return out
+end function
+
+function songLoads() as object
+    out = []
+    for each s in m.sent
+        if s.op = "song" then out.Push(s.args)
+    end for
+    return out
+end function
+
+sub alert(message as string)
+    m.alerts.Push(message)
+end sub
+
+sub netLoad(name as string, args as object, handler as string)
+    m.sent.Push({ op: name, args: args })
+end sub
+
+sub netCall(op as string, params as object, query as object, body as dynamic, handler as string)
+    m.sent.Push({ op: op, params: params, body: body })
+end sub
+
+sub netDrop(handler as string)
+end sub
+${stub}`,
+  );
+  return [`build/tests/${name}-player.brs`, `build/tests/${name}-stub.brs`];
+}
+
+// Apple's MusicPlayer counts failures until a song ends or one is picked,
+// and finish() ends each failed song's session.
+test("songs that start but will not play stop the queue at the third, each session ended", () => {
+  const files = musicPlayer(
+    "music-fails",
+    `function failLoop() as object
+    musicSetUp("all")
+    startSong()
+    for i = 1 to 6
+        if m.index < 0 then exit for
+        onSong(started("x" + i.ToStr()))
+        m.audio.state = "error"
+        onState()
+        m.audio.state = "stopped"
+        onFailover(reply({ ok: false, status: 409, code: "http", message: "Nothing left to try." }))
+    end for
+    return { index: m.index, ended: ended(), loads: songLoads().Count(), alerts: m.alerts.Count() }
+end function
+
+' Two fail, the third plays to its end, then two more fail.
+function endedBetween() as object
+    musicSetUp("all")
+    startSong()
+    for i = 1 to 5
+        onSong(started("x" + i.ToStr()))
+        m.audio.state = "error"
+        if i = 3 then m.audio.state = "finished"
+        onState()
+        m.audio.state = "stopped"
+        if i <> 3 then onFailover(reply({ ok: false, status: 409, code: "http", message: "Nothing left to try." }))
+    end for
+    return { index: m.index, failures: m.failures, alerts: m.alerts.Count() }
+end function
+`,
+  );
+  const v = brsValues({ r: "failLoop()", between: "endedBetween()" }, files);
+  assert.deepEqual(v.r, { index: -1, ended: ["x1", "x2", "x3"], loads: 3, alerts: 1 });
+  assert.deepEqual(v.between, { index: 1, failures: 2, alerts: 0 }, "a song that ends starts the count again");
+});

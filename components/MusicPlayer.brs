@@ -82,6 +82,7 @@ sub onCommand(event as object)
     else if m.index < 0
         return
     else if c.op = "toggle" and m.heldMs <> invalid
+        m.failures = 0
         startSong()
     else if c.op = "toggle" and m.audio.state = "paused"
         resumeSong()
@@ -98,6 +99,7 @@ sub onCommand(event as object)
             m.audio.seek = 0
             return
         end if
+        m.failures = 0
         jump(musicAdvance(m.index, m.queue.Count(), m.repeat, stepBy))
     else if c.op = "shuffle"
         reorder(not m.shuffle)
@@ -109,6 +111,7 @@ sub onCommand(event as object)
         at = musicEntryAt(m.queue, c.entry)
         if at > m.index
             m.heldMs = invalid
+            m.failures = 0
             jump(at)
         end if
     else if c.op = "remove"
@@ -207,7 +210,6 @@ end sub
 ' From the stream's positionMs: a held song's, or a station's live one.
 sub play(stream as object, title as string)
     m.stream = stream
-    m.failures = 0
     c = CreateObject("roSGNode", "ContentNode")
     c.url = apiJoin(homeStreamBase(m.global.server, m.global.home, m.global.trust), stream.streamUrl)
     if c.url = ""
@@ -224,8 +226,9 @@ sub play(stream as object, title as string)
     publish()
 end sub
 
-' A song that will not play is skipped; three in a row stop the queue
-' with one dialog. A server out of reach holds the queue on the song.
+' A song that will not play is skipped, its session ended; three in a row,
+' until a song ends or one is picked, stop the queue with one dialog. A
+' server out of reach holds the queue on the song.
 sub failed(r as object, message as string)
     nextIndex = musicAdvance(m.index, m.queue.Count(), m.repeat, 1)
     after = musicAfterFailure(r, m.failures + 1, nextIndex)
@@ -239,7 +242,6 @@ sub failed(r as object, message as string)
         publish()
         return
     end if
-    m.stream = invalid
     m.failures = m.failures + 1
     if after = "skip"
         jump(nextIndex)
@@ -267,6 +269,7 @@ sub onState()
     if state = "finished" and m.station <> invalid
         onStationEnd()
     else if state = "finished"
+        m.failures = 0
         jump(musicAdvance(m.index, m.queue.Count(), m.repeat, 1, true))
     else if state = "error" and m.stream <> invalid
         clientFailure(m.audio.errorMsg + " (" + m.audio.errorCode.ToStr() + ")")
