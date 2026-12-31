@@ -373,6 +373,53 @@ test("every other tile or row with a menu hands Play to itemMenuPlay with the me
   assert.match(body(read("components/common/songs.brs"), "songMenuOpen"), /itemMenu\(songMenuTarget\(songs, hide\)\)/);
 });
 
+test("a video's next and previous cards and More from its channel open their menu on options and play on Play", () => {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  writeFileSync(
+    join(root, "build/tests/remote-video-stub.brs"),
+    `function videoKey(current as string, key as string) as object
+    m.global = { me: { profiles: [{ id: "p1", kind: "adult" }] }, profileId: "p1", music: {} }
+    m.top = {}
+    m.menuNode = invalid
+    m.menuTarget = invalid
+    m.current = current
+    m.layout = [["play"], ["previous", "next"], ["m0", "m1"]]
+    m.d = { video: clip("v0"), more: [clip("v3"), clip("v4")] }
+    m.neighbors = { previous: { to: "details", view: "VideoView", video: clip("v1") }, next: { to: "details", view: "VideoView", video: clip("v2") } }
+    taken = onKeyEvent(key, true)
+    menu = invalid
+    if m.menuTarget <> invalid then menu = m.menuTarget.item.id
+    return { taken: taken, navigate: m.top.navigate, menu: menu }
+end function
+
+function clip(id as string) as object
+    return { id: id, title: id, channelId: "c1", channelTitle: "Chan", positionMs: 0, watched: false }
+end function
+
+sub netCall(op as string, params as object, query as object, body as dynamic, callback as string)
+end sub
+`,
+  );
+  const v = brsValues(
+    {
+      nextMenu: 'videoKey("next", "options")',
+      previousMenu: 'videoKey("previous", "options")',
+      moreMenu: 'videoKey("m1", "options")',
+      nextPlay: 'videoKey("next", "play")',
+      morePlay: 'videoKey("m1", "play")',
+    },
+    ["components/common/ui.brs", "components/common/view.brs", "components/common/menu.brs", "components/views/VideoView.brs", "build/tests/remote-video-stub.brs"],
+  );
+  assert.deepEqual(v.nextMenu, { taken: true, navigate: null, menu: "v2" });
+  assert.deepEqual(v.previousMenu, { taken: true, navigate: null, menu: "v1" });
+  assert.deepEqual(v.moreMenu, { taken: true, navigate: null, menu: "v4" });
+  assert.equal(v.nextPlay.navigate.to, "player");
+  assert.equal(v.nextPlay.navigate.item.id, "v2");
+  assert.equal(v.morePlay.navigate.item.id, "v4");
+  // An open menu passes on only options, which closes it, as on every page.
+  assert.match(body(read("components/views/VideoView.brs"), "onKeyEvent"), /key = uiPlayKey\(key\)\n\s+if itemMenuKey\(key\) then return true\n/);
+});
+
 test("Play in a station's player shows the overlay, its pause dimmed and never focused, and pauses nothing", () => {
   const player = read("components/views/PlayerView.brs");
   const handler = body(player, "onKeyEvent");
