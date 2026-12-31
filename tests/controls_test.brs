@@ -293,7 +293,13 @@ sub testAPlaylistAddsToListsOfItsOwnKindAnItemOfItsLibrarys()
 end sub
 
 sub testAPlaylistsItemsGoInOneEntryEach()
-    assertEqual(controlsEntriesBody([uid(1), uid(2)]), { entries: [{ itemId: uid(1) }, { itemId: uid(2) }] })
+    assertEqual(controlsEntriesBody([uid(1), uid(2)], 0), { entries: [{ itemId: uid(1) }, { itemId: uid(2) }] })
+    assertEqual(controlsEntriesBody([uid(1), uid(2)], 1), { entries: [{ itemId: uid(2) }] }, "from the one at from")
+    ids = []
+    for i = 1 to 2001
+        ids.Push(uid(i))
+    end for
+    assertEqual(controlsEntriesBody(ids, 0).entries.Count(), 2000, "at most what one call takes")
 end sub
 
 function firstOf(n as integer) as integer

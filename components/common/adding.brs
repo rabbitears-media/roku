@@ -1,6 +1,7 @@
 ' Add to playlist and Add to station: the lists the profile may add to, as a
 ' menu over the view, and the entry added. t is the target of the menu that
-' opened it; a playlist's carries addIds, the items it adds.
+' opened it; a playlist's carries addIds, the items it adds, and addRest,
+' the "rest" load's args for entries it has not loaded yet.
 
 sub addOpen(t as object, what as string)
     m.addTarget = t
@@ -81,15 +82,36 @@ sub onAddCreated(event as object)
     addEntry(r.data.id, m.addName)
 end sub
 
-' A playlist's items, addIds, go in one entry each.
+' A playlist's items, addIds, go in one entry each, in calls of 2000.
 sub addEntry(playlistId as string, name as string)
     m.addNamed = name
-    params = { profileId: m.global.profileId, playlistId: playlistId }
-    if m.addTarget.addIds <> invalid
-        netCall("addPlaylistEntries", params, {}, controlsEntriesBody(m.addTarget.addIds), "onAdded")
+    m.addParams = { profileId: m.global.profileId, playlistId: playlistId }
+    m.addIds = invalid
+    if m.addTarget.addRest <> invalid
+        netLoad("rest", m.addTarget.addRest, "onAddRest")
+    else if m.addTarget.addIds <> invalid
+        addBatch(m.addTarget.addIds, 0)
     else
-        netCall("addPlaylistEntry", params, {}, controlsEntryBody(m.addTarget), "onAdded")
+        netCall("addPlaylistEntry", m.addParams, {}, controlsEntryBody(m.addTarget), "onAdded")
     end if
+end sub
+
+sub onAddRest(event as object)
+    r = event.getData()
+    if not r.ok
+        menuNotice("Couldn't add", r.message)
+        return
+    end if
+    ids = []
+    ids.Append(m.addTarget.addIds)
+    ids.Append(playlistAddIds(r.data, [], true))
+    addBatch(ids, 0)
+end sub
+
+sub addBatch(ids as object, from as integer)
+    m.addIds = ids
+    m.addFrom = from + 2000
+    netCall("addPlaylistEntries", m.addParams, {}, controlsEntriesBody(ids, from), "onAdded")
 end sub
 
 sub onAdded(event as object)
@@ -99,6 +121,10 @@ sub onAdded(event as object)
         return
     end if
     netWrote(event)
+    if m.addIds <> invalid and m.addFrom < m.addIds.Count()
+        addBatch(m.addIds, m.addFrom)
+        return
+    end if
     menuNotice("Added", "Added to " + m.addNamed + ".")
 end sub
 

@@ -272,6 +272,7 @@ function moreTarget() as object
     c = container()
     t = { item: list, kind: enumKinds().playlist, container: c, progress: controlsProgressOpen(m.progress), together: not m.music, togetherItem: m.placeItem }
     t.addIds = playlistAddIds(m.entries, m.rows, m.music)
+    if m.music and batchMore() then t.addRest = m.batch.rest
     t.addable = itemMenuAdds() and t.addIds.Count() > 0
     return t
 end function

@@ -387,6 +387,72 @@ test("a menu that loaded opens only while focus is still in its view", () => {
 
 test("an adult's playlist More adds its items to a playlist or a station, as tvOS does", () => {
   const more = body(read("components/views/PlaylistView.brs"), "moreTarget");
-  assert.match(more, /t\.addIds = playlistAddIds\(m\.entries, m\.rows, m\.music\)\n\s+t\.addable = itemMenuAdds\(\) and t\.addIds\.Count\(\) > 0/);
-  assert.match(body(read("components/common/adding.brs"), "addEntry"), /if m\.addTarget\.addIds <> invalid\n\s+netCall\("addPlaylistEntries", params, \{\}, controlsEntriesBody\(m\.addTarget\.addIds\), "onAdded"\)/);
+  assert.match(more, /t\.addIds = playlistAddIds\(m\.entries, m\.rows, m\.music\)\n(?:.*\n)?\s+t\.addable = itemMenuAdds\(\) and t\.addIds\.Count\(\) > 0/);
+  assert.match(more, /if m\.music and batchMore\(\) then t\.addRest = m\.batch\.rest/, "a music playlist's entries not yet loaded are read for the add");
+});
+
+// The server takes at most 2000 entries a call; Apple sends the rest in
+// consecutive calls, as here.
+test("a playlist's items go in batches of 2000, its unloaded entries read first", async () => {
+  const { mkdirSync, writeFileSync } = await import("node:fs");
+  const { brsValues } = await import("./brs-eval.mjs");
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  writeFileSync(
+    join(root, "build/tests/adding-stub.brs"),
+    `sub netCall(op as string, params as object, query as object, body as dynamic, handler as string)
+    m.sent.Push({ op: op, playlistId: params.playlistId, count: body.entries.Count(), first: body.entries[0].itemId, handler: handler })
+end sub
+
+sub netLoad(name as string, args as object, handler as string)
+    m.loads.Push({ name: name, args: args, handler: handler })
+end sub
+
+sub netWrote(event as object)
+end sub
+
+function okAnswer() as object
+    return { ok: true, data: {} }
+end function
+
+function restAnswer() as object
+    return { ok: true, data: [{ song: { id: "b" } }, { video: { id: "v" } }] }
+end function
+
+function begun(t as object) as object
+    m.global = { profileId: "p1" }
+    m.sent = []
+    m.loads = []
+    m.addTarget = t
+    addEntry("p9", "Mix")
+    return { sent: m.sent, loads: m.loads }
+end function
+
+function many() as object
+    ids = []
+    for i = 0 to 2000
+        ids.Push("i" + i.ToStr())
+    end for
+    begun({ addIds: ids })
+    before = m.sent.Count()
+    ' The notice once all are added is a dialog, which brs cannot make.
+    onAdded({ getData: okAnswer })
+    return { before: before, sent: m.sent, left: m.addFrom >= m.addIds.Count() }
+end function
+
+function rest() as object
+    begun({ addIds: ["a"], addRest: { op: "listPlaylistEntries", params: {}, query: {}, offset: 1 } })
+    before = m.sent.Count()
+    onAddRest({ getData: restAnswer })
+    return { before: before, loads: m.loads, sent: m.sent }
+end function
+`,
+  );
+  const v = brsValues({ many: "many()", rest: "rest()" }, ["components/common/adding.brs", "build/tests/adding-stub.brs"]);
+  const call = (count, first) => ({ op: "addPlaylistEntries", playlistId: "p9", count, first, handler: "onAdded" });
+  assert.equal(v.many.before, 1, "one call before it answers");
+  assert.deepEqual(v.many.sent, [call(2000, "i0"), call(1, "i2000")], "the first 2000, the rest once those are added");
+  assert.equal(v.many.left, true, "nothing after them");
+  assert.equal(v.rest.before, 0, "nothing added before the rest is read");
+  assert.deepEqual(v.rest.loads, [{ name: "rest", args: { op: "listPlaylistEntries", params: {}, query: {}, offset: 1 }, handler: "onAddRest" }]);
+  assert.deepEqual(v.rest.sent, [{ op: "addPlaylistEntries", playlistId: "p9", count: 2, first: "a", handler: "onAdded" }], "the songs loaded and those read");
 });

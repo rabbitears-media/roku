@@ -332,15 +332,15 @@ function controlsEntryBody(t as object) as object
     return body
 end function
 
-' The body that adds ids, a playlist's items, one entry each, as
-' addPlaylistEntries takes them; a title of several editions goes in as its
-' default.
-' shortcut: one batch holds at most 2000 entries; split it once a playlist
-' that long is added.
-function controlsEntriesBody(ids as object) as object
+' The body that adds ids, a playlist's items, one entry each, from the one
+' at from, at most the 2000 addPlaylistEntries takes; a title of several
+' editions goes in as its default.
+function controlsEntriesBody(ids as object, from as integer) as object
     entries = []
-    for each id in ids
-        entries.Push({ itemId: id })
+    last = from + 1999
+    if last > ids.Count() - 1 then last = ids.Count() - 1
+    for i = from to last
+        entries.Push({ itemId: ids[i] })
     end for
     return { entries: entries }
 end function
