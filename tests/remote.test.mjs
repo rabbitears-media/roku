@@ -76,12 +76,17 @@ test("Play on Home does what each tile's menu Play does, tunes a station in, and
   // netLoad record instead of sending.
   writeFileSync(
     join(root, "build/tests/remote-home-stub.brs"),
-    `function homePlay(tiles as string, current as string, key as string, column = 0 as integer) as object
+    `function homePlay(tiles as string, current as string, key as string, column = 0 as integer, listed = false as boolean) as object
     m.global = { me: { profiles: [{ id: "p1", kid: false }] }, profileId: "p1", music: {} }
     m.top = {}
     m.menuNode = invalid
     m.current = current
     e = { item: { id: "e1", kind: "episode", title: "Pilot", parentId: "s1", showId: "sh1" }, state: { editionId: "ed1", positionMs: 60000, watched: false }, show: invalid, video: false }
+    ' A YouTube video that is its playlist's current row.
+    if listed
+        v = { id: "v1", kind: "video", title: "Clip", channelId: "c1", channelTitle: "Chan", positionMs: 0, watched: false }
+        e = { item: v, state: v, show: invalid, video: true, playlist: { id: "pl1", name: "Mix" }, playlistProgress: { index: 3, count: 9 } }
+    end if
     ' Title, video and station rows hold the items themselves.
     entry = e
     if tiles = "title" then entry = { id: "m1", kind: "movie", title: "Film" }
@@ -139,6 +144,8 @@ end sub
       title: 'homePlay("title", "rows", "play")',
       seeAll: 'homePlay("title", "rows", "play", 1)',
       video: 'homePlay("video", "rows", "play")',
+      listedNext: 'homePlay("next", "rows", "play", 0, true)',
+      listedProgress: 'homePlay("progress", "rows", "play", 0, true)',
       station: 'homePlay("station", "rows", "play")',
       resume: 'homePlay("next", "resume", "play")',
       details: 'homePlay("next", "details", "play")',
@@ -157,6 +164,9 @@ end sub
   assert.equal(v.video.taken, true);
   assert.equal(v.video.navigate.to, "player");
   assert.equal(v.video.navigate.item.id, "v1");
+  const listed = { to: "player", item: { id: "v1", kind: "video", title: "Clip", channelId: "c1", channelTitle: "Chan", positionMs: 0, watched: false }, editionId: null, queue: [], playlistId: "pl1", index: 3, containerName: "Mix", containerCount: 9 };
+  assert.deepEqual(v.listedNext, { taken: true, navigate: listed }, "a playlist's video plays in its playlist, as a title does");
+  assert.deepEqual(v.listedProgress, { taken: true, navigate: listed });
   assert.deepEqual(v.station, { taken: true, navigate: { to: "player", station: { id: "st1", name: "Marvel", kind: "movies" } } });
   assert.deepEqual(v.resume, { taken: true, navigate: { to: "player", item: episode, editionId: "ed1" } });
   assert.deepEqual(v.details, { taken: false, navigate: null }, "Play on Details is the music's");

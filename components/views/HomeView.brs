@@ -302,13 +302,16 @@ sub onPick(event as object)
 end sub
 
 ' The options key's target for an entry of Continue watching or Next up,
-' which carries its own state.
+' which carries its own state; a container's current item plays inside it.
 function entryTarget(e as object, upNext as boolean) as object
-    if e.video then return itemMenuVideo(e.item)
-    states = {}
-    if e.state <> invalid then states[e.item.id.ToStr()] = e.state
-    t = itemMenuTitle(e.item, states, m.model.progress)
-    if upNext then t.play = libraryNextUpRoute(e)
+    if e.video
+        t = itemMenuVideo(e.item)
+    else
+        states = {}
+        if e.state <> invalid then states[e.item.id.ToStr()] = e.state
+        t = itemMenuTitle(e.item, states, m.model.progress)
+        if upNext then t.play = libraryNextUpRoute(e)
+    end if
     inside = controlsEntryRoute(e, invalid)
     if inside <> invalid then t.play = inside
     if e.show <> invalid and t.show <> invalid then t.show = e.show
