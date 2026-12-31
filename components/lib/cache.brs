@@ -59,7 +59,7 @@ end function
 ' Asks the server for each answer read from what is kept, taking a changed
 ' one and dropping one it refused; true when any of either happened, for
 ' the read to answer again. A changed answer is read once more without
-' asking.
+' asking. Once the server answers down, the rest wait for a later read.
 function cacheRefresh(ctx as object) as boolean
     fetch = ctx.fetch
     changed = false
@@ -68,9 +68,10 @@ function cacheRefresh(ctx as object) as boolean
     for each b in behind
         at = CreateObject("roDateTime").AsSeconds()
         reply = fetch(b.req)
+        if cacheDown(reply.code) then exit for
         if cacheKeeps(reply)
             if reply.text <> b.kept.text and cacheWrite(ctx, b.key, at, true, reply.text) then changed = true
-        else if not cacheDown(reply.code) and cacheDrop(ctx, b.key)
+        else if cacheDrop(ctx, b.key)
             changed = true
         end if
     end for

@@ -133,6 +133,24 @@ sub testWithTheServerGoneAKeptAnswerIsReadAtOnceAndStays()
     assertEqual(cacheList(ctx), [20], "nothing kept is dropped")
 end sub
 
+sub testOnceTheServerAnswersDownNoOtherKeptAnswerIsAskedBehind()
+    ctx = cacheFixture()
+    cacheServes("/api/v2/profiles/1/show-progress", cacheMovies(5))
+    progress = { method: "GET", path: "/api/v2/profiles/1/show-progress" }
+    cacheList(ctx)
+    cacheGet(ctx, "listShowProgress", progress)
+    cacheServes("/api/v2/items", "", -28, "")
+    cacheServes("/api/v2/profiles/1/show-progress", cacheMovies(6))
+    ctx = cacheFresh()
+    cacheList(ctx)
+    cacheGet(ctx, "listShowProgress", progress)
+    assertTrue(not cacheRefresh(ctx), "nothing changed")
+    assertEqual(cacheTimesAsked("/api/v2/profiles/1/show-progress"), 1, "only its first read asked")
+    ctx = cacheFresh()
+    cacheGet(ctx, "listShowProgress", progress)
+    assertTrue(cacheRefresh(ctx), "the next read asks behind it")
+end sub
+
 sub testAnErrorFromTheServerDropsTheKeptAnswerAndSignals()
     ctx = cacheFixture()
     cacheList(ctx)
