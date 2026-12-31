@@ -196,6 +196,24 @@ function liveDecorAsk(titles as object, touched as object) as dynamic
     return ask
 end function
 
+' The places in titles of the rows a read of only items and shows, as
+' liveDecorAsk gave them, changes; invalid when it read every state.
+function liveDecorAt(titles as object, items as dynamic, shows as dynamic) as dynamic
+    if items = invalid then return invalid
+    named = {}
+    for each id in items
+        named[id] = true
+    end for
+    for each id in shows
+        named[id] = true
+    end for
+    at = []
+    for i = 0 to titles.Count() - 1
+        if named.DoesExist(titles[i].id.ToStr()) then at.Push(i)
+    end for
+    return at
+end function
+
 ' held, states or progress keyed by id, with each of asked taken from read,
 ' a read of those alone, as none when read lacks it; read itself when
 ' asked is invalid, a read of every one.

@@ -88,15 +88,20 @@ end sub
 
 sub addTiles(root as object, items as object)
     for each item in items
-        c = root.CreateChild("ContentNode")
-        c.title = itemTitle(item)
-        c.shortDescriptionLine1 = libraryCaption(item, m.progress)
-        c.hdPosterUrl = uiArtUrl(item, "poster")
-        c.addFields({ itemId: item.id, artWidth: m.width, artHeight: Int(m.width * 1.5), watchStep: libraryTileStep(item, m.states, m.progress), glyph: item.kind })
-        done = libraryResumeFraction({ item: item, state: m.states[item.id.ToStr()], video: false })
-        if done <> invalid then c.addFields({ progress: done })
+        root.appendChild(tileOf(item))
     end for
 end sub
+
+function tileOf(item as object) as object
+    c = CreateObject("roSGNode", "ContentNode")
+    c.title = itemTitle(item)
+    c.shortDescriptionLine1 = libraryCaption(item, m.progress)
+    c.hdPosterUrl = uiArtUrl(item, "poster")
+    c.addFields({ itemId: item.id, artWidth: m.width, artHeight: Int(m.width * 1.5), watchStep: libraryTileStep(item, m.states, m.progress), glyph: item.kind })
+    done = libraryResumeFraction({ item: item, state: m.states[item.id.ToStr()], video: false })
+    if done <> invalid then c.addFields({ progress: done })
+    return c
+end function
 
 sub onPick(event as object)
     m.top.navigate = { to: "details", item: m.titles[event.getData()] }
@@ -119,9 +124,16 @@ sub onOwed(owed as object)
     if m.controls.grid <> invalid then decorRead(owed)
 end sub
 
-' The rows drawn again with the states read, keeping the one in focus.
-sub decorDrawn()
+' The tiles of the titles read replaced where they stand, or every tile
+' drawn again with the states read, keeping the one in focus.
+sub decorDrawn(read as dynamic)
     grid = m.controls.grid
+    if read <> invalid
+        for each i in read
+            grid.content.replaceChild(tileOf(m.titles[i]), i)
+        end for
+        return
+    end if
     at = grid.itemFocused
     root = CreateObject("roSGNode", "ContentNode")
     addTiles(root, m.titles)

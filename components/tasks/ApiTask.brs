@@ -201,7 +201,7 @@ end function
 ' them, only those titles' states and those shows' progress, named back as
 ' items and shows for liveMerged.
 function loadDecor(a as object) as object
-    if a.items = invalid then return done({ states: decorStates(a.profileId), progress: decorProgress(a.profileId) })
+    if not a.DoesExist("items") then return done({ states: decorStates(a.profileId), progress: decorProgress(a.profileId), items: invalid, shows: invalid })
     d = { states: {}, progress: {}, items: a.items, shows: a.shows }
     ' A 404 is a title with none yet; any other failure keeps what is shown.
     for each id in a.items

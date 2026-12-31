@@ -89,15 +89,20 @@ end sub
 
 sub addRows(root as object, titles as object)
     for each item in titles
-        n = root.CreateChild("ContentNode")
-        n.title = itemTitle(item)
-        n.shortDescriptionLine1 = libraryCaption(item, m.progress)
-        n.hdPosterUrl = uiArtUrl(item, "poster")
-        n.addFields({ itemId: item.id, rowWidth: 1128, glyph: item.kind })
-        done = libraryResumeFraction({ item: item, state: m.states[item.id.ToStr()], video: false })
-        if done <> invalid then n.addFields({ progress: done })
+        root.appendChild(rowOf(item))
     end for
 end sub
+
+function rowOf(item as object) as object
+    n = CreateObject("roSGNode", "ContentNode")
+    n.title = itemTitle(item)
+    n.shortDescriptionLine1 = libraryCaption(item, m.progress)
+    n.hdPosterUrl = uiArtUrl(item, "poster")
+    n.addFields({ itemId: item.id, rowWidth: 1128, glyph: item.kind })
+    done = libraryResumeFraction({ item: item, state: m.states[item.id.ToStr()], video: false })
+    if done <> invalid then n.addFields({ progress: done })
+    return n
+end function
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press or m.controls.titles = invalid then return false
@@ -120,9 +125,16 @@ sub onOwed(owed as object)
     if m.controls.titles <> invalid then decorRead(owed)
 end sub
 
-' The rows drawn again with the states read, keeping the one in focus.
-sub decorDrawn()
+' The rows of the titles read replaced where they stand, or every row
+' drawn again with the states read, keeping the one in focus.
+sub decorDrawn(read as dynamic)
     list = m.controls.titles
+    if read <> invalid
+        for each i in read
+            list.content.replaceChild(rowOf(m.titles[i]), i)
+        end for
+        return
+    end if
     at = list.itemFocused
     root = CreateObject("roSGNode", "ContentNode")
     addRows(root, m.titles)

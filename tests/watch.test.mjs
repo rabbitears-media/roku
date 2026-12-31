@@ -357,12 +357,22 @@ test("a list of titles reads only what a watch change touched, every state for a
 end function
 
 function decorMerges() as object
+    m.titles = [{ id: "m1", kind: "movie" }, { id: "s1", kind: "show" }, { id: "m2", kind: "movie" }]
     m.states = { m1: { positionMs: 1 }, m2: { positionMs: 2 } }
     m.progress = { s1: { watchStep: 50 } }
     decorOnRead({ getData: function() as object
         return { ok: true, data: { states: {}, progress: { s1: { watchStep: 100 } }, items: ["m1"], shows: ["s1"] } }
     end function })
     return { states: m.states, progress: m.progress, drawn: m.drawn }
+end function
+
+function decorFull() as object
+    m.titles = [{ id: "m1", kind: "movie" }]
+    m.drawn = "unset"
+    decorOnRead({ getData: function() as object
+        return { ok: true, data: { states: { m1: { positionMs: 5 } }, progress: {}, items: invalid, shows: invalid } }
+    end function })
+    return { states: m.states, drawn: m.drawn }
 end function
 
 sub owe(what as string)
@@ -374,13 +384,13 @@ sub netDraw(name as string, args as object, handler as string)
     m.asked = { name: name, args: args, handler: handler }
 end sub
 
-sub decorDrawn()
-    m.drawn = true
+sub decorDrawn(at as dynamic)
+    m.drawn = at
 end sub
 `,
   );
   const v = brsValues(
-    { watch: "decorReads({ watch: true }, false)", state: "decorReads({ watch: true, stateVersion: true }, false)", busy: "decorReads({ watch: true }, true)", merged: "decorMerges()" },
+    { watch: "decorReads({ watch: true }, false)", state: "decorReads({ watch: true, stateVersion: true }, false)", busy: "decorReads({ watch: true }, true)", merged: "decorMerges()", full: "decorFull()" },
     ["components/common/decor.brs", "build/tests/decor-stub.brs"],
   );
   assert.deepEqual(v.watch.owed, ["watch", "watch"], "only changes to a title shown are owed");
@@ -388,11 +398,13 @@ end sub
   assert.deepEqual(v.watch.touched, {}, "what was read is no longer kept");
   assert.deepEqual(v.state.asked.args, { profileId: "p1" }, "a change to the profile's state reads every state");
   assert.deepEqual(v.busy.asked.args, { profileId: "p1" }, "a read it drops has it read every state");
-  assert.deepEqual(v.merged, { states: { m2: { positionMs: 2 } }, progress: { s1: { watchStep: 100 } }, drawn: true });
+  assert.deepEqual(v.merged, { states: { m2: { positionMs: 2 } }, progress: { s1: { watchStep: 100 } }, drawn: [0, 1] }, "a read of some titles names their rows");
+  assert.deepEqual(v.full, { states: { m1: { positionMs: 5 } }, drawn: null }, "a read of every state names none");
   for (const name of ["OccasionView", "PersonView"]) {
     const source = views.find((x) => x.name === `${name}.xml`).source;
     assert.match(source.match(/^sub onWatch\([\s\S]*?^end sub$/m)[0], /decorWatched\(event\.getData\(\)\)/, name);
     assert.match(source.match(/^sub onOwed\([\s\S]*?^end sub$/m)[0], /decorRead\(owed\)/, name);
+    assert.match(source.match(/^sub decorDrawn\([\s\S]*?^end sub$/m)[0], /if read <> invalid\n[\s\S]*?\.content\.replaceChild\(\w+\(m\.titles\[i\]\), i\)[\s\S]*?return\n\s+end if/, `${name} replaces only the rows read`);
   }
 });
 
@@ -417,6 +429,18 @@ function done(data as object) as object
     return { ok: true, data: data }
 end function
 
+function decorStates(profileId as string) as object
+    return { m1: {} }
+end function
+
+function decorProgress(profileId as string) as object
+    return {}
+end function
+
+function decorEvery() as object
+    return loadDecor({ profileId: "p1" }).data
+end function
+
 function decorTask(items as object, shows as object) as object
     GetGlobalAA().calls = []
     r = loadDecor({ profileId: "p1", items: items, shows: shows })
@@ -424,10 +448,11 @@ function decorTask(items as object, shows as object) as object
 end function
 `,
   );
-  const v = brsValues({ some: 'decorTask(["m1", "none"], ["s1"])', down: 'decorTask(["down"], [])' }, ["build/tests/decor-task-stub.brs"]);
+  const v = brsValues({ some: 'decorTask(["m1", "none"], ["s1"])', down: 'decorTask(["down"], [])', every: "decorEvery()" }, ["build/tests/decor-task-stub.brs"]);
   assert.deepEqual(v.some.calls, ["getWatchState", "getWatchState", "getShowProgress"]);
   assert.deepEqual(v.some.data, { states: { m1: { id: "m1" } }, progress: { s1: { id: "s1" } }, items: ["m1", "none"], shows: ["s1"] });
   assert.equal(v.down.ok, false, "a failure keeps what is shown");
+  assert.deepEqual(v.every, { states: { m1: {} }, progress: {}, items: null, shows: null }, "a read of every state names none, as an AA's own items() is no answer");
 });
 
 // ChannelView: a change to some videos reads them alone and patches their

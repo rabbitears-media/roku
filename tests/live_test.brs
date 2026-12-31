@@ -259,6 +259,14 @@ sub testAWatchChangeReadsOnlyTheTitlesItTouched()
     assertEqual(liveDecorAsk(many, touched).items.Count(), 10)
 end sub
 
+sub testASomeTitlesReadNamesTheRowsToPatch()
+    titles = [{ id: uid(1), kind: "movie" }, { id: uid(2), kind: "show" }, { id: uid(3), kind: "episode", showId: uid(2) }, { id: uid(4), kind: "movie" }]
+    assertEqual(liveDecorAt(titles, [uid(4), uid(1)], []), [0, 3], "by the titles' order, not the read's")
+    assertEqual(liveDecorAt(titles, [uid(3)], [uid(2)]), [1, 2], "a show's progress and its episode's state")
+    assertEqual(liveDecorAt(titles, [uid(9)], []), [], "a title not shown")
+    assertEqual(liveDecorAt(titles, invalid, invalid), invalid, "a read of every state patches no rows")
+end sub
+
 sub testAReadOfSomeStatesReplacesOnlyThose()
     held = keyed([uid(1), uid(2), uid(3)], [{ watched: true }, { watched: false }, { watched: false }])
     merged = liveMerged(held, keyed([uid(2)], [{ watched: true }]), [uid(2), uid(3)])

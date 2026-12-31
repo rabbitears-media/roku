@@ -2,7 +2,8 @@
 ' follow the profile's state: m.states and m.progress hold them, m.ids the
 ' titles' ids as liveIds gives them. A view that includes this calls
 ' decorWatched on a watch change and decorRead for what it owes, and
-' defines decorDrawn, which draws its rows again.
+' defines decorDrawn(read), which draws its rows again, or only the places
+' liveDecorAt names when a read was of some titles.
 
 ' A watch change to a title shown is owed, and what it names kept for the read.
 sub decorWatched(change as dynamic)
@@ -34,5 +35,5 @@ sub decorOnRead(event as object)
     if not r.ok then return
     m.states = liveMerged(m.states, r.data.states, r.data.items)
     m.progress = liveMerged(m.progress, r.data.progress, r.data.shows)
-    decorDrawn()
+    decorDrawn(liveDecorAt(m.titles, r.data.items, r.data.shows))
 end sub
