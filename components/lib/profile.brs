@@ -167,19 +167,20 @@ function profileHousehold(household as object, profiles as object) as object
     return rows
 end function
 
-' What a language row says: the language's name, or None while blank.
+' What a language row says: the language's name, or Default while blank,
+' which leaves the choice to each title.
 function profileLanguageName(code as dynamic) as string
-    if profileLanguage(code) = "" then return "None"
+    if profileLanguage(code) = "" then return "Default"
     return formatLanguage(code)
 end function
 
-' A language row's list: None, then the library's languages, each with its
+' A language row's list: Default, then the library's languages, each with its
 ' code and checked while it is the profile's, compared ignoring case. The
 ' profile's own is listed even where the library has no track in it.
 function profileLanguageOptions(current as dynamic, codes as dynamic) as object
     current = profileLanguage(current)
     if codes = invalid then codes = []
-    rows = [{ label: "None", code: "", checked: current = "", disabled: false }]
+    rows = [{ label: "Default", code: "", checked: current = "", disabled: false }]
     found = current = ""
     for each code in codes
         if LCase(code) = LCase(current) then found = true

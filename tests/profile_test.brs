@@ -112,37 +112,37 @@ sub testPlaybackIsAutoplayAndTheTwoSkipAmountsEachSayingItsOwn()
     assertEqual(profilePreferences("Playback", p)[0].box, false, "off as the profile has it")
 end sub
 
-sub testEachLanguageRowSaysItsLanguageElseNone()
+sub testEachLanguageRowSaysItsLanguageElseDefault()
     p = prefs(false, 10, 10, false, false)
     rows = profilePreferences("Playback", p)
-    assertEqual([rows[5].verdict, rows[6].verdict, rows[5].more, rows[6].more], ["None", "None", true, true], "blank")
+    assertEqual([rows[5].verdict, rows[6].verdict, rows[5].more, rows[6].more], ["Default", "Default", true, true], "blank")
     p.audioLanguage = "spa"
     p.subtitleLanguage = "fre"
     rows = profilePreferences("Playback", p)
     assertEqual([rows[5].verdict, rows[6].verdict], ["Spanish", "French"])
 end sub
 
-sub testALanguageRowOpensNoneThenTheLibrarysLanguagesWithItsOwnChecked()
+sub testALanguageRowOpensDefaultThenTheLibrarysLanguagesWithItsOwnChecked()
     p = prefs(false, 10, 10, false, false)
     p.audioLanguage = "SPA"
     p.subtitleLanguage = ""
     rows = profilePreferences("Playback", p)
     audio = profileChoices(rows[5], p)
-    assertEqual([labels(audio), audio[0].checked, audio[1].checked, audio[2].checked], [["None", "English", "Spanish"], false, false, true], "case is ignored")
+    assertEqual([labels(audio), audio[0].checked, audio[1].checked, audio[2].checked], [["Default", "English", "Spanish"], false, false, true], "case is ignored")
     subtitle = profileChoices(rows[6], p)
-    assertEqual([labels(subtitle), subtitle[0].checked], [["None", "English", "French"], true], "blank checks None")
+    assertEqual([labels(subtitle), subtitle[0].checked], [["Default", "English", "French"], true], "blank checks Default")
 end sub
 
 sub testALanguageTheLibraryLacksStaysListedAndChecked()
     p = prefs(false, 10, 10, false, false)
     p.subtitleLanguage = "jpn"
     choices = profileChoices(profilePreferences("Playback", p)[6], p)
-    assertEqual([labels(choices), choices[3].checked, choices[3].code], [["None", "English", "French", "Japanese"], true, "jpn"])
+    assertEqual([labels(choices), choices[3].checked, choices[3].code], [["Default", "English", "French", "Japanese"], true, "jpn"])
     p.languages = invalid
-    assertEqual(labels(profileChoices(profilePreferences("Playback", p)[5], p)), ["None"], "languages not loaded yet")
+    assertEqual(labels(profileChoices(profilePreferences("Playback", p)[5], p)), ["Default"], "languages not loaded yet")
 end sub
 
-sub testAChosenLanguageSavesItsCodeAndNoneBlanksIt()
+sub testAChosenLanguageSavesItsCodeAndDefaultBlanksIt()
     p = prefs(false, 10, 10, false, false)
     rows = profilePreferences("Playback", p)
     assertEqual(profileChoiceSave(rows[5], 2, p).body, { audioLanguage: "spa" })
