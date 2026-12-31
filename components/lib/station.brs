@@ -48,7 +48,7 @@ function stationLines(kind as string, onAir as object, nowSeconds = -1 as intege
         if Left(back.ToISOString(), 10) = Left(now.ToISOString(), 10) then day = "today"
         lines.Push("Back " + day + " at " + stationClock(upcoming.startsAt))
     else if onAir.status = enumOnAir().betweenPrograms
-        lines.Push("Next up at " + stationClock(upcoming.startsAt) + ": " + stationProgramTitle(upcoming))
+        lines.Push("Up next at " + stationClock(upcoming.startsAt) + ": " + stationProgramTitle(upcoming))
     else if kind = enumLibraries().music
         lines.Push("Next: " + stationProgramTitle(upcoming))
     else
