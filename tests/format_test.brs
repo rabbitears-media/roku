@@ -62,6 +62,7 @@ sub testYear()
     assertEqual(formatYear({ metadata: { releaseDate: "2024-03-01" } }), "2024")
     assertEqual(formatYear({ parsedYear: 1995 }), "1995")
     assertEqual(formatYear({}), "")
+    assertEqual(formatYear({ parsedYear: 2019, metadata: { releaseDate: "2018-12-25" } }), "2019", "the parsed year, as on Apple")
 end sub
 
 

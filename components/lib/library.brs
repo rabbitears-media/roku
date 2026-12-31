@@ -307,12 +307,9 @@ function librarySort(items as object, by as string, states = {} as object, progr
     return out
 end function
 
-' An item's year, as its caption shows it on Apple: the parsed year, else
-' the release date's; 0 for none.
+' An item's year, as its caption shows it; 0 for none.
 function libraryYear(item as object) as integer
-    if item.parsedYear <> invalid then return item.parsedYear
-    if item.metadata = invalid or item.metadata.releaseDate = invalid then return 0
-    return Int(Val(Left(item.metadata.releaseDate, 4)))
+    return Int(Val(formatYear(item)))
 end function
 
 ' A list in the server's order of sort, backwards, but the rows lacking the

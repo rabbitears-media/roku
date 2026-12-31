@@ -90,9 +90,10 @@ function formatEpisodeLine(item as object) as string
     return code + " · " + item.metadata.title
 end function
 
+' The parsed year, else the release date's, as on Apple.
 function formatYear(item as object) as string
-    if item.metadata <> invalid and item.metadata.releaseDate <> invalid then return Left(item.metadata.releaseDate, 4)
     if item.parsedYear <> invalid then return item.parsedYear.ToStr()
+    if item.metadata <> invalid and item.metadata.releaseDate <> invalid then return Left(item.metadata.releaseDate, 4)
     return ""
 end function
 
