@@ -520,8 +520,7 @@ sub onTrusted(event as object)
 end sub
 
 sub signedIn()
-    m.global.me = m.signIn.me
-    m.global.profileId = m.signIn.me.activeProfileId
+    sessionMe(m.signIn.me)
     m.homes = householdChoices(m.signIn)
     if m.homes.Count() > 0
         m.message = ""
@@ -548,8 +547,7 @@ sub onMe(event as object)
         homeFailed(r)
         return
     end if
-    m.global.me = r.data
-    m.global.profileId = r.data.activeProfileId
+    sessionMe(r.data)
     m.top.navigate = { to: "WhoView" }
 end sub
 

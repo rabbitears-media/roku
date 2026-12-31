@@ -206,8 +206,7 @@ sub onMe(event as object)
     if r.ok
         keyFrom(r.data)
         brandRefresh()
-        m.global.me = r.data
-        m.global.profileId = r.data.activeProfileId
+        sessionMe(r.data)
         start = rememberLaunch(rememberRead(r.data), r.data)
         if start.go = "who"
             pick({})

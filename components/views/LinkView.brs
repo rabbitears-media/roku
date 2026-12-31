@@ -161,8 +161,7 @@ sub onTrusted(event as object)
 end sub
 
 sub signedIn()
-    m.global.me = m.signIn.me
-    m.global.profileId = m.signIn.me.activeProfileId
+    sessionMe(m.signIn.me)
     m.top.navigate = { to: "WhoView" }
 end sub
 

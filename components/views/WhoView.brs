@@ -188,8 +188,7 @@ sub onMe(event as object)
         draw()
         return
     end if
-    m.global.me = r.data
-    m.global.profileId = r.data.activeProfileId
+    sessionMe(r.data)
     m.global.locked = false
     m.top.navigate = { to: "TabsView" }
 end sub

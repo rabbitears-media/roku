@@ -51,6 +51,12 @@ sub sessionKeep(key as dynamic)
     m.global.serverCert = key.certificate
 end sub
 
+' A Me just read, with its active profile the one in use.
+sub sessionMe(me as object)
+    m.global.me = me
+    m.global.profileId = me.activeProfileId
+end sub
+
 ' Saves a sign-in's answer, data { token, me }, at base, keeping the key
 ' its Me carries. A base reached on first use, or over plain HTTP, moves
 ' to https with that key, which the load named "trust" checks first,
