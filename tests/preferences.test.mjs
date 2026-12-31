@@ -17,9 +17,16 @@ test("Up and Down in the left column redraw the right once they rest", () => {
 });
 
 test("the right column, until it has focus, builds only the rows it shows", () => {
-  const draw = body(menu, "draw");
-  assert.match(draw, /if m\.top\.peek and m\.top\.maxHeight > 0 and i >= reveals and m\.current <> invalid\n\s+if y > m\.top\.maxHeight and y > m\.controls\[m\.current\]\.translation\[1\] \+ 88 then exit for/);
+  const grow = body(menu, "grow");
+  assert.match(grow, /ahead = m\.top\.maxHeight\n\s+if m\.top\.peek then ahead = 0\n/);
   assert.match(read("../components/widgets/OptionMenu.xml"), /<field id="peek" type="boolean" \/>/);
+});
+
+test("a long menu builds its rows down to a screen past the focused one, and more as focus moves down", () => {
+  const grow = body(menu, "grow");
+  assert.match(grow, /while m\.built < m\.options\.Count\(\)\n\s+if m\.top\.maxHeight > 0 and m\.built > m\.reveals and m\.current <> invalid\n\s+if y > m\.top\.maxHeight and y > m\.controls\[m\.current\]\.translation\[1\] \+ 88 \+ ahead then exit while/);
+  assert.match(body(menu, "draw"), /m\.built = 0\n\s+m\.y = y\n\s+grow\(\)/);
+  assert.match(body(menu, "onKeyEvent"), /moved = uiArrow\(key\)\n\s+grow\(\)\n\s+reveal\(\)/);
 });
 
 test("the library's languages redraw only a language row's list", () => {

@@ -35,10 +35,10 @@ test("Who's watching, the PIN pad, the browse bar, Preferences, a menu row and t
     ["components/views/WhoView.brs", "pad"],
     ["components/views/TabsView.brs", "drawBar"],
     ["components/views/PreferencesView.brs", "header"],
-    ["components/widgets/OptionMenu.brs", "draw"],
+    ["components/widgets/OptionMenu.brs", "grow"],
   ];
   for (const [file, fn] of draws) assert.match(body(read(file), fn), /uiAvatar\(/, `${file} ${fn}`);
-  assert.match(body(read("components/widgets/OptionMenu.brs"), "draw"), /uiAvatar\([^\n]*\.avatar\b/, "an option's own picture");
+  assert.match(body(read("components/widgets/OptionMenu.brs"), "grow"), /uiAvatar\([^\n]*\.avatar\b/, "an option's own picture");
   assert.match(body(read("components/common/ui.brs"), "uiChip"), /uiAvatar\([^\n]*\bperson\b/, "a chip's person");
   const banner = body(read("components/MainScene.brs"), "bannerDraw");
   assert.match(banner, /togetherPeople\(/);

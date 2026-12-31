@@ -35,13 +35,39 @@ sub draw()
         y = swatches(options, y)
         options = []
     end if
-    ' A peek stops past the row it reveals once the panel is full.
-    reveals = -1
+    ' The row focused first, which every draw builds down to.
+    m.reveals = -1
     for i = 0 to options.Count() - 1
-        if (options[i].checked = true and m.top.start < 0) or i = m.top.start then reveals = i
+        if (options[i].checked = true and m.top.start < 0) or i = m.top.start then m.reveals = i
     end for
-    for i = 0 to options.Count() - 1
-        o = options[i]
+    m.options = options
+    m.built = 0
+    m.y = y
+    grow()
+    if m.current <> invalid then m.top.focused = m.current.ToInt()
+    m.height = m.y + 8
+    if m.top.maxHeight > 0 and m.height > m.top.maxHeight
+        m.height = m.top.maxHeight
+        clip.clippingRect = [0, 0, w, m.height]
+    end if
+    panel.height = m.height
+    reveal()
+end sub
+
+' Builds the rows down to a screen past the focused one, so a move finds
+' them drawn and the rest wait until focus nears them; a peek stops past
+' the row it reveals once the panel is full.
+sub grow()
+    w = m.top.menuWidth
+    y = m.y
+    ahead = m.top.maxHeight
+    if m.top.peek then ahead = 0
+    while m.built < m.options.Count()
+        if m.top.maxHeight > 0 and m.built > m.reveals and m.current <> invalid
+            if y > m.top.maxHeight and y > m.controls[m.current].translation[1] + 88 + ahead then exit while
+        end if
+        i = m.built
+        o = m.options[i]
         if o.heading = true
             ' A heading is no row: it is never focused, and its options sit under it.
             if o.avatar <> invalid
@@ -126,18 +152,9 @@ sub draw()
                 y = y + 44
             end if
         end if
-        if m.top.peek and m.top.maxHeight > 0 and i >= reveals and m.current <> invalid
-            if y > m.top.maxHeight and y > m.controls[m.current].translation[1] + 88 then exit for
-        end if
-    end for
-    if m.current <> invalid then m.top.focused = m.current.ToInt()
-    m.height = y + 8
-    if m.top.maxHeight > 0 and m.height > m.top.maxHeight
-        m.height = m.top.maxHeight
-        clip.clippingRect = [0, 0, w, m.height]
-    end if
-    panel.height = m.height
-    reveal()
+        m.built = i + 1
+    end while
+    m.y = y
 end sub
 
 ' Swatches, from y: a grid of discs four to a row, the checked one ticked,
@@ -183,6 +200,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
         m.top.cancelled = true
     else if key <> "options"
         moved = uiArrow(key)
+        grow()
         reveal()
         if m.current <> invalid then m.top.focused = m.current.ToInt()
         ' Sideways, left and right that move nowhere, as a list's always do,
