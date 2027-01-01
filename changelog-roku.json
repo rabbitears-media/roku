@@ -2,12 +2,16 @@
   {
     "date": "2026-12-31",
     "changes": [
+      "The Up next card fits all of its buttons, Autoplay included.",
       "Music and YouTube lists come sorted and filtered by your server.",
       "An album's starred songs list without paging through every song.",
       "Details pages keep their place and skip redraws when nothing changed.",
       "Playlists keep later items and your place when they reload.",
       "Home and lists redraw only the rows a change touched.",
-      "Channels and songs start playing without waiting on a page load."
+      "Channels and songs start playing without waiting on a page load.",
+      "Troubleshooting shows your server's last known version while it's offline.",
+      "A focused title in an occasion keeps the occasion's colors behind it.",
+      "The PIN pad shows a line of text only when a PIN doesn't work."
     ]
   },
   {
