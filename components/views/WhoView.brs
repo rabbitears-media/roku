@@ -127,14 +127,10 @@ sub pad()
             end if
         end for
     end for
-    note = "Forgot it? An adult in your household can reset it."
-    tone = "dim"
     if m.pinError <> invalid
-        note = m.pinError
-        tone = "accent"
+        l = uiLabel(dialog, m.pinError, 24, false, "accent", 56, 724, 448)
+        l.horizAlign = "center"
     end if
-    l = uiLabel(dialog, note, 24, false, tone, 56, 724, 448)
-    l.horizAlign = "center"
     m.layout = keys
     if m.controls[m.current] = invalid then m.current = "5"
 end sub

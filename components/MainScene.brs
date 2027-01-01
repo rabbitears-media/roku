@@ -5,7 +5,7 @@ sub init()
     ' moves no watch state nor a playlist, as a star, and for a queued one
     ' the server refused; views that show the profile's state reload;
     ' shownVersion rises as a view is uncovered. locked holds while Who's watching shows.
-    m.global.addFields({ server: "", serverName: "", token: "", discovered: false, me: {}, profileId: "", servers: [], decoder: {}, stateVersion: 0, shownVersion: 0, locked: false, signedOut: false })
+    m.global.addFields({ server: "", serverName: "", serverVersion: "", token: "", discovered: false, me: {}, profileId: "", servers: [], decoder: {}, stateVersion: 0, shownVersion: 0, locked: false, signedOut: false })
     ' server is the base in use and trust how it is reached, as
     ' lib/trust.brs names the modes; hint is the base kept, which differs
     ' only while a public server is reached on this network. serverId and
@@ -77,6 +77,7 @@ sub init()
     m.global.hint = s.server
     m.global.discovered = s.discovered
     m.global.serverName = s.serverName
+    m.global.serverVersion = s.serverVersion
     m.global.serverId = s.serverId
     m.global.serverCert = s.serverCert
     if s.pinned and s.serverCert <> "" then m.global.trust = enumTrustModes().pin

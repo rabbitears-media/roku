@@ -8,7 +8,7 @@ sub init()
     m.g = m.top.CreateChild("Group")
     m.g.translation = [uiRingReach(), uiRingReach()]
     g = m.g
-    m.bg = uiShape(g, 16, 0, 0, 0, 96, uiColor("raised"))
+    m.bg = uiShape(g, 16, 0, 0, 0, 96, uiColor("lift"))
     m.tint = uiShape(g, 16, 0, 0, 0, 96, uiColor("accentTint"))
     m.back = uiRect(g, 8, 8, 80, 80, uiColor("raised"))
     ' Ends in its art poster.

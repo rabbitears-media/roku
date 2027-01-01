@@ -11,7 +11,6 @@ sub init()
     m.menu.observeFieldScoped("cancelled", "onBack")
     m.top.observeField("focusedChild", "onFocus")
     m.online = invalid
-    m.serverVersion = ""
     m.notes = {}
     m.busy = false
     m.snapshot = deviceSnapshot({})
@@ -50,7 +49,7 @@ end sub
 sub onHealth(event as object)
     r = event.getData()
     m.online = r.ok
-    if r.ok and Type(r.data) = "roAssociativeArray" and r.data.version <> invalid then m.serverVersion = r.data.version
+    if r.ok and Type(r.data) = "roAssociativeArray" then sessionVersion(r.data.version)
     draw()
 end sub
 
@@ -62,7 +61,7 @@ sub draw()
         version: CreateObject("roAppInfo").GetVersion()
         server: serverShown(m.global.server)
         serverName: m.global.serverName
-        serverVersion: m.serverVersion
+        serverVersion: m.global.serverVersion
         apiVersion: queueApiVersion()
         deviceName: me.device.name
         deviceId: me.device.id

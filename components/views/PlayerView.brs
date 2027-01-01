@@ -862,22 +862,26 @@ sub offerUpNext(n as dynamic)
 end sub
 
 ' The card: its title, Play now, Cancel and the Autoplay checkbox, with the
-' seconds left while Autoplay is on.
+' seconds left while Autoplay is on. Its buttons set its width.
 sub drawUpNext()
     if m.card = invalid then m.card = m.top.CreateChild("Group")
     uiClear(m.card)
-    m.card.translation = [1180, 760]
-    uiShape(m.card, 16, 0, 0, 660, 240, uiColor("raised"))
-    title = uiLabel(m.card, "Up next: " + m.upNext.title, 30, true, "text", 32, 28, 596)
-    title.wrap = false
+    shape = uiShape(m.card, 16, 0, 0, 0, 240, uiColor("raised"))
+    title = uiLabel(m.card, "Up next: " + m.upNext.title, 30, true, "text", 32, 28)
     left = ""
     if m.autoplay and m.secondsLeft <> invalid then left = "Plays in " + m.secondsLeft.ToStr() + "s"
     uiLabel(m.card, left, 24, false, "sub", 32, 76)
-    if m.upNext.line <> invalid and m.upNext.line <> "" then uiLabel(m.card, m.upNext.line, 24, false, "dim", 32, 104).width = 596
+    line = uiLabel(m.card, "", 24, false, "dim", 32, 104)
+    if m.upNext.line <> invalid then line.text = m.upNext.line
     play = uiButton(m.card, "upPlay", "Play now", "p", 0, 0)
     cancel = uiButton(m.card, "upCancel", "Cancel", "s", 0, 0)
     auto = uiButton(m.card, "upAuto", "Autoplay", "s", 0, 0, false, uiPick(m.autoplay, "lucide-square-check-filled.png", "lucide-square.png"))
     uiRow([play, cancel, auto], 32, 140, 20)
+    w = Int(auto.translation[0] + auto.GetChild(0).width) + 32
+    shape.width = w
+    title.width = w - 64
+    line.width = w - 64
+    m.card.translation = [uiScreenWidth() - uiMargin() - w, 760]
     m.controls.upPlay = play
     m.controls.upCancel = cancel
     m.controls.upAuto = auto

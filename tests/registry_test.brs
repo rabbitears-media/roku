@@ -27,7 +27,7 @@ end sub
 ' kept before sorts were per profile. None names a profile, so none carries
 ' over to a current key.
 sub testOnlyKeysNoBuildReadsAnyMoreAreLegacy()
-    current = ["server", "serverName", "token", "discovered", "serverId", "serverCert", "pinned", "queue", "remember." + uid(2), "skipPin." + uid(2), "sections." + uid(3), "sections.http://tv.local:8477", "sort." + uid(1) + ".movie.library", "sort." + uid(1) + ".movie.library.reversed", "sort." + uid(1) + ".music.albums", "media.music.chip", "media.youtube.chip"]
+    current = ["server", "serverName", "serverVersion", "token", "discovered", "serverId", "serverCert", "pinned", "queue", "remember." + uid(2), "skipPin." + uid(2), "sections." + uid(3), "sections.http://tv.local:8477", "sort." + uid(1) + ".movie.library", "sort." + uid(1) + ".movie.library.reversed", "sort." + uid(1) + ".music.albums", "media.music.chip", "media.youtube.chip"]
     legacy = ["grid.movie.sort", "grid.show.chip", "media.music.albums.sort", "media.youtube.videos.sort"]
     keys = []
     keys.Append(current)

@@ -1,14 +1,14 @@
-' The server, its name and the device token, kept in this app's registry
-' section. The token is a secret: it is never printed or logged. That the server
-' answered discovery is kept with them: a later launch may play before its
-' search ends, or lose the reply. A server kept under http:// is one the person
-' chose to reach unencrypted, and is not asked about again. So is the server's
-' id and certificate once a Me gives them, and whether the address kept, its
-' hint, is reached with that certificate (pinned).
+' The server, its name, its version and the device token, kept in this app's
+' registry section. The token is a secret: it is never printed or logged. That
+' the server answered discovery is kept with them: a later launch may play
+' before its search ends, or lose the reply. A server kept under http:// is
+' one the person chose to reach unencrypted, and is not asked about again. So
+' is the server's id and certificate once a Me gives them, and whether the
+' address kept, its hint, is reached with that certificate (pinned).
 
 function sessionRead() as object
     r = registryOpen()
-    return { server: r.Read("server"), serverName: r.Read("serverName"), token: r.Read("token"), discovered: registryFlag(r.Read("discovered")), serverId: r.Read("serverId"), serverCert: r.Read("serverCert"), pinned: registryFlag(r.Read("pinned")) }
+    return { server: r.Read("server"), serverName: r.Read("serverName"), serverVersion: r.Read("serverVersion"), token: r.Read("token"), discovered: registryFlag(r.Read("discovered")), serverId: r.Read("serverId"), serverCert: r.Read("serverCert"), pinned: registryFlag(r.Read("pinned")) }
 end function
 
 sub sessionSave(server as string, token as string)
@@ -22,6 +22,7 @@ sub sessionStore()
     r = registryOpen()
     r.Write("server", m.global.server)
     r.Write("serverName", m.global.serverName)
+    r.Write("serverVersion", m.global.serverVersion)
     r.Write("token", m.global.token)
     registryWriteFlag(r, "discovered", m.global.discovered)
     r.Write("serverId", m.global.serverId)
@@ -34,6 +35,19 @@ sub sessionDiscovered()
     m.global.discovered = true
     r = registryOpen()
     registryWriteFlag(r, "discovered", true)
+    r.Flush()
+end sub
+
+' Keeps version, as a Health of the server in use gives it, for
+' Troubleshooting to show when the server doesn't answer. Nothing gates on
+' it: m.global.health holds what the server says now.
+sub sessionVersion(version as dynamic)
+    version = serverString(version)
+    if version = "" then return
+    m.global.serverVersion = version
+    r = registryOpen()
+    if trustIdentity(r.Read("server"), r.Read("serverId")) <> trustIdentity(m.global.server, m.global.serverId) or r.Read("serverVersion") = version then return
+    r.Write("serverVersion", version)
     r.Flush()
 end sub
 
@@ -142,6 +156,7 @@ sub sessionUse(server as string, token as string)
     if server <> m.global.server
         m.global.discovered = false
         m.global.serverName = ""
+        m.global.serverVersion = ""
         m.global.home = { url: "", at: 0 }
         m.global.trust = enumTrustModes().stock
         m.global.serverId = ""

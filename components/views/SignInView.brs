@@ -356,6 +356,7 @@ sub check(after as string)
     m.failed = ""
     m.message = ""
     m.name = ""
+    m.version = ""
     m.replies = []
     m.public = ""
     m.publicReply = ""
@@ -398,6 +399,7 @@ sub onProbe(event as object)
     else
         if reply = "ok"
             m.name = serverTitle(r.data)
+            m.version = r.data.version
             m.public = serverPublic(r.data)
         end if
         m.replies.Push(reply)
@@ -405,14 +407,15 @@ sub onProbe(event as object)
     ask()
 end sub
 
-' From here the app talks to base in mode trust, under the name its health
-' gave.
+' From here the app talks to base in mode trust, under the name and version
+' its health gave.
 sub choose(base as string, trust as string)
     m.base = base
     m.values.server = serverShown(base)
     sessionUse(base, "")
     m.global.trust = trust
     if m.name <> "" then m.global.serverName = m.name
+    sessionVersion(m.version)
     if m.after <> "signin"
         link()
         return

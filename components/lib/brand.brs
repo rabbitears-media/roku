@@ -43,6 +43,7 @@ sub onBrandHealth(event as object)
     ' An answer from a server since left behind names nothing.
     if m.brandAsked <> m.global.server or not r.ok or Type(r.data) <> "roAssociativeArray" then return
     m.global.health = r.data
+    sessionVersion(r.data.version)
     name = r.data.serverName
     if Type(name) <> "roString" and Type(name) <> "String" then return
     if name.Trim() = "" then return

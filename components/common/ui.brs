@@ -16,6 +16,8 @@ function uiColor(name as string) as string
         glass: "0xFFFFFF1F"
         tag: "0xFFFFFF29"
         rule: "0xFFFFFF1A"
+        ' What raised is to ground, for a row that may lie over an occasion's wash.
+        lift: "0xFFFFFF10"
         track: "0xFFFFFF40"
         muted: "0xFFFFFF99"
         shade: "0x00000099"

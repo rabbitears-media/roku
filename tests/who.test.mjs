@@ -2,8 +2,7 @@
 // its own name, through householdLabel(), tested in household_test.brs.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { read } from "./helpers.mjs";
-
+import { body, read } from "./helpers.mjs";
 
 test("Who's watching names the household through householdLabel", () => {
   const view = read("../components/views/WhoView.brs");
@@ -34,4 +33,10 @@ test("no key but Sign in as someone else acts while an unlock is in flight", () 
   assert.match(sub("unlock"), /m\.unlocking = true\n[\s\S]*netCall\("unlockProfile"/);
   assert.match(sub("onUnlocked"), /if r\.ok\n\s+netCall\("getMe"[\s\S]*?end if\n\s+m\.unlocking = false\n/);
   assert.match(sub("onMe"), /^sub onMe\(event as object\)\n\s+m\.unlocking = false\n/);
+});
+
+test("the PIN pad's line is a PIN's error alone", () => {
+  const pad = body(read("../components/views/WhoView.brs"), "pad");
+  assert.match(pad, /\n    if m\.pinError <> invalid\n\s+l = uiLabel\(dialog, m\.pinError, 24, false, "accent", 56, 724, 448\)\n\s+l\.horizAlign = "center"\n\s+end if\n/);
+  assert.equal(pad.match(/, 724, /g).length, 1);
 });

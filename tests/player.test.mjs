@@ -26,6 +26,71 @@ test("the end-of-video card says Up next", () => {
   assert.ok(body(player, "drawUpNext").includes('"Up next: " + m.upNext.title'));
 });
 
+// The widths are the Roku system font's, measured in screenshots/tv: a Button's
+// fill is its label and 38 either side, 40 more with an icon, and the ring
+// it hides until focused still adds 10 a side to its boundingRect.
+test("the Up next card holds its buttons, title and line inside its padding, within the screen's margins", () => {
+  const root = new URL("..", import.meta.url).pathname;
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  writeFileSync(
+    join(root, "build/tests/player-card-stub.brs"),
+    `${body(player, "drawUpNext").replaceAll("uiButton(", "stubButton(")}
+
+function stubButton(parent as object, id as string, text as string, kind as string, x as integer, y as integer, small = false as boolean, icon = "" as string) as object
+    labels = { "Play now": 121.0, "Cancel": 92.0, "Autoplay": 122.0 }
+    w = labels[text] + 76
+    if icon <> "" then w = w + 40
+    return { width: w, translation: [x, y], setFocus: function(on as boolean) as boolean
+        return on
+    end function, boundingRect: function() as object
+        return { width: m.width + 20 }
+    end function, GetChild: function(i as integer) as object
+        return { width: m.width }
+    end function }
+end function
+
+function card(autoplay as boolean, current as dynamic) as object
+    m.top = CreateObject("roSGNode", "Group")
+    m.card = invalid
+    m.controls = {}
+    m.rings = {}
+    m.current = current
+    m.autoplay = autoplay
+    m.secondsLeft = 10
+    m.upNext = { title: string(200, "W"), line: string(200, "W") }
+    out = []
+    ' Every second draws it again.
+    for i = 1 to 2
+        drawUpNext()
+        fills = []
+        for each id in m.layout[0]
+            fills.Push([m.controls[id].translation[0], m.controls[id].translation[0] + m.controls[id].width])
+        end for
+        labels = []
+        for each n in m.card.getChildren(-1, 0)
+            if n.subtype() = "Label" and Len(n.text) > 100 then labels.Push([n.translation[0], n.translation[0] + n.width, n.wrap])
+        end for
+        out.Push({ x: m.card.translation[0], w: m.card.getChild(0).width, fills: fills, labels: labels })
+    end for
+    return out
+end function
+`,
+  );
+  const states = [];
+  for (const auto of [true, false]) for (const current of ["invalid", '"upPlay"', '"upCancel"', '"upAuto"']) states.push(`card(${auto}, ${current})`);
+  const v = brsValues(Object.fromEntries(states.map((s, i) => [`s${i}`, s])), ["components/common/ui.brs", "components/common/view.brs", "build/tests/player-card-stub.brs"]);
+  for (const [i, draws] of Object.values(v).entries()) {
+    assert.deepEqual(draws[1], draws[0], "a redraw moves nothing");
+    const { x, w, fills, labels } = draws[0];
+    assert.equal(fills.length, 3);
+    assert.equal(labels.length, 2);
+    for (const [a, b] of [...fills, ...labels]) assert.ok(a >= 32 && b <= w - 31, `${states[i]}: ${a} to ${b} in ${w}`);
+    for (let j = 1; j < 3; j++) assert.ok(fills[j][0] - fills[j - 1][1] >= 20, "no ring covers the next button");
+    for (const [, , wrap] of labels) assert.equal(wrap, false, "one line, which a Label ends in an ellipsis");
+    assert.ok(x >= 96 && x + w <= 1920 - 96, `${x} and ${w} wide`);
+  }
+});
+
 test("the player reads the file's facts, and starts subtitles by the profile's language", () => {
   const api = read("../components/tasks/ApiTask.brs");
   assert.ok(api.includes("p.Append(libraryFileFacts(file))"));
