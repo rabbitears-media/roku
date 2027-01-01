@@ -8,6 +8,7 @@
     <script type="text/brightscript" uri="pkg:/components/lib/enums.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/format.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/badges.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/requests.brs" />
     <interface>
         <field id="itemContent" type="node" onChange="draw" />
         <field id="itemHasFocus" type="boolean" onChange="onFocus" />

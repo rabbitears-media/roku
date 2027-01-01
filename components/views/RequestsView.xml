@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Requests: Browse, TMDB's rows of titles or what a search finds, and My requests, the profile's own. -->
+<component name="RequestsView" extends="Group">
+    <script type="text/brightscript" uri="RequestsView.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/limits.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/enums.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/focus.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/format.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/requests.brs" />
+    <script type="text/brightscript" uri="pkg:/components/common/ui.brs" />
+    <script type="text/brightscript" uri="pkg:/components/common/view.brs" />
+    <script type="text/brightscript" uri="pkg:/components/common/net.brs" />
+    <script type="text/brightscript" uri="pkg:/components/common/owed.brs" />
+    <script type="text/brightscript" uri="pkg:/components/common/requests.brs" />
+    <interface>
+        <field id="params" type="assocarray" />
+        <field id="navigate" type="assocarray" alwaysNotify="true" />
+        <function name="close" />
+    </interface>
+</component>

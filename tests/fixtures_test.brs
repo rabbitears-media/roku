@@ -22,8 +22,11 @@ sub fixtureRead(op as string, data as object)
     if op = "getHealth"
         assertTrue(mismatchText(data.version), "Health names its version")
         serverHas(data, "diagnostic-report")
+        serverHas(data, "request-withdraw")
     else if op = "getMe"
         assertTrue(mismatchUsable("me", { ok: true, data: data }), "Me is usable")
+        assertEqual(Type(data.requests), "Boolean", "Me says whether Requests are on")
+        assertTrue(not requestsOn(data, true) or data.requests, "Requests show only while Me has them on")
         rememberLaunch({ remember: true, skipPin: false }, data)
         for each p in data.profiles
             for each row in profileHomeRows(p.homeRows)

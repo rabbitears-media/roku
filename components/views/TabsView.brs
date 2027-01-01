@@ -9,6 +9,7 @@ sub init()
     m.tab = 0
     m.lit = 0
     m.onBar = false
+    m.requestsShown = false
     ' A tab passed over on the bar is not built until the bar settles on it.
     m.settle = uiTimer(0.3, false, "onSettled")
     m.top.observeField("focusedChild", "onFocus")
@@ -204,13 +205,29 @@ sub onFocus()
         preferencesClosed()
         return
     end if
+    if m.requestsShown
+        m.requestsShown = false
+        at = 0
+        labels = profileLabels()
+        for i = 0 to labels.Count() - 1
+            if labels[i] = "Requests" then at = i
+        end for
+        openProfile(at)
+        return
+    end if
     if m.onBar then focusBar() else focusPage()
 end sub
+
+' The profile menu's entries: Requests shows while Me has them on and the
+' server takes a withdrawal.
+function profileLabels() as object
+    return profileMenu(requestsOn(m.global.me, serverHas(m.global.health, "request-withdraw")))
+end function
 
 ' The profile menu, focused on entry start, else the first.
 sub openProfile(start = -1 as integer)
     options = []
-    for each label in profileMenu()
+    for each label in profileLabels()
         options.Push({ label: label, checked: false, disabled: false })
     end for
     showMenu(m.profile.name, options, start)
@@ -255,6 +272,12 @@ sub onProfileChosen(event as object)
         m.top.removeChild(m.menu)
         m.menu = invalid
         m.top.navigate = { to: "details", view: "PreferencesView" }
+    else if label = "Requests"
+        ' The bar keeps the profile's ring for the menu to reopen under.
+        m.requestsShown = true
+        m.top.removeChild(m.menu)
+        m.menu = invalid
+        m.top.navigate = { to: "details", view: "RequestsView" }
     else if label = "Sign out"
         netCall("signOut", {}, {}, invalid, "onSignedOut")
     end if

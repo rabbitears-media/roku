@@ -18,20 +18,21 @@ end function
 
 ' Reads never kept: what something waits on to change or what changes with
 ' the time (Home's On now), Me, which names the active profile, a link's
-' token, whether the server is up, and the profile's watch states, which
-' its own playback moves with no event.
+' token, whether the server is up, the profile's watch states, which its own
+' playback moves with no event, and Requests' titles and requests, which
+' nothing keeps.
 function cacheAsked() as object
-    return { getme: true, listevents: true, getwatchstate: true, listwatchstates: true, getupnext: true, listplaybacksessions: true, getplaybacksession: true, listwatchtogethers: true, getwatchtogether: true, liststations: true, getstation: true, gethome: true, polldevicelink: true, gethealth: true }
+    return { getme: true, listevents: true, getwatchstate: true, listwatchstates: true, getupnext: true, listplaybacksessions: true, getplaybacksession: true, listwatchtogethers: true, getwatchtogether: true, liststations: true, getstation: true, gethome: true, polldevicelink: true, gethealth: true, getdiscover: true, searchdiscover: true, getdiscovermovie: true, getdiscovershow: true, listrequests: true, getrequest: true }
 end function
 
 ' Whether a write's answer of code has the next read of everything kept ask
 ' first: any the server sent, except to the player's periodic reports,
 ' whose effect on watch state comes as a live event, to the questions
-' asked by POST, to the app's error reports, and to a Watch together's,
-' which nothing kept holds.
+' asked by POST, to the app's error reports, to a Watch together's, which
+' nothing kept holds, and to a request's, which changes nothing kept.
 function cacheMarks(op as string, code as integer) as boolean
     if code <= 0 then return false
-    return not { reportplaybackposition: true, reportplaybackevent: true, reportplaybackthroughput: true, updateplaybacknetwork: true, updateplaybackdisplay: true, updateplaybackaudioroute: true, checkplayability: true, startlocalcheck: true, reportclienterrors: true, openwatchtogether: true, joinwatchtogether: true, leavewatchtogether: true, setwatchtogetherstate: true, reportwatchtogetherreadiness: true }.DoesExist(LCase(op))
+    return not { reportplaybackposition: true, reportplaybackevent: true, reportplaybackthroughput: true, updateplaybacknetwork: true, updateplaybackdisplay: true, updateplaybackaudioroute: true, checkplayability: true, startlocalcheck: true, reportclienterrors: true, openwatchtogether: true, joinwatchtogether: true, leavewatchtogether: true, setwatchtogetherstate: true, reportwatchtogetherreadiness: true, createrequest: true, deleterequest: true }.DoesExist(LCase(op))
 end function
 
 ' The reply to the GET req of op: the kept answer when there is one the

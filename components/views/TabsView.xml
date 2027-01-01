@@ -18,6 +18,7 @@
     <script type="text/brightscript" uri="pkg:/components/lib/format.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/library.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/profile.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/requests.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/device.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/capabilities.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/controls.brs" />

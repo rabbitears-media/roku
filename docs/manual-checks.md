@@ -84,6 +84,14 @@ plus anything a device must show.
   or Credits set to Skip automatically in Settings, Playback, play skips the
   segment once by itself; a scrub into it shows the button instead, as does
   Watch Together, where a skip moves both TVs.
+- Requests, in the profile menu after Settings, shows only for an adult whose
+  server has requests on. Browse's tiles wear a status badge over the art
+  bottom left, in the status's own color, and a tile in the library reads
+  Available. The keyboard, the rows, the view tabs and My requests' rows take
+  focus with a ring and no filled row; a season or collection movie held by
+  the library or a request is dimmed with its box filled. Request on a title
+  page, a request made from another client and a withdrawal change the open
+  page without a spinner or a jump in its list.
 
 
 ------------------------------------------------------------------------

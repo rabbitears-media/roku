@@ -26,6 +26,7 @@ function specEnum(name) {
 
 const app = brsValues({
   kinds: "enumKinds()",
+  requestStatuses: "enumRequestStatuses()",
   libraries: "enumLibraries()",
   verdicts: "enumVerdicts()",
   progress: "enumProgress()",
@@ -44,6 +45,7 @@ const subset = (values, spec) => values.filter((v) => !spec.includes(v));
 test("each spec enum function holds only its schema's values", () => {
   for (const [key, schema] of [
     ["kinds", "FavoriteKind"],
+    ["requestStatuses", "MediaRequestStatus"],
     ["libraries", "LibraryKind"],
     ["verdicts", "Verdict"],
     ["progress", "ContainerProgressStatus"],

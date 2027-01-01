@@ -97,6 +97,14 @@ function apiOperations() as object
         startStationPlayback: ["POST", "/stations/{stationId}/playback"]
         reportClientErrors: ["POST", "/client-errors"]
         replaySyncActions: ["POST", "/sync/actions"]
+        getDiscover: ["GET", "/discover"]
+        searchDiscover: ["GET", "/discover/search"]
+        getDiscoverMovie: ["GET", "/discover/movies/{tmdbId}"]
+        getDiscoverShow: ["GET", "/discover/shows/{tmdbId}"]
+        listRequests: ["GET", "/requests"]
+        createRequest: ["POST", "/requests"]
+        getRequest: ["GET", "/requests/{requestId}"]
+        deleteRequest: ["DELETE", "/requests/{requestId}"]
     }
 end function
 
@@ -183,7 +191,7 @@ end function
 ' was built for; make spec sets it, and tests/spec.test.mjs holds it to
 ' openapi.yaml.
 function queueApiVersion() as string
-    return "0.63.0"
+    return "0.64.0"
 end function
 
 ' The headers every request carries: the app version, which error reports
@@ -432,10 +440,10 @@ function apiLoadReads(name as string) as boolean
 end function
 
 ' Whether a call a newer one supersedes is stopped: a read load, or a held
-' Watch together poll, a read whose thread would wait out the hold.
+' Watch together or events poll, a read whose thread would wait out the hold.
 function apiStopsDropped(request as object) as boolean
     if request.load <> invalid then return apiLoadReads(request.load)
-    return request.op = "getWatchTogether"
+    return request.op = "getWatchTogether" or request.op = "listEvents"
 end function
 
 ' Whether a request answers again when the server's answer differs from

@@ -11,6 +11,7 @@ function uiColor(name as string) as string
         sub: "0xC7C7CCFF"
         dim: "0x98989DFF"
         ok: "0x5BD47AFF"
+        info: "0x64A8FFFF"
         bad: "0xFF6B6BFF"
         warn: "0xFF9F0AFF"
         glass: "0xFFFFFF1F"

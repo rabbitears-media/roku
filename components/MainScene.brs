@@ -33,6 +33,11 @@ sub init()
     ' stateVersion for a resync; live holds each batch as { events }, for
     ' the player and details to read their own from.
     m.global.addFields({ stationVersion: 0, playlistVersion: 0, libraryVersion: 0, hideVersion: 0 })
+    ' requestScreens counts the open Requests screens; the poll follows
+    ' request events only while it is above zero.
+    m.global.addFields({ requestScreens: 0 })
+    m.followsRequests = false
+    m.global.observeFieldScoped("requestScreens", "onRequestScreens")
     m.global.addField("live", "assocarray", true)
     ' watch holds { ids } of the titles, playlists and collections whose
     ' watch state moved, for the views that show them. A view sets wrote to
@@ -316,7 +321,16 @@ end sub
 sub follow()
     m.liveTimer.control = "stop"
     if m.global.locked or m.global.token = "" then return
-    netCall("listEvents", {}, liveQuery(m.live.cursor), invalid, "onEvents")
+    netCall("listEvents", {}, liveQuery(m.live.cursor, m.global.requestScreens > 0), invalid, "onEvents")
+end sub
+
+' The first Requests screen to open, and the last to close, change the
+' kinds the poll names, so the held one asks again.
+sub onRequestScreens()
+    following = m.global.requestScreens > 0
+    if following = m.followsRequests then return
+    m.followsRequests = following
+    follow()
 end sub
 
 sub onEvents(event as object)
@@ -574,6 +588,8 @@ sub onNavigate(event as object)
     n = event.getData()
     release(n)
     if n.to = "back"
+        ' Requests turned off under a Requests screen: Me says so again.
+        if n.requestsOff = true then netCall("getMe", {}, {}, invalid, "onPreferences")
         v = event.getRoSGNode()
         if v.isSameNode(m.stack.Peek()) then pop() else unstack(v)
         if n.notice <> invalid then say(n.notice)

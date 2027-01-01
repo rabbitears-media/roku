@@ -1,5 +1,12 @@
 [
   {
+    "date": "2027-01-01",
+    "changes": [
+      "Request movies and shows your server doesn't have, from the profile menu.",
+      "My requests shows where each request stands and lets you withdraw one."
+    ]
+  },
+  {
     "date": "2026-12-31",
     "changes": [
       "The Up next card fits all of its buttons, Autoplay included.",

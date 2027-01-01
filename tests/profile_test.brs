@@ -39,6 +39,11 @@ sub testEveryProfileMenuIsSwitchSettingsSignOut()
     assertEqual(profileMenu(), ["Switch profile", "Settings", "Sign out"])
 end sub
 
+sub testRequestsFollowSettingsInTheMenuOfAProfileThatHasThem()
+    assertEqual(profileMenu(true), ["Switch profile", "Settings", "Requests", "Sign out"])
+    assertEqual(profileMenu(false), profileMenu())
+end sub
+
 ' What Preferences shows from: the profile's settings and this device's.
 function prefs(hides as boolean, forward as integer, back as integer, remember as boolean, skipPin as boolean) as object
     return { hides: hides, skips: { forward: forward, back: back }, remember: { remember: remember, skipPin: skipPin }, homeRows: homeRows(), version: "1.0.250", household: { id: uid(9), name: "Jo's household" }, profiles: [{ id: uid(1), kind: "adult", name: "Jo", pending: false }], kid: false, gravatar: true, profile: { id: uid(1), kind: "adult", name: "Jo", color: "#3C4170" }, autoplay: true, audioLanguage: "", subtitleLanguage: "", languages: { audio: ["eng", "spa"], subtitle: ["eng", "fre"] }, segments: { intro: segmentsOptions("intro", invalid), credits: segmentsOptions("credits", invalid) }, skipSegments: true }

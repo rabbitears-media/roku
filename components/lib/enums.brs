@@ -44,7 +44,12 @@ end function
 
 ' The Error codes the app tells apart.
 function enumErrors() as object
-    return { unauthorized: "unauthorized", pinRequired: "pin_required", pinLocked: "pin_locked", deviceLocked: "device_locked", offAir: "off_air", internal: "internal" }
+    return { unauthorized: "unauthorized", pinRequired: "pin_required", pinLocked: "pin_locked", deviceLocked: "device_locked", offAir: "off_air", internal: "internal", requestsOff: "requests_off", available: "available", requestDeclined: "request_declined", upstreamUnavailable: "upstream_unavailable" }
+end function
+
+' MediaRequestStatus.
+function enumRequestStatuses() as object
+    return { pending: "pending", approved: "approved", declined: "declined", processing: "processing", failed: "failed", available: "available" }
 end function
 
 ' The codes of the failures the app makes itself, which share apiResult's

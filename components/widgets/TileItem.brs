@@ -11,7 +11,8 @@
 ' smart, true for a list whose rules choose its contents, each marked
 ' along the art's bottom trailing edge, stacking leftward; and more, true
 ' for the tile that ends a row and opens the whole list, drawn as See all
-' on a raised block.
+' on a raised block; and requestStatus, a request's status, drawn as a
+' badge over the art's bottom leading edge.
 ' Its nodes are made once; each content sets them, and only new art makes
 ' a node.
 sub init()
@@ -43,6 +44,10 @@ sub init()
     for i = 0 to 1
         m.badges.Push({ disc: uiImage(g, "disc.png", 0, 0, 40, 40, uiColor("shade")), icon: uiImage(g, "", 0, 0, 28, 28, uiColor("text")) })
     end for
+    m.status = g.CreateChild("Group")
+    m.statusBack = uiShape(m.status, 12, 0, 0, 0, 36, uiColor("shade"))
+    m.statusDot = uiImage(m.status, "disc.png", 12, 12, 12, 12, uiColor("text"))
+    m.statusText = uiLabel(m.status, "", 22, true, "text", 32, 4)
     m.title = uiLabel(g, "", 26, true, "text", 0, 0)
     m.caption = uiLabel(g, "", 24, false, "dim", 0, 0)
     m.caption.maxLines = 1
@@ -113,6 +118,7 @@ sub draw()
         b.disc.translation = [x, h - 54]
         if b.icon.visible then uiImageSet(b.icon, icons[i], x + 6, h - 48, 28, 28)
     end for
+    drawStatus(c, h)
     m.title.text = c.title
     m.title.translation = [0, h + 12]
     m.title.width = w
@@ -128,4 +134,19 @@ end sub
 
 sub onFocus()
     m.ring.visible = m.top.itemHasFocus and (m.top.gridHasFocus or m.top.rowListHasFocus)
+end sub
+
+' The request status badge, or none for a tile without one or one this
+' build doesn't know.
+sub drawStatus(c as object, h as integer)
+    label = ""
+    if c.requestStatus <> invalid then label = requestsStatusLabel(c.requestStatus)
+    m.status.visible = label <> ""
+    if label = "" then return
+    tone = uiColor(requestsStatusTone(c.requestStatus))
+    m.statusDot.blendColor = tone
+    m.statusText.color = tone
+    m.statusText.text = label
+    m.statusBack.width = Int(m.statusText.boundingRect().width) + 46
+    m.status.translation = [8, h - 44]
 end sub

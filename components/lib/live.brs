@@ -5,9 +5,11 @@
 
 ' The query of a poll from cursor, "" for a first one: a finished scan, a
 ' household's changed preferences and a move of a playlist's or collection's
-' place are heard only by a client that names their kinds.
-function liveQuery(cursor as string) as object
+' place are heard only by a client that names their kinds; so are requests',
+' which it names only while a Requests screen shows.
+function liveQuery(cursor as string, requests = false as boolean) as object
     query = { kinds: ["library", "household", "progress"] }
+    if requests then query.kinds.Push("request")
     if cursor <> "" then query["after"] = cursor
     return query
 end function

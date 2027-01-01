@@ -1,7 +1,9 @@
 ' The profile menu on the browse bar and PreferencesView's settings.
 
-' The profile menu's entries.
-function profileMenu() as object
+' The profile menu's entries, with Requests after Settings when the profile
+' has them.
+function profileMenu(requests = false as boolean) as object
+    if requests then return ["Switch profile", "Settings", "Requests", "Sign out"]
     return ["Switch profile", "Settings", "Sign out"]
 end function
 
